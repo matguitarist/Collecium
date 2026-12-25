@@ -38,6 +38,8 @@ android {
             if (releaseKey != null) signingConfig = signingConfigs.getByName("release")
         }
         debug {
+            // -PlikeRelease measures: a debuggable app checks every native call, and is slower.
+            isDebuggable = !project.hasProperty("likeRelease")
             applicationIdSuffix = if (project.hasProperty("testCopy")) ".test" else ".debug"
             // Never mistaken for the release: its own name, and amber stripes behind the icon (src/debug/res).
             manifestPlaceholders["appLabel"] = if (project.hasProperty("testCopy")) "Collecium Test" else "Collecium Debug"
@@ -71,6 +73,7 @@ dependencies {
     implementation(libs.coroutines)
     implementation(libs.work)
     implementation(libs.androidlib.download)
+    implementation(libs.androidlib.image)
     testImplementation(libs.junit)
     testImplementation(libs.serialization)
 }

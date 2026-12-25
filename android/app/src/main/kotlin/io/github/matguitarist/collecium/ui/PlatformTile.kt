@@ -17,17 +17,31 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.matguitarist.collecium.catalog.Platform
 
+/** What a platform is called on screen. One Collecium has no tile for keeps the catalog's name. */
+fun platformLabel(name: String): String = Platform.named(name)?.label ?: name
+
 /** A platform as an element of the periodic table. The name is always beside it, so it says nothing to TalkBack. */
 @Composable
-fun PlatformTile(platform: Platform, modifier: Modifier = Modifier, size: Dp = 36.dp) {
+fun PlatformTile(platform: Platform, modifier: Modifier = Modifier, size: Dp = 36.dp) =
+    Tile(platform.symbol, Color(platform.color), if (platform.inkIsWhite) Color.White else Color.Black, modifier, size)
+
+@Composable
+fun PlatformTile(name: String?, modifier: Modifier = Modifier, size: Dp = 36.dp) {
+    val platform = name?.let(Platform::named)
+    if (platform != null) PlatformTile(platform, modifier, size)
+    else Tile(name?.take(2) ?: "?", Color(0xFF5F5B58), Color.White, modifier, size)
+}
+
+@Composable
+private fun Tile(text: String, color: Color, ink: Color, modifier: Modifier, size: Dp) {
     Box(
-        modifier.size(size).clip(RoundedCornerShape(size / 5)).background(Color(platform.color)).clearAndSetSemantics {},
+        modifier.size(size).clip(RoundedCornerShape(size / 5)).background(color).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         // Part of the drawing: it follows the tile, not the text size.
         val symbol = with(LocalDensity.current) { (size * 0.46f).toSp() }
         Text(
-            platform.symbol, color = if (platform.inkIsWhite) Color.White else Color.Black,
+            text, color = ink,
             fontSize = symbol, lineHeight = symbol, fontWeight = FontWeight.Bold, maxLines = 1,
         )
     }

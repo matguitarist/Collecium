@@ -28,11 +28,11 @@ interface CatalogSink {
 }
 
 /**
- * Reads LaunchBox's Metadata.xml as it streams past and keeps the games of [platforms], their names and their
- * front covers. The file is half a gigabyte: only one record is ever in memory. Games come before their other
+ * Reads LaunchBox's Metadata.xml as it streams past and keeps the games of [platforms] (all of them when null), their
+ * names and their front covers. The file is half a gigabyte: only one record is ever in memory. Games come before their other
  * names and pictures, as LaunchBox writes them.
  */
-class CatalogReader(private val platforms: Set<String>, private val sink: CatalogSink) {
+class CatalogReader(private val platforms: Set<String>?, private val sink: CatalogSink) {
     var games = 0
         private set
 
@@ -88,7 +88,7 @@ class CatalogReader(private val platforms: Set<String>, private val sink: Catalo
         }
 
         private fun game() {
-            val platform = fields["Platform"]?.takeIf { it in platforms } ?: return
+            val platform = fields["Platform"]?.takeIf { platforms == null || it in platforms } ?: return
             val id = fields["DatabaseID"]?.toLongOrNull() ?: return
             val title = fields["Name"] ?: return
             if (kept.putIfAbsent(id, platform) != null) return

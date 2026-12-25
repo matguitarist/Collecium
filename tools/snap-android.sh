@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Screens of Collecium's test copy on a connected phone, with the status bar cut off. The phone must be unlocked.
 # The release and debug copies aren't touched.
-# Usage: tools/snap-android.sh [pages]   setup, home, catalog, building
+# Usage: tools/snap-android.sh [pages]   setup, setup1, setup2, home, building, catalog, import, preview
+# Shows only made-up copies from shared/import/, in a store of its own. Never starts a download of the catalog.
 # LANG_TAG=fr or en, NIGHT=yes or no: for the test copy alone, whatever the phone is set to.
 set -u
 export ANDROID_SERIAL=${ANDROID_SERIAL:-$(adb devices -l | awk '/model:Pixel_7/ {s=$1} /model:Pixel/ && !p {p=$1} END {print s ? s : p}')}
@@ -9,7 +10,7 @@ export ANDROID_SERIAL=${ANDROID_SERIAL:-$(adb devices -l | awk '/model:Pixel_7/ 
 shots=${SHOTS:-/tmp/Collecium-android}
 pkg=io.github.matguitarist.collecium.test
 main=$pkg/io.github.matguitarist.collecium.MainActivity
-pages=(${(s:,:)${1:-setup,home,catalog}})
+pages=(${(s:,:)${1:-setup,setup1,setup2,home,building,preview}})
 adb shell dumpsys window | grep -q 'mDreamingLockscreen=true' && { print "FAIL unlock the phone"; exit 1; }
 mkdir -p $shots
 adb install --user 0 -r ${0:A:h}/../android/app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
@@ -17,9 +18,11 @@ adb install --user 0 -r ${0:A:h}/../android/app/build/outputs/apk/debug/app-debu
 # Changing light or dark restarts the screen: once, before any shot.
 adb shell am start -W -n $main --es page home ${NIGHT:+--es} ${NIGHT:+night} ${NIGHT:-} >/dev/null
 sleep 2
+adb push -q ${0:A:h}/../shared/import/gameye.csv /data/local/tmp/collecium.csv && adb shell "chmod 644 /data/local/tmp/collecium.csv; run-as $pkg mkdir -p files; run-as $pkg cp /data/local/tmp/collecium.csv files/snap.csv; rm /data/local/tmp/collecium.csv"
 for page in $pages; do
-  extras=(--es page $page)
-  [[ $page == building ]] && extras=(--es page home --es build Switch,GameCube,Nes)
+  extras=(--es store ${STORE:-snap.db} --es page $page)
+  [[ $page == home || $page == building ]] && [[ -z ${STORE:-} ]] && extras+=(--es open snap.csv --es import yes)
+  [[ $page == preview ]] && extras=(--es store ${STORE:-snap.db} --es page import --es open snap.csv)
   adb shell am force-stop $pkg
   adb shell am start -W -n $main $extras >/dev/null
   sleep ${WAIT:-3}

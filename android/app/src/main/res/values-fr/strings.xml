@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setup_title">Choisissez vos plateformes</string>
-    <string name="setup_body">Collecium télécharge un catalogue de jeux pour ces plateformes. Titres et boîtiers sont ainsi trouvés sans compte.</string>
+    <string name="setup_title">Obtenez le catalogue de jeux</string>
+    <string name="setup_body">On y trouve les titres et les boîtiers, sans compte. %1$s à télécharger, depuis la LaunchBox Games Database.</string>
     <string name="catalog_title">Catalogue de jeux</string>
     <string name="catalog_download">Télécharger le catalogue</string>
     <string name="catalog_update">Mettre à jour le catalogue</string>
-    <string name="catalog_size">%1$s à télécharger. Collecium ne garde que vos plateformes.</string>
     <string name="skip">Plus tard</string>
     <string name="cancel">Annuler</string>
     <string name="back">Retour</string>
     <string name="try_again">Réessayer</string>
     <string name="catalog_waiting">Connectez-vous au Wi-Fi pour télécharger le catalogue.</string>
     <string name="catalog_downloading">Téléchargement du catalogue</string>
-    <string name="catalog_reading">Tri de vos plateformes</string>
+    <string name="catalog_reading">Création du catalogue</string>
     <string name="catalog_leave">Vous pouvez quitter Collecium. Tout continue en arrière-plan.</string>
     <string name="catalog_ready">Le catalogue est prêt</string>
     <string name="error_network">Collecium n’arrive pas à joindre le catalogue. Vérifiez votre connexion, puis réessayez.</string>
@@ -25,14 +24,88 @@
     <string name="collection">Collection</string>
     <string name="empty_title">Rien ici pour le moment</string>
     <string name="maker_other">Autres</string>
-    <plurals name="platforms_chosen">
-        <item quantity="one">%1$d plateforme</item>
-        <item quantity="many">%1$d plateformes</item>
-        <item quantity="other">%1$d plateformes</item>
-    </plurals>
+    <string name="scope_all">Tout</string>
+    <string name="scope_all_detail">Toutes les plateformes, environ 194 000 jeux. Prend %1$s sur ce téléphone.</string>
+    <string name="scope_some">Seulement mes plateformes</string>
+    <string name="scope_some_detail">Le même téléchargement, mais moins d’espace occupé ensuite.</string>
+    <string name="select_all">Tout sélectionner</string>
+    <string name="select_none">Tout désélectionner</string>
+    <string name="step">Étape %1$d sur %2$d</string>
+    <string name="next">Continuer</string>
+    <string name="kinds_title">Que collectionnez-vous ?</string>
+    <string name="kinds_body">Chaque type a son catalogue et ses importations.</string>
+    <string name="type_games">Jeux vidéo</string>
+    <string name="type_games_detail">Jeux, consoles et accessoires</string>
+    <string name="type_books">Livres</string>
+    <string name="type_movies">Films</string>
+    <string name="type_coins">Pièces et billets</string>
+    <string name="coming_later">À venir</string>
+    <string name="import_title">Importer une collection</string>
+    <string name="import_body">Apportez ce que vous avez déjà dans une autre app. Les boîtiers s’ajoutent dès que le catalogue est prêt.</string>
+    <string name="gameye_detail">Choisissez le fichier .csv exporté</string>
+    <string name="import_not_gameye">Ce n’est pas une exportation de GAMEYE. Exportez un CSV depuis GAMEYE, puis ouvrez-le ici.</string>
+    <string name="start_empty">Commencer à vide</string>
+    <string name="prices_in">Prix en</string>
+    <string name="import_done_title">Votre collection est là</string>
+    <string name="import_covers">Les boîtiers arrivent par Wi-Fi.</string>
+    <string name="import_undo">Annuler l’importation</string>
+    <string name="see_collection">Voir ma collection</string>
+    <string name="more">Plus d’options</string>
+    <string name="filter_all">Tout</string>
+    <string name="wishlist">Liste de souhaits</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s jeu</item>
         <item quantity="many">%1$s jeux</item>
         <item quantity="other">%1$s jeux</item>
+    </plurals>
+    <plurals name="games">
+        <item quantity="one">%1$d jeu</item>
+        <item quantity="many">%1$d jeux</item>
+        <item quantity="other">%1$d jeux</item>
+    </plurals>
+    <plurals name="consoles">
+        <item quantity="one">%1$d console</item>
+        <item quantity="many">%1$d consoles</item>
+        <item quantity="other">%1$d consoles</item>
+    </plurals>
+    <plurals name="accessories">
+        <item quantity="one">%1$d accessoire</item>
+        <item quantity="many">%1$d accessoires</item>
+        <item quantity="other">%1$d accessoires</item>
+    </plurals>
+    <plurals name="wanted_of_them">
+        <item quantity="one">Dont %1$d dans votre liste de souhaits</item>
+        <item quantity="many">Dont %1$d dans votre liste de souhaits</item>
+        <item quantity="other">Dont %1$d dans votre liste de souhaits</item>
+    </plurals>
+    <plurals name="import_items">
+        <item quantity="one">Importer %1$d article</item>
+        <item quantity="many">Importer %1$d articles</item>
+        <item quantity="other">Importer %1$d articles</item>
+    </plurals>
+    <plurals name="import_added">
+        <item quantity="one">%1$d article ajouté.</item>
+        <item quantity="many">%1$d articles ajoutés.</item>
+        <item quantity="other">%1$d articles ajoutés.</item>
+    </plurals>
+    <plurals name="import_already">
+        <item quantity="one">%1$d était déjà dans votre collection.</item>
+        <item quantity="many">%1$d étaient déjà dans votre collection.</item>
+        <item quantity="other">%1$d étaient déjà dans votre collection.</item>
+    </plurals>
+    <plurals name="import_unreadable">
+        <item quantity="one">%1$d ligne illisible est laissée de côté : %2$s.</item>
+        <item quantity="many">%1$d lignes illisibles sont laissées de côté : %2$s.</item>
+        <item quantity="other">%1$d lignes illisibles sont laissées de côté : %2$s.</item>
+    </plurals>
+    <plurals name="not_found">
+        <item quantity="one">%1$d jeu est absent du catalogue</item>
+        <item quantity="many">%1$d jeux sont absents du catalogue</item>
+        <item quantity="other">%1$d jeux sont absents du catalogue</item>
+    </plurals>
+    <plurals name="filter_copies">
+        <item quantity="one">%1$s, %2$d exemplaire</item>
+        <item quantity="many">%1$s, %2$d exemplaires</item>
+        <item quantity="other">%1$s, %2$d exemplaires</item>
     </plurals>
 </resources>

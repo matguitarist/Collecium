@@ -7,6 +7,7 @@ One name per idea, on every system.
 | Collection | Every copy you own | library, inventory | Collection |
 | Item | A thing as the catalog knows it: one game on one platform, one edition of a book | product, entry, record | Fiche |
 | Copy | One physical or digital unit of an item, yours or wanted | instance, unit, duplicate | Exemplaire |
+| Type | What a collection is of: video games, books, movies, coins. Each brings its catalog, pages and imports | category | Type : Jeux vidéo, Livres, Films, Pièces et billets |
 | Kind | Game, Console, Accessory, Book, Movie, Coin | category, type | Genre d'objet : Jeu, Console, Accessoire, Livre, Film, Pièce |
 | Platform | What a game runs on | system (GAMEYE's word for a console) | Plateforme |
 | Wishlist | The copies you want | wanted list | Liste de souhaits |

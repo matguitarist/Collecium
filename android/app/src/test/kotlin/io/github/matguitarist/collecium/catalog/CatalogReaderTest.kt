@@ -51,6 +51,14 @@ class CatalogReaderTest {
         assertEquals(listOf(Triple(7L, "North America", "a.jpg"), Triple(7L, "", "b.jpg")), kept.covers)
     }
 
+    @Test
+    fun keepsEveryPlatformWhenNoneIsNamed() {
+        val kept = Kept()
+        CatalogReader(null, kept).read(sample.byteInputStream())
+        assertEquals(listOf(7L, 8L), kept.games.map { it.id })
+        assertEquals(3, kept.covers.size)
+    }
+
     /** Makes its games as they're read, and counts them. */
     private class Endless(private val games: Int) : InputStream() {
         var made = 0

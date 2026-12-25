@@ -1,0 +1,83 @@
+package io.github.matguitarist.collecium.data
+
+import android.content.Context
+import android.graphics.ImageDecoder
+import android.net.ConnectivityManager
+import android.util.LruCache
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import io.github.matguitarist.androidlib.download.Download
+import io.github.matguitarist.androidlib.download.DownloadOptions
+import io.github.matguitarist.androidlib.image.PictureStyle
+import io.github.matguitarist.androidlib.image.Pictures
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Front covers, kept on the phone as WebP at most 1200 px so they show in airplane mode. The originals weigh ten times
+ * more, so they are fetched only on a network that doesn't count what's used.
+ */
+class Covers(private val context: Context) {
+    private val folder = File(context.filesDir, "covers")
+    private val fewAtATime = Semaphore(4)
+    private val locks = ConcurrentHashMap<String, Mutex>()
+    private val memory = object : LruCache<String, ImageBitmap>(64 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
+
+    private fun file(name: String) = File(folder, name.substringBeforeLast('.') + ".webp")
+
+    fun cached(name: String): ImageBitmap? = memory.get(name)
+
+    /** The cover, about [width] px wide. Null when it isn't on the phone and can't be fetched now. */
+    suspend fun load(name: String, width: Int): ImageBitmap? = memory.get(name) ?: withContext(Dispatchers.IO) {
+        if (!fetch(name)) return@withContext null
+        try {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(file(name))) { decoder, info, _ ->
+                decoder.setTargetSampleSize((info.size.width / width.coerceAtLeast(1)).coerceAtLeast(1))
+            }.asImageBitmap().also { memory.put(name, it) }
+        } catch (_: IOException) {
+            file(name).delete()
+            null
+        }
+    }
+
+    /** True once the cover is on the phone. */
+    suspend fun fetch(name: String): Boolean = withContext(Dispatchers.IO) {
+        val target = file(name)
+        if (target.isFile) return@withContext true
+        locks.getOrPut(name) { Mutex() }.withLock {
+            if (target.isFile) return@withLock true
+            fewAtATime.withPermit { if (isFree()) download(name, target) else false }
+        }
+    }
+
+    private suspend fun download(name: String, target: File): Boolean {
+        val original = File(context.cacheDir, "cover-${UUID.randomUUID()}")
+        return try {
+            Download.file("https://images.launchbox-app.com/$name", original, options = DownloadOptions(userAgent = "Android"))
+            val picture = Pictures.convert(original.readBytes(), PictureStyle.Cover) ?: return false
+            folder.mkdirs()
+            val partial = File(folder, ".${target.name}")
+            partial.writeBytes(picture.data)
+            partial.renameTo(target)
+        } catch (_: IOException) {
+            false
+        } finally {
+            original.delete()
+        }
+    }
+
+    private fun isFree(): Boolean {
+        val network = context.getSystemService(ConnectivityManager::class.java)
+        return network.activeNetwork != null && !network.isActiveNetworkMetered
+    }
+}

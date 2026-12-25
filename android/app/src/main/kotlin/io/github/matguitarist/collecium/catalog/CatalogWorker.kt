@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
 import androidx.work.NetworkType
@@ -38,7 +39,7 @@ class CatalogWorker(context: Context, parameters: WorkerParameters) : CoroutineW
 
     override suspend fun doWork(): Result = oneAtATime.withLock {
         withContext(Dispatchers.IO) {
-            val platforms = inputData.getStringArray(PLATFORMS).orEmpty().toSet()
+            val platforms = inputData.getStringArray(PLATFORMS)?.toSet()
             val zip = File(applicationContext.cacheDir, "catalog.zip")
             try {
                 if (applicationContext.filesDir.usableSpace < ROOM) return@withContext failure(CatalogFailure.Space)
@@ -98,7 +99,7 @@ class CatalogWorker(context: Context, parameters: WorkerParameters) : CoroutineW
         return ForegroundInfo(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
 
-    private fun build(zip: File, platforms: Set<String>): Int = try {
+    private fun build(zip: File, platforms: Set<String>?): Int = try {
         ZipFile(zip).use { archive ->
             val entry = archive.getEntry("Metadata.xml") ?: throw IOException("No Metadata.xml")
             CatalogFile(file(applicationContext)).replace { partial ->
@@ -149,8 +150,11 @@ class CatalogWorker(context: Context, parameters: WorkerParameters) : CoroutineW
         /** What the download weighed on 25 December 2026, for the words before it starts. */
         const val DOWNLOAD_BYTES = 112_088_344L
 
+        /** What the whole catalog takes on the phone, measured that day. */
+        const val EVERYTHING_BYTES = 122_195_968L
+
         /** The download, the catalog being made, and the one it replaces. */
-        const val ROOM = 300_000_000L
+        const val ROOM = 400_000_000L
 
         private const val URL = "https://gamesdb.launchbox-app.com/Metadata.zip"
         private const val NAME = "catalog"
@@ -166,11 +170,15 @@ class CatalogWorker(context: Context, parameters: WorkerParameters) : CoroutineW
 
         fun file(context: Context) = File(context.noBackupFilesDir, "catalog/games.db")
 
-        fun start(context: Context, platforms: Set<Platform>, onMobileData: Boolean) {
+        fun start(context: Context, scope: CatalogScope, onMobileData: Boolean) {
+            val platforms = when (scope) {
+                CatalogScope.Everything -> null
+                is CatalogScope.Only -> scope.platforms.map { it.catalogName }.toTypedArray()
+            }
             val network = if (onMobileData) NetworkType.CONNECTED else NetworkType.UNMETERED
             val request = OneTimeWorkRequestBuilder<CatalogWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
-                .setInputData(workDataOf(PLATFORMS to platforms.map { it.catalogName }.toTypedArray()))
+                .setInputData(if (platforms == null) Data.EMPTY else workDataOf(PLATFORMS to platforms))
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(NAME, ExistingWorkPolicy.REPLACE, request)
         }

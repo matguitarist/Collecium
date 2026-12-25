@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Collecium</string>
-    <string name="setup_title">Choose your platforms</string>
-    <string name="setup_body">Collecium downloads a catalog of games for them, so titles and covers are found without an account.</string>
+    <string name="setup_title">Get the game catalog</string>
+    <string name="setup_body">Titles and covers are found in it, without an account. %1$s to download, from the LaunchBox Games Database.</string>
     <string name="catalog_title">Game catalog</string>
     <string name="catalog_download">Download catalog</string>
     <string name="catalog_update">Update catalog</string>
-    <string name="catalog_size">%1$s to download. Collecium keeps only your platforms.</string>
     <string name="skip">Skip for now</string>
     <string name="cancel">Cancel</string>
     <string name="back">Back</string>
     <string name="try_again">Try again</string>
     <string name="catalog_waiting">Connect to Wi-Fi to download the catalog.</string>
     <string name="catalog_downloading">Downloading the catalog</string>
-    <string name="catalog_reading">Keeping your platforms</string>
+    <string name="catalog_reading">Building the catalog</string>
     <string name="catalog_leave">You can leave Collecium. It goes on in the background.</string>
     <string name="catalog_ready">The catalog is ready</string>
     <string name="error_network">Collecium can’t reach the catalog. Check your connection, then try again.</string>
@@ -26,12 +25,77 @@
     <string name="collection">Collection</string>
     <string name="empty_title">Nothing here yet</string>
     <string name="maker_other">Others</string>
-    <plurals name="platforms_chosen">
-        <item quantity="one">%1$d platform</item>
-        <item quantity="other">%1$d platforms</item>
-    </plurals>
+    <string name="scope_all">Everything</string>
+    <string name="scope_all_detail">Every platform, about 194,000 games. Takes %1$s on this phone.</string>
+    <string name="scope_some">Only my platforms</string>
+    <string name="scope_some_detail">The same download, but it takes less room after.</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">Clear all</string>
+    <string name="step">Step %1$d of %2$d</string>
+    <string name="next">Continue</string>
+    <string name="kinds_title">What do you collect?</string>
+    <string name="kinds_body">Each type has its own catalog and its own imports.</string>
+    <string name="type_games">Video games</string>
+    <string name="type_games_detail">Games, consoles and accessories</string>
+    <string name="type_books">Books</string>
+    <string name="type_movies">Movies</string>
+    <string name="type_coins">Coins and banknotes</string>
+    <string name="coming_later">Coming later</string>
+    <string name="import_title">Import a collection</string>
+    <string name="import_body">Bring what you already have in another app. Covers are added as soon as the catalog is ready.</string>
+    <string name="gameye_detail">Choose the .csv file it exported</string>
+    <string name="import_not_gameye">This isn’t a GAMEYE export. Export a CSV from GAMEYE, then open it here.</string>
+    <string name="start_empty">Start empty</string>
+    <string name="prices_in">Prices are in</string>
+    <string name="import_done_title">Your collection is here</string>
+    <string name="import_covers">Covers come in over Wi-Fi.</string>
+    <string name="import_undo">Undo import</string>
+    <string name="see_collection">See my collection</string>
+    <string name="more">More options</string>
+    <string name="filter_all">All</string>
+    <string name="wishlist">Wishlist</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s game</item>
         <item quantity="other">%1$s games</item>
+    </plurals>
+    <plurals name="games">
+        <item quantity="one">%1$d game</item>
+        <item quantity="other">%1$d games</item>
+    </plurals>
+    <plurals name="consoles">
+        <item quantity="one">%1$d console</item>
+        <item quantity="other">%1$d consoles</item>
+    </plurals>
+    <plurals name="accessories">
+        <item quantity="one">%1$d accessory</item>
+        <item quantity="other">%1$d accessories</item>
+    </plurals>
+    <plurals name="wanted_of_them">
+        <item quantity="one">%1$d of them on your wishlist</item>
+        <item quantity="other">%1$d of them on your wishlist</item>
+    </plurals>
+    <plurals name="import_items">
+        <item quantity="one">Import %1$d item</item>
+        <item quantity="other">Import %1$d items</item>
+    </plurals>
+    <plurals name="import_added">
+        <item quantity="one">%1$d item added.</item>
+        <item quantity="other">%1$d items added.</item>
+    </plurals>
+    <plurals name="import_already">
+        <item quantity="one">%1$d was already in your collection.</item>
+        <item quantity="other">%1$d were already in your collection.</item>
+    </plurals>
+    <plurals name="import_unreadable">
+        <item quantity="one">%1$d line can’t be read and is left out: %2$s.</item>
+        <item quantity="other">%1$d lines can’t be read and are left out: %2$s.</item>
+    </plurals>
+    <plurals name="not_found">
+        <item quantity="one">%1$d game isn’t in the catalog</item>
+        <item quantity="other">%1$d games aren’t in the catalog</item>
+    </plurals>
+    <plurals name="filter_copies">
+        <item quantity="one">%1$s, %2$d copy</item>
+        <item quantity="other">%1$s, %2$d copies</item>
     </plurals>
 </resources>

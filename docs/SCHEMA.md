@@ -1,0 +1,34 @@
+# The library's schema
+
+One SQLite file per device. The Kotlin (`data/Library.kt`) and Swift sides both follow this page: change it first.
+The catalog is another file, made on each device, and is never synced or backed up.
+
+Every table has `id` (UUID), `createdAt`, `updatedAt`, `deletedAt` (ISO 8601, UTC; `deletedAt` is empty until it's
+deleted) and `importBatch` (the import that added it, so it can be undone).
+Money is whole cents with an ISO 4217 currency. Empty means not known, never 0 or "?".
+
+## item: what a thing is
+| Column | Holds |
+| --- | --- |
+| kind | `game`, `console`, `accessory` (later `book`, `movie`, `coin`) |
+| title | as the person or their import wrote it |
+| platform | LaunchBox's name for it, or the import's when Collecium doesn't know it |
+| country | where this edition was sold |
+| year, developer, publisher, genres | facts; the catalog fills the empty ones |
+| catalogId | LaunchBox's DatabaseID, empty until the game is found |
+| cover | LaunchBox's file name for the front cover. The picture is kept beside the library, never synced |
+
+## copy: one you own or want
+| Column | Holds |
+| --- | --- |
+| itemId | its item |
+| status | `owned`, `wanted` |
+| completeness | `loose`, `complete`, `new`, `digital` |
+| conditionItem, conditionBox, conditionManual, conditionOther | 1 to 5 |
+| paidCents, soldCents, currency | |
+| addedOn | a day, `2026-12-25` |
+| place, tags, notes | free text |
+| importKey | the export's row, so the same file adds nothing twice |
+
+## value: what an item is worth
+itemId, completeness, cents, currency, source (`import`, `typed`), asOf (a day). A new value is a new row: the old ones are the history.

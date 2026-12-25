@@ -10,14 +10,15 @@ import java.util.zip.Deflater
 import java.util.zip.DeflaterOutputStream
 
 /** What the catalog on this phone holds. */
-data class CatalogInfo(val games: Int, val platforms: Set<Platform>, val built: Instant, val bytes: Long)
+data class CatalogInfo(val games: Int, val scope: CatalogScope, val built: Instant, val bytes: Long)
 
 /** The catalog as a small SQLite file. It holds nothing of the person's, and can always be built again. */
 object CatalogDatabase {
     private const val VERSION = 1
+    private const val EVERYTHING = "*"
 
-    /** Writes everything in one transaction. Nothing here is worth a journal: a failed file is thrown away. */
-    fun write(file: File, platforms: Set<String>, fill: (CatalogSink) -> Int): Int {
+    /** Nothing here is worth a journal: a failed file is thrown away. */
+    fun write(file: File, platforms: Set<String>?, fill: (CatalogSink) -> Int): Int {
         val database = SQLiteDatabase.openOrCreateDatabase(file, null)
         try {
             database.rawQuery("PRAGMA journal_mode = OFF", null).use { it.moveToFirst() }
@@ -27,16 +28,20 @@ object CatalogDatabase {
             val games = Writer(database).use(fill)
             mapOf(
                 "games" to "$games",
-                "platforms" to platforms.joinToString("\n"),
+                "platforms" to (platforms ?: setOf(EVERYTHING)).joinToString("\n"),
                 "built" to Instant.now().toString(),
             ).forEach { (key, value) -> database.execSQL("INSERT INTO meta VALUES (?, ?)", arrayOf(key, value)) }
-            database.setTransactionSuccessful()
-            database.endTransaction()
+            commit(database)
             database.version = VERSION
             return games
         } finally {
             database.close()
         }
+    }
+
+    private fun commit(database: SQLiteDatabase) {
+        database.setTransactionSuccessful()
+        database.endTransaction()
     }
 
     /** Null when there's no catalog, or one this version can't read. */
@@ -50,7 +55,9 @@ object CatalogDatabase {
                 }
                 CatalogInfo(
                     games = meta["games"]?.toIntOrNull() ?: return null,
-                    platforms = meta["platforms"].orEmpty().split("\n").mapNotNull(Platform::named).toSet(),
+                    scope = meta["platforms"].orEmpty().split("\n").let { names ->
+                        if (EVERYTHING in names) CatalogScope.Everything else CatalogScope.Only(names.mapNotNull(Platform::named).toSet())
+                    },
                     built = Instant.parse(meta["built"] ?: return null),
                     bytes = file.length(),
                 )
@@ -75,9 +82,19 @@ object CatalogDatabase {
         private val names = database.compileStatement("INSERT OR IGNORE INTO name VALUES (?, ?, ?)")
         private val covers = database.compileStatement("INSERT OR IGNORE INTO cover VALUES (?, ?, ?)")
         private val ids = HashMap<Pair<String, String>, Long>()
+        private var rows = 0
 
         /** One for all: each holds a quarter of a megabyte outside the heap. */
         private val deflater = Deflater()
+
+        /** In slices, so SQLite never holds more than a few megabytes of changes. */
+        private fun SQLiteStatement.insert() {
+            executeInsert()
+            if (++rows % 20_000 == 0) {
+                commit(database)
+                database.beginTransaction()
+            }
+        }
 
         override fun game(game: CatalogGame) = with(games) {
             clearBindings()
@@ -89,24 +106,21 @@ object CatalogDatabase {
             text(6, game.publisher)
             text(7, game.genres)
             game.summary?.let { bindBlob(8, deflated(it)) }
-            executeInsert()
-            Unit
+            insert()
         }
 
         override fun name(key: String, platform: String, gameId: Long) = with(names) {
             bindString(1, key)
             bindLong(2, id("platform", platform))
             bindLong(3, gameId)
-            executeInsert()
-            Unit
+            insert()
         }
 
         override fun cover(gameId: Long, region: String, file: String) = with(covers) {
             bindLong(1, gameId)
             bindLong(2, id("region", region))
             bindString(3, file)
-            executeInsert()
-            Unit
+            insert()
         }
 
         override fun close() {

@@ -30,17 +30,27 @@ class CatalogModel(application: Application) : AndroidViewModel(application) {
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val takesAllNow = MutableStateFlow(settings.getBoolean(TAKES_ALL, true))
+
+    /** Every platform LaunchBox knows, rather than the ones in [chosen]. */
+    val takesAll: StateFlow<Boolean> = takesAllNow.asStateFlow()
+
     private val chosenNow = MutableStateFlow(settings.getStringSet(PLATFORMS, null).orEmpty().mapNotNull(Platform::named).toSet())
     val chosen: StateFlow<Set<Platform>> = chosenNow.asStateFlow()
 
     private val isSetUpNow = MutableStateFlow(settings.getBoolean(SET_UP, false))
     val isSetUp: StateFlow<Boolean> = isSetUpNow.asStateFlow()
 
+    fun takeAll(all: Boolean) {
+        takesAllNow.value = all
+        settings.edit { putBoolean(TAKES_ALL, all) }
+    }
+
     fun toggle(platform: Platform) = choose(chosenNow.value.let { if (platform in it) it - platform else it + platform })
 
     fun choose(platforms: Set<Platform>) {
         chosenNow.value = platforms
-        settings.edit { putStringSet(PLATFORMS, chosenNow.value.map { it.catalogName }.toSet()) }
+        settings.edit { putStringSet(PLATFORMS, platforms.map { it.catalogName }.toSet()) }
     }
 
     fun finishSetup() {
@@ -54,12 +64,15 @@ class CatalogModel(application: Application) : AndroidViewModel(application) {
         return network.activeNetwork != null && network.isActiveNetworkMetered
     }
 
-    fun download(onMobileData: Boolean = false) = CatalogWorker.start(getApplication(), chosenNow.value, onMobileData)
+    fun download(onMobileData: Boolean = false) = CatalogWorker.start(
+        getApplication(), if (takesAllNow.value) CatalogScope.Everything else CatalogScope.Only(chosenNow.value), onMobileData,
+    )
 
     fun cancel() = CatalogWorker.cancel(getApplication())
 
     private companion object {
         const val PLATFORMS = "platforms"
-        const val SET_UP = "setUp"
+        const val TAKES_ALL = "takesAll"
+        const val SET_UP = "wizardDone"
     }
 }

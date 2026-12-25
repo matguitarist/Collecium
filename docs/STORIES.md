@@ -13,17 +13,36 @@ Acceptance:
 - [unit] The reader streams Metadata.xml, keeps only the chosen platforms, and never holds the whole file in memory.
 - [unit] A stopped or failed build leaves the previous catalog in place.
 - [live] On a Pixel, the catalog for 9 platforms builds in the background in under 5 minutes; the time, peak memory and size are written in this story.
+- [snap] One choice takes everything LaunchBox has; the other is a list of platforms, with a "Select all" per maker.
 - [live] Adding a platform later rebuilds the catalog without touching the collection.
 - [snap] Setup shows the platforms, the download size, and progress in words.
 UX:
-- Flow: first launch → choose platforms (or skip) → Download → browse while it builds → a line says it is ready
+- Flow: second step of the setup (S-031) → everything, or choose platforms (or skip) → Download → browse while it builds → a line says it is ready
 - Surface: a full screen at first launch; later a page in Settings
 - States: no network "Connect to Wi-Fi to download the catalog."; mobile data asks first and gives the size; not enough space says how much is needed
-- Words: "Choose your platforms" / « Choisissez vos plateformes », "Download catalog" / « Télécharger le catalogue », "Skip for now" / « Plus tard »
+- Words: "Get the game catalog" / « Obtenez le catalogue de jeux », "Everything" / « Tout », "Only my platforms" / « Seulement mes plateformes », "Download catalog" / « Télécharger le catalogue », "Skip for now" / « Plus tard »
 - Access: platforms are checkboxes with names, 48 dp rows; progress is announced at start and end
 Notes: the riskiest story, so it comes first. If a phone can't build it well, the Mac builds it and the phone uses TheGamesDB with the person's key.
-Measured 2026-12-25 on a Pixel 10 Pro XL, asleep, on Wi-Fi: 112 MB downloaded in 1 to 5 s, catalog built in 60 to 62 s, 25,527 games, 19.6 MB. Peak memory 335 MB (PSS) for a moment; the Java heap holds 7 to 15 MB after each collection. A build killed halfway left the catalog before it in place. The first try, as a plain background job, was stopped by Android one minute after the phone slept: it runs as a foreground service now.
-Status: in progress. Left: the snapshots (setup, progress, ready), and "adding a platform later" once there is a collection (S-002).
+Measured 2026-12-25 on a Pixel 10 Pro XL, asleep, on Wi-Fi: everything is 194,253 games and 122 MB, downloaded in 1 to 5 s and built in about a minute (29 s in one run with the phone awake); peak memory 279 MB (PSS). The file is the same 112 MB whatever is chosen, so one platform can't be downloaded alone. A build killed halfway left the catalog before it in place. The first try, as a plain background job, was stopped by Android one minute after the phone slept: it runs as a foreground service now. Regular expressions in the title keys took 250 MB outside the heap: they are plain loops now.
+Status: in progress. Left: snapshots of the platform list and of the progress, and one build after adding a platform.
+
+### S-031 Set up what I collect
+As the user, I say what I collect at the first launch, and I'm led through what that needs: its catalog, then what I already have.
+Screens: setup, setup1, setup2
+Depends: S-001, S-002
+Acceptance:
+- [snap] First step: the types (video games, books, movies, coins). One that isn't built yet is shown as "Coming later" and can't be chosen.
+- [unit] Each type brings its own steps; a type added to the app adds its catalog and imports without changing the others.
+- [snap] Last step: import from another app, or start empty.
+- [self] Every step can be passed, and Back goes to the one before with its choices kept.
+- [self] The import can be done while the catalog is still building: titles come in at once, covers when it's ready.
+- [self] A type can be added later from the collection.
+UX:
+- Flow: first launch → types → game catalog → import → collection
+- Surface: full screens, one job each, with the buttons along the bottom
+- Words: "What do you collect?" / « Que collectionnez-vous ? », "Coming later" / « À venir », "Start empty" / « Commencer à vide »
+- Access: "Step 1 of 3" is read with the page; types are checkboxes
+Status: in progress. Left: adding a type later (with the first other type, S-021), a unit test of the steps, and real taps through it.
 
 ### S-002 Import a GAMEYE export
 As the user, I open my GAMEYE .csv and my collection appears with covers, prices paid and values.
@@ -37,7 +56,7 @@ Acceptance:
 - [unit] New, CIB, CIB+, Loose and Dématérialisé map to a completeness; Wishlist rows become wanted copies; Loose, CIB and New prices become three values dated from the file.
 - [unit] Titles match without "The", accents or punctuation; `[Complete Edition]` equals `: Complete Edition`, and `/` equals "and".
 - [unit] Importing the same file twice adds nothing.
-- [live] On the owner's export, all 62 games match with no help (they did in a test on 2026-12-25), and every console or accessory without a match is in To review. The file stays out of the repo.
+- [live] On the owner's export, all 62 games match with no help (they did in a test on 2026-12-25), and a game the catalog doesn't know is counted above the covers. Consoles and accessories aren't in the catalog and show their platform's tile. The file stays out of the repo.
 UX:
 - Flow: Settings › Import, or open the .csv with Collecium → preview with counts and currency → Import → done, with "Review 3" when some need it
 - Surface: a full screen (a long, self-contained task)
@@ -45,7 +64,8 @@ UX:
 - Words: "Import 71 items" / « Importer 71 articles », "Prices are in" / « Prix en » (the file doesn't say; defaults to the phone's currency), "Undo import" / « Annuler l'importation »
 - Access: counts read as one sentence; the review list works with TalkBack actions
 Notes: test files in `shared/import/` are made up, with the same quirks as a real export. No real collection goes in a public repo.
-Status: todo
+Done 2026-12-25 on the owner's export, on the Pixel: 71 rows read, 60 games (62 copies) all found, 58 with a cover, covers 8.5 MB in WebP; a second import added nothing.
+Status: in progress. Left: the review list for games not found, opening the .csv from the Files app, and Undo by real taps (its queries were checked on a copy of the database).
 
 ### S-003 Browse the covers
 As the user, I open the app and see my collection as covers, by platform, and find anything by typing a few letters.
