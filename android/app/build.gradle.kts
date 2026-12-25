@@ -1,0 +1,76 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "io.github.matguitarist.collecium"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "io.github.matguitarist.collecium"
+        minSdk = 31
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+        // The release's name; debug and test copies set their own below.
+        manifestPlaceholders["appLabel"] = "@string/app_name"
+    }
+
+    // The release key: android/keystore.properties, git-ignored.
+    val keystoreFile = rootProject.file("keystore.properties")
+    val props = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) } }
+    val releaseKey = props.getProperty("storeFile")
+    signingConfigs {
+        if (releaseKey != null) create("release") {
+            storeFile = file(releaseKey)
+            storeType = "PKCS12"
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias")
+            keyPassword = props.getProperty("keyPassword")
+        }
+    }
+
+    buildTypes {
+        release {
+            if (releaseKey != null) signingConfig = signingConfigs.getByName("release")
+        }
+        debug {
+            applicationIdSuffix = if (project.hasProperty("testCopy")) ".test" else ".debug"
+            // Never mistaken for the release: its own name, and amber stripes behind the icon (src/debug/res).
+            manifestPlaceholders["appLabel"] = if (project.hasProperty("testCopy")) "Collecium Test" else "Collecium Debug"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        // The cases both sides of the app are held to.
+        unitTests.all { it.systemProperty("shared", rootProject.file("../shared").path) }
+    }
+}
+
+dependencies {
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.compose.icons)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.runtime)
+    implementation(libs.lifecycle.viewmodel)
+    implementation(libs.coroutines)
+    implementation(libs.work)
+    implementation(libs.androidlib.download)
+    testImplementation(libs.junit)
+    testImplementation(libs.serialization)
+}

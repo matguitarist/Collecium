@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "design/mockups/index.html"
+        ],
+        "createdAt": "2026-12-25T21:00:31.846Z",
+        "reason": "Agent decision: .s is a drawn game-case spine; the 1px inset lines are the edges between neighbouring spines, not an accent bar on a card"
+      }
+    ]
+  }
+}

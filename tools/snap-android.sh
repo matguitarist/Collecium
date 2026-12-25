@@ -1,0 +1,36 @@
+#!/bin/zsh
+# Screens of Collecium's test copy on a connected phone, with the status bar cut off. The phone must be unlocked.
+# The release and debug copies aren't touched.
+# Usage: tools/snap-android.sh [pages]   setup, home, catalog, building
+# LANG_TAG=fr or en, NIGHT=yes or no: for the test copy alone, whatever the phone is set to.
+set -u
+export ANDROID_SERIAL=${ANDROID_SERIAL:-$(adb devices -l | awk '/model:Pixel_7/ {s=$1} /model:Pixel/ && !p {p=$1} END {print s ? s : p}')}
+[[ -n $ANDROID_SERIAL ]] || { print "FAIL connect a Pixel, or set ANDROID_SERIAL"; exit 1; }
+shots=${SHOTS:-/tmp/Collecium-android}
+pkg=io.github.matguitarist.collecium.test
+main=$pkg/io.github.matguitarist.collecium.MainActivity
+pages=(${(s:,:)${1:-setup,home,catalog}})
+adb shell dumpsys window | grep -q 'mDreamingLockscreen=true' && { print "FAIL unlock the phone"; exit 1; }
+mkdir -p $shots
+adb install --user 0 -r ${0:A:h}/../android/app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
+[[ -n ${LANG_TAG:-} ]] && adb shell cmd locale set-app-locales $pkg --locales $LANG_TAG >/dev/null
+# Changing light or dark restarts the screen: once, before any shot.
+adb shell am start -W -n $main --es page home ${NIGHT:+--es} ${NIGHT:+night} ${NIGHT:-} >/dev/null
+sleep 2
+for page in $pages; do
+  extras=(--es page $page)
+  [[ $page == building ]] && extras=(--es page home --es build Switch,GameCube,Nes)
+  adb shell am force-stop $pkg
+  adb shell am start -W -n $main $extras >/dev/null
+  sleep ${WAIT:-3}
+  adb exec-out screencap -p > $shots/raw.png
+  # Checked after the shot: if anything else was in front, it's thrown away unseen.
+  if ! adb shell dumpsys window | grep -m1 mCurrentFocus | grep -q $pkg; then
+    rm -f $shots/raw.png
+    print "SKIP $page: Collecium wasn't in front"
+    continue
+  fi
+  swift ${0:A:h}/crop-top.swift $shots/raw.png $shots/$page.png 140
+  print "SHOT $shots/$page.png"
+done
+rm -f $shots/raw.png

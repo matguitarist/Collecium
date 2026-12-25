@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Collecium mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Sometype+Mono:wght@400..700&display=block" rel="stylesheet">
+<style>
+:root{--kraft:#d3b587;--kraft2:#c3a273;--lip:#a98455;--ink:#1d1712;--ink2:#443522;--paper:#fffdf6;--paperink:#1d1712;--paper2:#6a5d4c;--sticker:#ff5b1f;--line:#1d171233;--shadow:#3a26104d}
+.dark{--kraft:#1f1812;--kraft2:#2b2119;--lip:#4a3828;--ink:#f3e6d0;--ink2:#bda68a;--paper:#e9dcc3;--paperink:#1d1712;--paper2:#5d503f;--sticker:#ff6a2e;--line:#f3e6d029;--shadow:#000000a6}
+*{box-sizing:border-box;margin:0}body{font-family:Archivo,sans-serif;background:#8d8a84;padding:40px;display:grid;grid-template-columns:repeat(3,412px);gap:40px}
+body.one{padding:0;display:block;background:none}
+.ph{width:412px;height:915px;background:var(--kraft);color:var(--ink);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.ph::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 5px,var(--line) 5px 6px);opacity:.16;pointer-events:none}
+.ph>*{position:relative;flex:none}
+.sb{height:36px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:13px;font-weight:600}
+.sb i{display:flex;gap:5px}.sb b{width:15px;height:10px;background:currentColor;border-radius:1px}
+header{display:flex;align-items:center;gap:12px;padding:8px 16px 12px}
+.el{position:relative;background:var(--pc,var(--sticker));color:var(--pi,#1d1712);width:52px;height:56px;border-radius:3px;flex:none;font-stretch:88%;overflow:hidden}
+.el s{position:absolute;top:4px;left:6px;font:600 11px "Sometype Mono";text-decoration:none}
+.el b{position:absolute;left:6px;bottom:3px;font-size:29px;line-height:1;font-weight:800;letter-spacing:-.03em}
+.hd{flex:1}.hd h1{font-size:25px;line-height:1;font-weight:850;font-stretch:112%;letter-spacing:-.02em}
+.hd p{font-size:13px;margin-top:5px;color:var(--ink2);font-weight:550}
+.ib{width:48px;height:48px;display:grid;place-items:center}.ib svg,nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:square}
+.tiles{display:flex;gap:6px;padding:0 16px 14px;overflow:hidden}.tiles .el{width:48px;height:52px}.tiles .el b{font-size:24px}
+.tiles .all b{font-stretch:70%;letter-spacing:-.04em}.tiles .all{background:var(--ink);color:var(--kraft)}
+.sort{display:flex;justify-content:space-between;padding:0 16px 10px;font-size:14px;font-weight:650}.sort span:last-child{color:var(--ink2)}
+.row{padding:0 16px;margin-bottom:14px}
+.boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end}
+.box{position:relative;display:block;filter:drop-shadow(0 3px 3px var(--shadow))}.box img{display:block;width:100%;border-radius:2px}
+.seal::after{content:"";position:absolute;inset:-1px;border-radius:3px;background:linear-gradient(112deg,transparent 12%,#ffffff5c 17%,#ffffff14 24%,transparent 27%,transparent 58%,#ffffff2e 61%,#ffffff08 72%,transparent 74%),linear-gradient(180deg,#ffffff4d,transparent 3%,transparent 97%,#ffffff40);box-shadow:inset 0 0 0 1px #ffffff66}
+.lip{margin:0 -16px;padding:5px 16px 6px;background:var(--lip);display:grid;grid-template-columns:repeat(3,1fr);gap:12px;box-shadow:0 5px 6px -3px var(--shadow)}
+.lab{background:var(--paper);color:var(--paperink);border-radius:2px;padding:5px 6px 4px;min-height:55px;display:flex;flex-direction:column;justify-content:space-between}
+.lab h3{font-size:12px;line-height:1.1;font-weight:700;font-stretch:84%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lab p{font:700 14px "Sometype Mono";letter-spacing:-.04em;align-self:flex-end;background:var(--sticker);padding:0 5px;border-radius:2px;margin-top:3px}
+nav{position:absolute!important;bottom:0;left:0;right:0;height:84px;background:var(--kraft2);display:flex;padding:8px 16px 24px;border-top:1.5px solid var(--line)}
+nav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:650;color:var(--ink2)}
+nav .on{color:var(--ink)}nav .on svg{stroke-width:3}nav .scan{background:var(--sticker);color:#1d1712;border-radius:4px;flex-direction:row;gap:8px;font-size:15px;font-weight:750;height:50px}
+.top{display:flex;justify-content:space-between;padding:4px 6px}
+.hero{display:flex;gap:18px;padding:4px 18px 20px;align-items:flex-end}.hero .box{width:158px;flex:none}
+.hero h2{font-size:39px;line-height:.92;font-weight:880;font-stretch:80%;letter-spacing:-.02em;text-wrap:balance}
+.hero .m{display:flex;gap:10px;align-items:center;margin-top:16px;font-size:14px;line-height:1.3;font-weight:550}
+.slip{margin:0 18px;background:var(--paper);color:var(--paperink);padding:16px 18px 24px;font:500 15px/1.2 "Sometype Mono";letter-spacing:-.02em;filter:drop-shadow(0 4px 5px var(--shadow));clip-path:polygon(0 0,100% 0,100.00% calc(100% - 7px),97.22% 100%,94.44% calc(100% - 7px),91.67% 100%,88.89% calc(100% - 7px),86.11% 100%,83.33% calc(100% - 7px),80.56% 100%,77.78% calc(100% - 7px),75.00% 100%,72.22% calc(100% - 7px),69.44% 100%,66.67% calc(100% - 7px),63.89% 100%,61.11% calc(100% - 7px),58.33% 100%,55.56% calc(100% - 7px),52.78% 100%,50.00% calc(100% - 7px),47.22% 100%,44.44% calc(100% - 7px),41.67% 100%,38.89% calc(100% - 7px),36.11% 100%,33.33% calc(100% - 7px),30.56% 100%,27.78% calc(100% - 7px),25.00% 100%,22.22% calc(100% - 7px),19.44% 100%,16.67% calc(100% - 7px),13.89% 100%,11.11% calc(100% - 7px),8.33% 100%,5.56% calc(100% - 7px),2.78% 100%,0.00% calc(100% - 7px))}
+.slip h4{font:800 17px Archivo;font-stretch:108%;letter-spacing:-.01em;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center}.slip h4 a{font-size:14px;font-weight:700;font-stretch:100%;text-decoration:underline;text-underline-offset:3px}
+.slip div{display:flex;justify-content:space-between;padding:6px 0;gap:10px}.slip div span:first-child{color:var(--paper2)}
+.slip .v{border-top:1.5px dashed #1d171266;margin-top:6px;padding-top:12px;align-items:center}.slip .v b{font-size:27px;font-weight:700;background:var(--sticker);padding:3px 9px;border-radius:3px;letter-spacing:-.05em}
+.slip small{display:block;font-size:12.5px;color:var(--paper2);text-align:right;margin-top:4px}
+.scanit{margin:16px 18px 0;border:2px solid var(--ink);border-radius:4px;height:52px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:750;font-size:15.5px}.scanit svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.4;fill:none}
+.about{padding:20px 18px}.about h4{font-size:17px;font-weight:800;font-stretch:108%;margin-bottom:6px}.about p{font-size:15px;line-height:1.42;font-weight:450}
+.sh{padding:0 16px;margin-bottom:11px}.sp{display:flex;align-items:flex-end;height:var(--h)}
+.s{position:relative;flex:1 1 0;min-width:0;max-width:26px;height:100%;border-radius:1px;overflow:hidden;box-shadow:inset 1px 0 #ffffff3d,inset -1px 0 #0000004d}
+.s u{display:block;height:13px;background:var(--pc);border-bottom:1px solid #0003}
+.s em{position:absolute;top:18px;left:50%;writing-mode:vertical-rl;transform:translateX(-50%);font:700 11.5px/1 Archivo;font-stretch:68%;white-space:nowrap;color:var(--tc);max-height:calc(100% - 22px);overflow:hidden;text-overflow:ellipsis}
+.edge{margin:0 -16px;padding:4px 16px;background:var(--lip);font-size:12px;font-weight:700;box-shadow:0 5px 6px -3px var(--shadow);height:24px}
+.edge span{background:var(--paper);color:var(--paperink);padding:1px 7px;border-radius:2px}
+.logo{width:1000px;height:420px;background:#8d8a84;display:flex;align-items:center;justify-content:center;gap:56px}
+.ic{position:relative;overflow:hidden;background:#ff5b1f;color:#1d1712;font-family:Archivo}
+.ic s{position:absolute;text-decoration:none;font-family:"Sometype Mono";font-weight:700}.ic b{position:absolute;font-weight:850;line-height:.8;letter-spacing:-.05em}
+.ic i{position:absolute;background:#1d1712}
+</style><body><script src="data.js"></script><script>
+const P={'Nintendo Switch':['Sw','#e3000f','#fff'],'Nintendo Game Boy Advance':['Ga','#4a3aa8','#fff'],'NES/Famicom':['Ne','#5c5a57','#fff'],'Nintendo GameCube':['Gc','#8478d0','#1d1712'],'Nintendo Wii':['Wi','#a9dbe8','#1d1712'],'Nintendo Wii U':['Wu','#007896','#fff'],'Microsoft Xbox One':['Xo','#107c10','#fff'],'Sony PlayStation':['Ps','#c9c6bf','#1d1712'],'Nintendo Game & Watch':['Gw','#d8ad2e','#1d1712']};
+const L={en:{c:'Collection',sub:'128 copies, worth $6,240',sort:'Highest value',v:'Covers',vs:'Spines',scan:'Scan',w:'Wishlist',copy:'Your copy',edit:'Edit',k:['Completeness','Price paid','Added'],r:['New, sealed','$79.99','23 Jul 2024'],val:'Value',vv:'$105.22',src:'from GAMEYE, 25 Dec 2026',bc:'Scan its barcode',ab:'About',by:'2021<br>MercurySteam',o:'Samus descends upon planet ZDR to investigate a mysterious transmission sent to the Galactic Federation. The remote planet has become overrun by vicious alien lifeforms.',m:v=>'$'+v.toFixed(2),pt:'Platform'},
+fr:{c:'Collection',sub:'128 exemplaires, valeur de 6 240 $',sort:'Valeur la plus haute',v:'Boîtiers',vs:'Tranches',scan:'Numériser',w:'Souhaits',copy:'Votre exemplaire',edit:'Modifier',k:['Contenu','Prix payé','Ajouté le'],r:['Neuf, scellé','79,99 $','23 juill. 2024'],val:'Valeur',vv:'105,22 $',src:'de GAMEYE, 25 déc. 2026',bc:'Numériser son code-barres',ab:'À propos',by:'2021<br>MercurySteam',o:'Samus descend sur la planète ZDR pour enquêter sur une mystérieuse transmission envoyée à la Fédération galactique. La planète est envahie par de redoutables créatures.',m:v=>v.toFixed(2).replace('.',',')+' $',pt:'Plateforme'}};
+const I={find:'<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',shelf:'<svg viewBox="0 0 24 24"><path d="M4 4v14M9 4v14M13 5l5 13M2 21h20"/></svg>',scan:'<svg viewBox="0 0 24 24"><path d="M3 5v14M7 5v14M10 5v14M15 5v14M18 5v14M21 5v14"/></svg>',wish:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>',more:'<svg viewBox="0 0 24 24"><path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="4"/></svg>'};
+const el=(n,s,c,i,x='')=>`<div class="el ${x}" style="${c?`--pc:${c};--pi:${i}`:''}"><s>${n}</s><b>${s}</b></div>`;
+const sb='<div class="sb"><span>9:41</span><i><b></b><b></b></i></div>';
+const nav=l=>`<nav><div class="on">${I.shelf}${l.c}</div><div class="scan">${I.scan}${l.scan}</div><div>${I.wish}${l.w}</div></nav>`;
+const counts=[['Nintendo Switch',58],['Nintendo Game Boy Advance',3],['Microsoft Xbox One',1],['NES/Famicom',1],['Sony PlayStation',1],['Nintendo GameCube',1]];
+const head=(l,v)=>`${sb}<header>${el(68,'Co')}<div class="hd"><h1>${l.c}</h1><p>${l.sub}</p></div><div class="ib">${I.find}</div></header><div class="tiles">${el(68,l===L.fr?'Tout':'All','','','all')}${counts.map(([p,n])=>el(n,P[p][0],P[p][1],P[p][2])).join('')}</div><div class="sort"><span>${v?l.pt:l.sort} ↓</span><span>${v?l.vs:l.v}</span></div>`;
+const byv=GAMES.filter(g=>g.img&&g.val).sort((a,b)=>b.val-a.val);
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const S={
+grid:l=>{let o=head(l,0);for(let r=0;r<3;r++){const g=byv.slice(r*3,r*3+3);o+=`<div class="row"><div class="boxes">${g.map(x=>`<div class="box ${x.own=='New'?'seal':''}"><img src="covers/${x.id}.jpg"></div>`).join('')}</div><div class="lip">${g.map(x=>`<div class="lab"><h3>${x.t}</h3><p>${l.m(x.val)}</p></div>`).join('')}</div></div>`}return o+nav(l)},
+spine:l=>{let o=head(l,1);const sw=GAMES.filter(g=>g.pl=='Nintendo Switch'),ga=GAMES.filter(g=>g.pl!='Nintendo Switch');const rows=[sw.slice(0,19),sw.slice(19,38),sw.slice(38),ga];rows.forEach((g,i)=>{o+=`<div class="sh"><div class="sp" style="--h:${i==3?92:134}px">${g.map(x=>`<div class="s" style="--pc:${P[x.pl][1]};background:${x.c};--tc:${lum(x.c)>.179?'#1d1712':'#fff'}"><u></u><em>${x.t}</em></div>`).join('')}</div><div class="edge">${i==0?'<span>Nintendo Switch</span>':i==3?'<span>Game Boy Advance</span>':''}</div></div>`});return o+nav(l)},
+game:l=>{const g=GAMES.find(x=>x.t=='Metroid Dread'),p=P[g.pl];return `${sb}<div class="top"><div class="ib">${I.back}</div><div class="ib">${I.more}</div></div><div class="hero"><div class="box seal"><img src="covers/${g.id}.jpg"></div><div><h2>Metroid Dread</h2><div class="m">${el(58,p[0],p[1],p[2])}<span>${l.by}</span></div></div></div><div class="slip"><h4>${l.copy}<a>${l.edit}</a></h4>${l.k.map((k,i)=>`<div><span>${k}</span><span>${l.r[i]}</span></div>`).join('')}<div class="v"><span>${l.val}</span><b>${l.vv}</b></div><small>${l.src}</small></div><div class="scanit">${I.scan}${l.bc}</div><div class="about"><h4>${l.ab}</h4><p>${l.o}</p></div>`}};
+const icon=(z,r)=>`<div class="ic" style="width:${z}px;height:${z}px;border-radius:${r}px"><s style="top:${z*.13}px;left:${z*.17}px;font-size:${z*.15}px">27</s><b style="left:${z*.15}px;bottom:${z*.24}px;font-size:${z*.56}px">Co</b>${[0,.03,.075,.1,.15,.18,.21,.27,.3,.35,.39,.42,.48,.51,.56,.59,.64].map((x,i)=>`<i style="left:${z*(.17+x)}px;bottom:0;height:${z*.16}px;width:${z*(i%3?.012:.024)}px"></i>`).join('')}</div>`;
+const q=new URLSearchParams(location.search);
+const ph=(s,t,l)=>{const d=document.createElement('div');d.className='ph '+t;d.innerHTML=S[s](L[l]);document.body.append(d)};
+if(q.get('s')=='logo'){document.body.className='one';document.body.innerHTML='<div class="logo">'+icon(260,58)+icon(120,60)+icon(64,14)+icon(32,7)+'</div>'}
+else if(q.get('s')){document.body.className='one';ph(q.get('s'),q.get('t')||'light',q.get('l')||'en')}
+else for(const [t,l] of [['light','en'],['dark','fr']])for(const s of ['grid','spine','game'])ph(s,t,l);
+</script></html>

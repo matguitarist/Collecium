@@ -1,0 +1,416 @@
+# Collecium: user stories
+
+See `BRIEF.md` for the app and `GLOSSARY.md` for its words. Screen names are snapshot pages.
+`[unit]` unit test, `[self]` self-test in the app, `[snap]` snapshot looked at, `[live]` real device or service, `[manual]` done by a person.
+Stories from M2 on get their `UX:` block when their milestone starts.
+
+## M1 Your games on the phone (0.1.0, Android)
+
+### S-001 Get the game catalog
+As the user, I pick my platforms once and the phone downloads the game catalog, so titles and covers are found without an account or a key.
+Screens: catalog-setup, settings-catalog
+Acceptance:
+- [unit] The reader streams Metadata.xml, keeps only the chosen platforms, and never holds the whole file in memory.
+- [unit] A stopped or failed build leaves the previous catalog in place.
+- [live] On a Pixel, the catalog for 9 platforms builds in the background in under 5 minutes; the time, peak memory and size are written in this story.
+- [live] Adding a platform later rebuilds the catalog without touching the collection.
+- [snap] Setup shows the platforms, the download size, and progress in words.
+UX:
+- Flow: first launch → choose platforms (or skip) → Download → browse while it builds → a line says it is ready
+- Surface: a full screen at first launch; later a page in Settings
+- States: no network "Connect to Wi-Fi to download the catalog."; mobile data asks first and gives the size; not enough space says how much is needed
+- Words: "Choose your platforms" / « Choisissez vos plateformes », "Download catalog" / « Télécharger le catalogue », "Skip for now" / « Plus tard »
+- Access: platforms are checkboxes with names, 48 dp rows; progress is announced at start and end
+Notes: the riskiest story, so it comes first. If a phone can't build it well, the Mac builds it and the phone uses TheGamesDB with the person's key.
+Measured 2026-12-25 on a Pixel 10 Pro XL, asleep, on Wi-Fi: 112 MB downloaded in 1 to 5 s, catalog built in 60 to 62 s, 25,527 games, 19.6 MB. Peak memory 335 MB (PSS) for a moment; the Java heap holds 7 to 15 MB after each collection. A build killed halfway left the catalog before it in place. The first try, as a plain background job, was stopped by Android one minute after the phone slept: it runs as a foreground service now.
+Status: in progress. Left: the snapshots (setup, progress, ready), and "adding a platform later" once there is a collection (S-002).
+
+### S-002 Import a GAMEYE export
+As the user, I open my GAMEYE .csv and my collection appears with covers, prices paid and values.
+Screens: import-preview, import-review, import-done
+Depends: S-001
+Acceptance:
+- [unit] Reads decimals with a comma or a point in the same file, and the extra empty column each row has after the header.
+- [unit] `-1.0`, `?` and `Missing Field` mean "not known". A price paid of 0.0 is also "not known", since GAMEYE writes it when nothing was entered.
+- [unit] A word in the YourPrice column doesn't break the row.
+- [unit] Dates in French and English month names (`23 juill. 2024`) become dates.
+- [unit] New, CIB, CIB+, Loose and Dématérialisé map to a completeness; Wishlist rows become wanted copies; Loose, CIB and New prices become three values dated from the file.
+- [unit] Titles match without "The", accents or punctuation; `[Complete Edition]` equals `: Complete Edition`, and `/` equals "and".
+- [unit] Importing the same file twice adds nothing.
+- [live] On the owner's export, all 62 games match with no help (they did in a test on 2026-12-25), and every console or accessory without a match is in To review. The file stays out of the repo.
+UX:
+- Flow: Settings › Import, or open the .csv with Collecium → preview with counts and currency → Import → done, with "Review 3" when some need it
+- Surface: a full screen (a long, self-contained task)
+- States: not a GAMEYE file "This isn't a GAMEYE export. Export a CSV from GAMEYE, then open it here."; a row that can't be read is listed, never dropped in silence
+- Words: "Import 71 items" / « Importer 71 articles », "Prices are in" / « Prix en » (the file doesn't say; defaults to the phone's currency), "Undo import" / « Annuler l'importation »
+- Access: counts read as one sentence; the review list works with TalkBack actions
+Notes: test files in `shared/import/` are made up, with the same quirks as a real export. No real collection goes in a public repo.
+Status: todo
+
+### S-003 Browse the covers
+As the user, I open the app and see my collection as covers, by platform, and find anything by typing a few letters.
+Screens: collection-grid, collection-list, collection-empty, collection-search
+Depends: S-002
+Acceptance:
+- [snap] Covers keep their real shape and are aligned at the bottom. Under each is the title and one line (the platform, or the value when sorted by value). Nothing covers the art: no flags, scores or badges.
+- [snap] The platform tiles show two letters and a count, and filter the collection when tapped.
+- [snap] A sealed copy has the plastic shine; an opened one doesn't.
+- [snap] A missing cover shows the title on a plain tile, never a broken picture.
+- [unit] Search ignores accents, case and "The", and finds a barcode.
+- [unit] Sort by title, date added, value or price paid; filter by kind, platform and completeness.
+- [live] 2,000 items scroll without dropped frames on a Pixel; covers are stored on the phone and show in airplane mode.
+- [unit] A cover is kept as WebP, 1200 px at most (HEIC on the Mac and iPhone), and is never synced.
+- [snap] Surfaces, fonts and controls are Material 3's, light and dark, with no lavender from an unset color.
+- [unit] Every text and background pair passes 4.5:1 in light and dark, platform tiles included.
+UX:
+- Flow: open → grid → type to search or tap a filter → tap a cover → its page; Back clears the search first
+- Surface: the first navigation destination
+- States: empty "Nothing here yet" with Scan and Import; no result "No match for “zelad”" with "Add it" 
+- Words: "Collection", "Search your collection" / « Rechercher dans la collection », "Sort" / « Trier », "Filter" / « Filtrer »
+- Access: a cell reads "title, platform, completeness"; a tile reads "Nintendo Switch, 58 copies"; the grid follows the font size with fewer columns
+Status: todo
+
+### S-004 Open an item
+As the user, I tap a cover and read everything about that item and my copy.
+Screens: item-game, item-console, item-two-copies
+Depends: S-003
+Acceptance:
+- [snap] Order: cover and title; my copy (completeness, condition, price paid, value, place); then the facts (year, makers, genres, summary).
+- [snap] The value is the only orange price sticker, and always shows its source and date ("Imported 25 Dec 2026").
+- [snap] Unknown facts are left out, not shown as "?" or "0".
+- [self] Two copies of one item show on one page.
+UX:
+- Flow: grid → page → Edit or Back, to the same place in the grid
+- Surface: a screen; a detail pane beside the grid on a wide display
+- States: no value "Add a value"; no summary, no section
+- Words: "Your copy" / « Votre exemplaire », "Your copies" / « Vos exemplaires », "About" / « À propos »
+- Access: headings for each section; the cover is described by the title
+Status: todo
+
+### S-005 Add by scanning, one after another
+As the user, I point the phone at one box after another and each is added without leaving the camera.
+Screens: scan, scan-result, scan-review, scan-denied
+Depends: S-001
+Acceptance:
+- [unit] UPC-A, EAN-13 and EAN-8 are read and refused on a bad check digit; a 12-digit UPC and its 13-digit EAN are the same code.
+- [unit] "Bayonetta 3 - Nintendo Switch" becomes a title and a platform, then finds the item in the catalog.
+- [unit] Lookups wait in a queue that slows down when the service says so and survives closing the app; a known barcode is never looked up again.
+- [unit] A lookup sends only the barcode.
+- [self] The same box held in view adds one copy, not five.
+- [live] Ten boxes scanned in a row all end up added or in To review; hits and misses are written in this story.
+UX:
+- Flow: Scan → camera → a card slides up with the cover and "Added" → next box, or tap the card to change it
+- Surface: a navigation destination, full screen camera; results in a sheet at the bottom
+- States: camera refused, with a button to Settings and "Type a barcode"; offline "Saved. We'll look it up when you're online."; unknown barcode goes to To review; daily limit says when it continues
+- Words: "Scan" / « Numériser », "Added" / « Ajouté », "Undo" / « Annuler », "To review" / « À vérifier »
+- Access: a vibration and a spoken title for each scan; light button for dark shelves; typing a barcode always works
+Notes: CameraX with an open source decoder, as a new AndroidLib module.
+Status: todo
+
+### S-006 Add by title, or by hand
+As the user, I add a loose cartridge or anything the catalog doesn't have.
+Screens: add-search, add-by-hand
+Depends: S-001
+Acceptance:
+- [self] Typing three letters lists catalog matches with cover, platform and year; one tap adds.
+- [self] "Add by hand" needs only a title and a kind, and takes a photo as the cover.
+- [unit] An item added by hand can be linked to the catalog later and keeps its copies.
+UX:
+- Flow: + on Collection → type → pick → the copy's details, already filled → Done
+- Surface: a full screen (it uses the keyboard)
+- States: no match shows "Add “…” by hand" as the first row
+- Words: "Add" / « Ajouter », "Add by hand" / « Ajouter à la main »
+- Access: the field has the focus at once; results are announced by count
+Status: todo
+
+### S-007 Describe a copy
+As the user, I set completeness, condition, price paid, date, place, tags and notes, and I can own two copies of one game.
+Screens: copy-edit
+Depends: S-004
+Acceptance:
+- [self] Completeness is one tap; condition asks only about the parts that completeness includes.
+- [unit] Prices accept a comma or a point and are kept as cents with a currency.
+- [self] "Add another copy" makes a second copy with its own details.
+- [self] Deleting a copy can be undone; deleting the last one removes the item from the collection.
+UX:
+- Flow: item → Edit → change → Save; Back with changes asks once
+- Surface: a full screen form; completeness is a row of buttons
+- States: a wrong price "Enter an amount, like 49.99." under the field
+- Words: "Loose, Complete, New, Digital" / « Sans boîte, Complet, Neuf, Dématérialisé », "Add another copy" / « Ajouter un exemplaire »
+- Access: condition is a slider with a spoken value, 1 to 5; not shown by color alone
+Status: todo
+
+### S-008 Do I already own this?
+As the user, in a store, I scan or type and see at once if I have it, and how.
+Screens: scan-owned, scan-not-owned
+Depends: S-003, S-005
+Acceptance:
+- [self] In Check mode a scan adds nothing by itself.
+- [self] An owned barcode answers in airplane mode in under a second, with completeness and place.
+- [self] The same game on another platform or edition is shown as "You have another version".
+- [snap] Not owned shows "Add to wishlist" and "I bought it".
+UX:
+- Flow: Scan → Check (a switch at the top, remembered) → scan → the answer in large type → next
+- Surface: the Scan screen, in its second mode
+- States: offline and unknown barcode "Not one you've scanned. Search by title?"; many imported copies have no barcode yet, so search by title is always one tap away
+- Words: "Check" / « Vérifier », "You own this" / « Vous l'avez déjà », "Not in your collection" / « Pas dans votre collection »
+- Access: the answer is a word and an icon, not only a color, and is spoken
+Status: todo
+
+### S-009 Keep a wishlist
+As the user, I keep what I want apart from what I own, and move it over when I buy it.
+Screens: wishlist, wishlist-empty
+Depends: S-004
+Acceptance:
+- [unit] Wanted copies never count in the collection or its value.
+- [self] "I bought it" asks for price and completeness, then moves the copy to the collection.
+- [self] A wanted item I already own says so.
+UX:
+- Flow: Wishlist → item → I bought it → price → it is in the Collection, with Undo
+- Surface: a navigation destination; the purchase is a bottom sheet
+- States: empty "Nothing on your wishlist" with "Add"
+- Words: "Wishlist" / « Liste de souhaits », "I bought it" / « Je l'ai acheté »
+- Access: the action is a button, not only a swipe
+Status: todo
+
+### S-010 Back up and leave
+As the user, my collection is saved to a folder I choose, and I can export it to a file any spreadsheet opens.
+Screens: settings-backup
+Depends: S-007
+Acceptance:
+- [unit] Exporting then importing on an empty phone gives the same collection.
+- [unit] The CSV has one point-decimal format, ISO dates, a currency column and the barcodes.
+- [self] A daily backup goes to the chosen folder; a failure is shown on the Settings page.
+- [live] Restoring on a second install brings back copies, photos and values.
+UX:
+- Flow: Settings › Backup → choose a folder → done; Restore lists backups by date
+- Surface: a Settings page; restoring asks to confirm, naming the date
+- States: folder gone "Collecium can't reach the backup folder. Choose it again."
+- Words: "Back up to a folder" / « Sauvegarder dans un dossier », "Export as CSV" / « Exporter en CSV »
+- Access: the last backup reads as a full sentence
+Status: todo
+
+## M2 The Mac and the iPhone (0.2.0)
+
+### S-011 Browse on the Mac
+As the user, I open Collecium on the Mac and see the same collection as covers or as a table, with the platforms in the sidebar and the selected copy in an inspector.
+Screens: mac-collection, mac-table, mac-item
+Depends: S-004
+Acceptance:
+- [unit] The Mac opens a library made on Android: both sides pass the case files in `shared/`.
+- [self] The table sorts by any column; ⌘F searches.
+- [snap] Grid, table and item page, light and dark, in English and French.
+Status: todo
+
+### S-029 Browse on the iPhone
+As the user, I have the same collection on an iPhone, and it feels like an iPhone app.
+Screens: ios-collection, ios-spines, ios-item, ios-wishlist
+Depends: S-011
+Acceptance:
+- [unit] It uses the same ColleciumKit as the Mac, with no copy of its logic.
+- [snap] Tab bar, large title, grouped lists and glass bars are the system's, light and dark, in English and French, and at the largest text size.
+- [self] Every action of M1 except scanning is there, with the same words.
+Status: todo
+
+### S-030 Scan with the iPhone
+As the user, I scan box after box with the iPhone, to add or to check, as on Android.
+Screens: ios-scan, ios-scan-owned
+Depends: S-029
+Acceptance:
+- [unit] The barcode cases in `shared/` pass in Swift.
+- [self] The same box held in view adds one copy, not five.
+- [live] Ten boxes scanned in a row all end up added or in To review.
+Notes: VisionKit's scanner, so nothing to add to the app.
+Status: todo
+
+### S-012 Edit many at once
+As the user, I select several copies and set their place, tags or completeness together.
+Screens: mac-multi-edit
+Depends: S-011
+Acceptance:
+- [self] Changing 20 copies is one step for ⌘Z.
+- [self] Fields that differ show "Multiple Values" and stay as they are unless changed.
+Status: todo
+
+### S-013 Sync the phones and the Mac
+As the user, what I scan on a phone, Android or iPhone, appears on the Mac and on my other phone, with no account and no server to install.
+Screens: mac-settings-sync, settings-sync
+Depends: S-011
+Acceptance:
+- [unit] The same edits on both sides, in any order, end in the same library.
+- [unit] Offline work on both sides merges, and a deleted copy doesn't come back.
+- [live] The phone joins by scanning a QR code on the Mac; a scan shows on the Mac within 10 seconds on the same Wi-Fi.
+- [live] The same server runs in Docker for people who want it always on.
+Notes: start from BenchLog's server and sync rules. If most of it is the same, it becomes a kit first.
+Status: todo
+
+### S-014 Import and scan on the Mac
+As the user, I drop a GAMEYE export on the window, or use a USB scanner.
+Screens: mac-import, mac-scan
+Depends: S-011
+Acceptance:
+- [unit] The import cases of S-002 pass on the Mac.
+- [self] A scanner that types digits and Return adds box after box.
+Status: todo
+
+### S-015 Photos of a copy
+As the user, I photograph my copy and see the photos on both devices.
+Screens: copy-photos
+Depends: S-013
+Acceptance:
+- [self] A photo taken on the phone shows on the Mac after a sync.
+- [unit] Location data is removed from photos before they are saved.
+- [live] A photo syncs in the format it was made in: a WebP from the phone shows on the Mac, a HEIC from the iPhone shows on Android.
+Status: todo
+
+### S-028 Browse the spines
+As the user, I switch from covers to spines and see most of my collection on one screen, like a real shelf.
+Screens: collection-spines, mac-spines
+Depends: S-003
+Acceptance:
+- [snap] Each spine has its platform's color at the top, a body color taken from the cover, and the title.
+- [unit] The title is black or white, whichever reads better on the body color.
+- [self] Tapping a spine pulls it out and shows its title and cover; a second tap opens the page.
+- [self] The choice of covers or spines is remembered.
+Notes: spines are narrower than a 48 dp touch target, so the first tap only previews. TalkBack reads the shelf as a list.
+Status: todo
+
+## M3 What it is worth (0.3.0)
+
+### S-016 See the whole value
+As the user, I see what the collection is worth, what I paid, and what makes up the total.
+Screens: value
+Depends: S-007
+Acceptance:
+- [unit] Gain counts only copies that have both a price paid and a value, and says how many were left out.
+- [unit] Wanted, sold and digital copies are not in the total.
+- [snap] Totals by platform and the ten most valuable copies.
+Status: todo
+
+### S-017 Keep the history of a value
+As the user, I see how a value changed each time it was imported or typed.
+Screens: item-value-history
+Depends: S-016
+Acceptance:
+- [unit] A new import adds dated values and never overwrites old ones.
+- [snap] One value shows as a sentence, two or more as a chart.
+Status: todo
+
+### S-018 Set a value
+As the user, I type what a copy is worth, and open its price page on the web to check.
+Screens: value-edit
+Depends: S-004
+Acceptance:
+- [self] A typed value wins over an imported one until a newer import, and says "Typed by you".
+- [self] "Look up the price" opens a PriceCharting search in the browser; the app reads nothing from it.
+Status: todo
+
+### S-019 A list for the insurer
+As the user, I export a PDF of what I own, with values, photos and dates.
+Screens: insurance-pdf
+Depends: S-016
+Acceptance:
+- [snap] The PDF is in the app's language, with totals and a page number.
+- [self] I choose which kinds and places are included.
+Status: todo
+
+### S-020 Prices with my own PriceCharting token
+As the user with a paid PriceCharting plan, I enter my token and values update.
+Screens: settings-prices
+Depends: S-017
+Acceptance:
+- [manual] PriceCharting has agreed in writing that an open source app may do this. Without that, this story moves to Dropped.
+- [unit] One call a second at most; the token is in the Keystore or the Keychain, never in a backup.
+Status: todo
+
+## M4 Books and movies (0.4.0)
+
+### S-021 Add a book by its ISBN
+As the user, I scan a book and get its title, authors, series and cover.
+Screens: item-book
+Depends: S-005
+Acceptance:
+- [unit] A 978 or 979 barcode goes to Open Library, not to the product service.
+- [live] Ten books from the shelf, French ones included; hits and misses are written here.
+Status: todo
+
+### S-022 Add a movie by its barcode
+As the user, I scan a DVD, Blu-ray or 4K disc and get the movie and its format.
+Screens: item-movie
+Depends: S-005
+Acceptance:
+- [unit] The format comes from the product title and can be changed.
+- [unit] TMDB data older than 6 months is fetched again or removed, as its terms ask.
+- [snap] About shows TMDB's credit.
+- [live] Ten discs from the shelf; hits and misses are written here.
+Status: todo
+
+### S-023 Each kind has its own place
+As the user, I switch between games, books and movies, and each shows what matters for it.
+Screens: collection-kinds
+Depends: S-021, S-022
+Acceptance:
+- [snap] A kind appears only when I own one.
+- [unit] Totals can be read by kind.
+Status: todo
+
+## M5 Coins and banknotes (0.5.0)
+
+### S-024 Add a coin
+As the user, I find a coin by country, year and face value, and keep its grade and mint mark.
+Screens: coin-add, item-coin
+Depends: S-006
+Acceptance:
+- [manual] Numista's API licence allows each person to use their own free key in this app.
+- [unit] The month's 2,000 requests are counted, and the app stops before the limit.
+- [self] A coin can be added by hand with no key.
+Status: todo
+
+### S-025 Both sides of a coin
+As the user, I photograph the front and back and see them side by side.
+Screens: item-coin-photos
+Depends: S-015, S-024
+Acceptance:
+- [self] The camera asks for the front, then the back.
+- [snap] Both sides are the same size, on a neutral background.
+Status: todo
+
+## M6 Out to everyone (1.0.0)
+
+### S-026 Read it in French or English
+As the user, I choose the language, and every screen of every milestone reads naturally in both.
+Screens: all
+Acceptance:
+- [unit] No string is missing in either language on any system.
+- [snap] No French text is cut off.
+Status: todo
+
+### S-027 Get the app
+As a collector, I install Collecium on Android, the Mac or an iPhone, and it stays up to date.
+Screens: none
+Depends: S-026
+Acceptance:
+- [manual] LaunchBox has been asked about its data and images; the answer is written in `docs/research/market.md`.
+- [live] A signed APK and a notarized Mac app are on the release page; the iPhone app is on TestFlight, then the App Store.
+- [manual] README and README.fr.md, with pictures made from sample data.
+- [live] The app builds with no Google Play Services, for F-Droid.
+Status: todo
+
+## Later
+
+- iPad; Windows and Linux
+- Scan loose cartridges and discs by their label
+- Play status: playing, finished
+- Loans: who has it, since when
+- Vinyl and CDs, board games, trading cards, amiibo
+- Import from other apps (Data Crow, Goodreads, Libib)
+- eBay prices, if eBay approves the app
+- A shared, open list of barcodes, built by people who choose to send theirs
+- A widget and a quick settings tile for Check
+
+## Dropped
+
+- Accounts, public profiles and a hosted service: the data stays on the person's devices.
+- Reading prices off PriceCharting's pages: its terms forbid it.
+- Critic scores on covers: they crowd the grid and say nothing about the copy.
+- IGDB: it needs a secret an open source app can't ship.

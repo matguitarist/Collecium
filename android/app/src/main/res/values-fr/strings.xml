@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Choisissez vos plateformes</string>
+    <string name="setup_body">Collecium télécharge un catalogue de jeux pour ces plateformes. Titres et boîtiers sont ainsi trouvés sans compte.</string>
+    <string name="catalog_title">Catalogue de jeux</string>
+    <string name="catalog_download">Télécharger le catalogue</string>
+    <string name="catalog_update">Mettre à jour le catalogue</string>
+    <string name="catalog_size">%1$s à télécharger. Collecium ne garde que vos plateformes.</string>
+    <string name="skip">Plus tard</string>
+    <string name="cancel">Annuler</string>
+    <string name="back">Retour</string>
+    <string name="try_again">Réessayer</string>
+    <string name="catalog_waiting">Connectez-vous au Wi-Fi pour télécharger le catalogue.</string>
+    <string name="catalog_downloading">Téléchargement du catalogue</string>
+    <string name="catalog_reading">Tri de vos plateformes</string>
+    <string name="catalog_leave">Vous pouvez quitter Collecium. Tout continue en arrière-plan.</string>
+    <string name="catalog_ready">Le catalogue est prêt</string>
+    <string name="error_network">Collecium n’arrive pas à joindre le catalogue. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="error_space">L’espace est insuffisant. Libérez %1$s, puis réessayez.</string>
+    <string name="error_catalog">Le catalogue n’a pas pu être lu. Réessayez plus tard.</string>
+    <string name="metered_title">Utiliser les données mobiles ?</string>
+    <string name="metered_body">Le catalogue fait %1$s à télécharger.</string>
+    <string name="metered_use">Utiliser les données mobiles</string>
+    <string name="metered_wait">Attendre le Wi-Fi</string>
+    <string name="collection">Collection</string>
+    <string name="empty_title">Rien ici pour le moment</string>
+    <string name="maker_other">Autres</string>
+    <plurals name="platforms_chosen">
+        <item quantity="one">%1$d plateforme</item>
+        <item quantity="many">%1$d plateformes</item>
+        <item quantity="other">%1$d plateformes</item>
+    </plurals>
+    <plurals name="catalog_games">
+        <item quantity="one">%1$s jeu</item>
+        <item quantity="many">%1$s jeux</item>
+        <item quantity="other">%1$s jeux</item>
+    </plurals>
+</resources>

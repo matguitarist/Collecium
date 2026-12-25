@@ -1,0 +1,10 @@
+.DS_Store
+.env*
+*.local.*
+/shots/
+dist/
+*.xcodeproj/
+xcuserdata/
+.build/
+android/keystore.properties
+hook.cache.json

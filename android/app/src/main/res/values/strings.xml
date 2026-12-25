@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Collecium</string>
+    <string name="setup_title">Choose your platforms</string>
+    <string name="setup_body">Collecium downloads a catalog of games for them, so titles and covers are found without an account.</string>
+    <string name="catalog_title">Game catalog</string>
+    <string name="catalog_download">Download catalog</string>
+    <string name="catalog_update">Update catalog</string>
+    <string name="catalog_size">%1$s to download. Collecium keeps only your platforms.</string>
+    <string name="skip">Skip for now</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="try_again">Try again</string>
+    <string name="catalog_waiting">Connect to Wi-Fi to download the catalog.</string>
+    <string name="catalog_downloading">Downloading the catalog</string>
+    <string name="catalog_reading">Keeping your platforms</string>
+    <string name="catalog_leave">You can leave Collecium. It goes on in the background.</string>
+    <string name="catalog_ready">The catalog is ready</string>
+    <string name="error_network">Collecium can’t reach the catalog. Check your connection, then try again.</string>
+    <string name="error_space">There isn’t enough room. Free up %1$s, then try again.</string>
+    <string name="error_catalog">The catalog couldn’t be read. Try again later.</string>
+    <string name="metered_title">Use mobile data?</string>
+    <string name="metered_body">The catalog is %1$s to download.</string>
+    <string name="metered_use">Use mobile data</string>
+    <string name="metered_wait">Wait for Wi-Fi</string>
+    <string name="collection">Collection</string>
+    <string name="empty_title">Nothing here yet</string>
+    <string name="maker_other">Others</string>
+    <plurals name="platforms_chosen">
+        <item quantity="one">%1$d platform</item>
+        <item quantity="other">%1$d platforms</item>
+    </plurals>
+    <plurals name="catalog_games">
+        <item quantity="one">%1$s game</item>
+        <item quantity="other">%1$s games</item>
+    </plurals>
+</resources>
