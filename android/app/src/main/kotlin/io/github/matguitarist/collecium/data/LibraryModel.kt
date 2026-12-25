@@ -1,9 +1,11 @@
 package io.github.matguitarist.collecium.data
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.matguitarist.collecium.catalog.CatalogHit
@@ -38,6 +40,15 @@ class LibraryModel(application: Application, private val store: String) : Androi
     /** Null until it's read: an empty collection is an empty list. */
     private val shelfNow = MutableStateFlow<List<ShelfCopy>?>(null)
     val shelf: StateFlow<List<ShelfCopy>?> = shelfNow.asStateFlow()
+
+    private val settings = application.getSharedPreferences(if (store == "library.db") "settings" else "settings-$store", Context.MODE_PRIVATE)
+    private val sortNow = MutableStateFlow(settings.getString(SORT, null).let { id -> ShelfSort.entries.firstOrNull { it.id == id } ?: ShelfSort.Title })
+    val sort: StateFlow<ShelfSort> = sortNow.asStateFlow()
+
+    fun sortBy(sort: ShelfSort) {
+        sortNow.value = sort
+        settings.edit { putString(SORT, sort.id) }
+    }
 
     private val importNow = MutableStateFlow<ImportState>(ImportState.None)
     val import: StateFlow<ImportState> = importNow.asStateFlow()
@@ -191,6 +202,7 @@ class LibraryModel(application: Application, private val store: String) : Androi
     }
 
     companion object {
+        private const val SORT = "shelfSort"
         private const val MAX_BYTES = 20 * 1024 * 1024
 
         /** GAMEYE puts the day in the file's name: 2026_12_25_ge_collection.csv. */

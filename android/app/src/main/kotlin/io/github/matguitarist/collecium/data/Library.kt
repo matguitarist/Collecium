@@ -40,7 +40,11 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     /** Every copy, by title. */
     fun shelf(): List<ShelfCopy> = readableDatabase.rawQuery(
-        """SELECT copy.id, item.id, item.kind, item.title, item.platform, copy.status, item.cover, item.catalogId
+        """SELECT copy.id, item.id, item.kind, item.title, item.platform, copy.status, item.cover, item.catalogId,
+           copy.completeness, copy.addedOn, copy.paidCents, copy.currency,
+           (SELECT cents || ' ' || currency FROM value WHERE value.itemId = item.id AND value.completeness = copy.completeness
+            AND value.deletedAt IS NULL ORDER BY value.asOf DESC, value.createdAt DESC LIMIT 1),
+           copy.tags, copy.place, (SELECT GROUP_CONCAT(code, ' ') FROM barcode WHERE barcode.itemId = item.id)
            FROM copy JOIN item ON item.id = copy.itemId WHERE copy.deletedAt IS NULL AND item.deletedAt IS NULL
            ORDER BY item.title COLLATE LOCALIZED, item.id, copy.createdAt""", null,
     ).map { row ->
@@ -50,6 +54,10 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             title = row.getString(3), platform = row.getString(4),
             status = if (row.getString(5) == CopyStatus.Wanted.id) CopyStatus.Wanted else CopyStatus.Owned,
             cover = row.getString(6), isMatched = !row.isNull(7),
+            completeness = Completeness.entries.firstOrNull { it.id == row.getString(8) }, addedOn = row.getString(9)?.let(LocalDate::parse),
+            paid = if (row.isNull(10)) null else Money(row.getLong(10), row.getString(11) ?: "USD"),
+            value = row.getString(12)?.split(' ')?.let { (cents, currency) -> Money(cents.toLong(), currency) },
+            tags = row.getString(13), place = row.getString(14), codes = row.getString(15)?.split(' ').orEmpty(),
         )
     }
 

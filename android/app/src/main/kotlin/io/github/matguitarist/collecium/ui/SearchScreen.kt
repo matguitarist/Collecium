@@ -58,7 +58,7 @@ private class Results(val hits: List<CatalogHit>?)
 /** Pick a game of the catalog by its title: for [scan] when it has one, else to add it. [onPicked] gets the item added. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(model: LibraryModel, scan: Scan?, onBack: () -> Unit, onPicked: (String?) -> Unit) {
+fun SearchScreen(model: LibraryModel, scan: Scan?, onBack: () -> Unit, startsWith: String = "", onPicked: (String?) -> Unit) {
     val text = rememberTextFieldState()
     var isStarted by rememberSaveable { mutableStateOf(false) }
     var isPicking by remember { mutableStateOf(false) }
@@ -66,8 +66,7 @@ fun SearchScreen(model: LibraryModel, scan: Scan?, onBack: () -> Unit, onPicked:
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         focus.requestFocus()
-        val name = scan?.title
-        if (!isStarted && name != null) text.setTextAndPlaceCursorAtEnd(model.startOfSearch(name))
+        if (!isStarted) text.setTextAndPlaceCursorAtEnd(scan?.title?.let { model.startOfSearch(it) } ?: startsWith)
         isStarted = true
     }
     val typed = text.text.toString()

@@ -1,5 +1,6 @@
 package io.github.matguitarist.collecium.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -9,8 +10,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,13 +24,25 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -40,8 +55,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -51,14 +69,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,8 +94,11 @@ import io.github.matguitarist.collecium.data.CopyStatus
 import io.github.matguitarist.collecium.data.Covers
 import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
+import io.github.matguitarist.collecium.data.Region
 import io.github.matguitarist.collecium.data.ScanState
 import io.github.matguitarist.collecium.data.ShelfCopy
+import io.github.matguitarist.collecium.data.ShelfSearch
+import io.github.matguitarist.collecium.data.ShelfSort
 
 /** The key of the wishlist among the filters, where the others are platforms. */
 private const val WISHLIST = "*wishlist"
@@ -80,18 +108,43 @@ private const val WISHLIST = "*wishlist"
 @Composable
 fun HomeScreen(
     catalog: CatalogModel, library: LibraryModel, sample: CatalogState?, onCatalog: () -> Unit, onImport: () -> Unit,
-    onScan: () -> Unit, onSearch: () -> Unit, onItem: (String) -> Unit,
+    onScan: () -> Unit, onAdd: (String) -> Unit, onItem: (String) -> Unit,
 ) {
     val realState by catalog.state.collectAsStateWithLifecycle()
     val state = sample ?: realState
     val info by catalog.info.collectAsStateWithLifecycle()
     val scans by library.scans.collectAsStateWithLifecycle()
     val shelf by library.shelf.collectAsStateWithLifecycle()
+    val sort by library.sort.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
+    var only by rememberSaveable { mutableStateOf(ShelfFilter()) }
+    var isSearching by rememberSaveable { mutableStateOf(false) }
+    var isSorting by rememberSaveable { mutableStateOf(false) }
+    val text = rememberTextFieldState()
+    val typed = text.text.toString().trim()
+    val grid = rememberLazyGridState()
+    fun closeSearch() {
+        text.clearText()
+        isSearching = false
+    }
+    BackHandler(isSearching, ::closeSearch)
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.collection)) }, actions = { More(onCatalog, onImport, onSearch) }) },
+        topBar = {
+            if (isSearching) SearchBar(text, ::closeSearch)
+            else TopAppBar(title = { Text(stringResource(R.string.collection)) }, actions = {
+                if (!shelf.isNullOrEmpty()) {
+                    IconButton({ isSearching = true }, Modifier.testTag("search")) { Icon(Icons.Rounded.Search, stringResource(R.string.search_collection)) }
+                    IconButton({ isSorting = true }, Modifier.testTag("sort")) {
+                        BadgedBox({ if (only.isOn) Badge() }) {
+                            Icon(Icons.AutoMirrored.Rounded.Sort, stringResource(if (only.isOn) R.string.sort_filter_on else R.string.sort_filter))
+                        }
+                    }
+                }
+                More(onCatalog, onImport) { onAdd("") }
+            })
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (!isSearching) ExtendedFloatingActionButton(
                 { Text(stringResource(R.string.scan)) }, { Icon(Icons.Rounded.QrCodeScanner, null) }, onScan, Modifier.testTag("scan"),
             )
         },
@@ -112,20 +165,37 @@ fun HomeScreen(
         val platforms = owned.groupingBy { it.platform.orEmpty() }.eachCount().entries.sortedByDescending { it.value }
         // A filter whose last copy is gone shows everything.
         val current = filter?.takeIf { (it == WISHLIST && wanted.isNotEmpty()) || platforms.any { entry -> entry.key == it } }
-        val shown = when (current) {
-            null -> owned
-            WISHLIST -> wanted
-            else -> owned.filter { it.platform.orEmpty() == current }
+        val search = remember(copies) { ShelfSearch(copies) }
+        // A search looks everywhere, the wishlist too, whatever is filtered.
+        val shown = remember(copies, typed, current, only, sort) {
+            sort.of(
+                if (typed.isNotEmpty()) search.find(typed)
+                else when (current) {
+                    null -> owned
+                    WISHLIST -> wanted
+                    else -> owned.filter { it.platform.orEmpty() == current }
+                }.filter { (only.kinds.isEmpty() || it.kind in only.kinds) && (only.completeness.isEmpty() || it.completeness in only.completeness) }
+            )
         }
+        var last by rememberSaveable { mutableStateOf("") }
+        LaunchedEffect(typed, current, only, sort) {
+            // Not when coming back from an item: it's the same list, at the same place.
+            val now = "$typed|$current|$only|$sort"
+            if (last.isNotEmpty() && last != now) grid.scrollToItem(0)
+            last = now
+        }
+        if (isSorting) SortSheet(
+            sort, library::sortBy, only, { only = it }, copies.map { it.kind }.toSet(), copies.mapNotNull { it.completeness }.toSet(), onClose = { isSorting = false },
+        )
         val whole: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
         LazyVerticalGrid(
-            GridCells.Adaptive(92.dp), Modifier.testTag("covers"),
+            GridCells.Adaptive(92.dp), Modifier.consumeWindowInsets(padding).imePadding().testTag("covers"), grid,
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 88.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            item("filters", span = whole) {
+            if (typed.isEmpty()) item("filters", span = whole) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     item("all") {
                         FilterTile(stringResource(R.string.filter_all), owned.size, current == null, { filter = null }) {
@@ -143,21 +213,73 @@ fun HomeScreen(
                 }
             }
             val toReview = scans.count { it.state == ScanState.Review }
-            if (toReview > 0) item("review", span = whole) {
+            if (toReview > 0 && !isSearching) item("review", span = whole) {
                 Surface(onScan, Modifier.testTag("review"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                     Text(pluralStringResource(R.plurals.to_review, toReview, toReview), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
                 }
             }
             if (state != CatalogState.Idle) item("status", span = whole) { status() }
             val lost = copies.filter { it.kind == ItemKind.Game && !it.isMatched }.distinctBy { it.itemId }.size
-            if (lost > 0 && info != null && state == CatalogState.Idle) item("lost", span = whole) {
+            if (lost > 0 && !isSearching && info != null && state == CatalogState.Idle) item("lost", span = whole) {
                 Text(
                     pluralStringResource(R.plurals.not_found, lost, lost),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(shown, key = { it.id }) { CoverCell(it, library.covers) { onItem(it.itemId) } }
+            if (shown.isEmpty()) item("none", span = whole) {
+                if (typed.isNotEmpty()) Nothing(stringResource(R.string.no_match, typed), R.string.add_it) { onAdd(typed) }
+                else Nothing(stringResource(R.string.no_filter_match), R.string.clear_filters) { only = ShelfFilter() }
+            }
+            items(shown, key = { it.id }) { CoverCell(it, line(it, sort, typed.isNotEmpty()), library.covers) { onItem(it.itemId) } }
         }
+    }
+}
+
+/** Under a title: what the covers are sorted by, else the platform. A search says what's only wanted. */
+@Composable
+private fun line(copy: ShelfCopy, sort: ShelfSort, isSearch: Boolean): String? {
+    val language = LocalConfiguration.current.locales[0]
+    if (isSearch && copy.status == CopyStatus.Wanted) return stringResource(R.string.wishlist)
+    return when (sort) {
+        ShelfSort.Title -> null
+        ShelfSort.Added -> copy.addedOn?.let { Region.format(it, language) }
+        ShelfSort.Value -> copy.value?.let { Region.format(it, language) }
+        ShelfSort.Paid -> copy.paid?.let { Region.format(it, language) }
+    } ?: copy.platform?.let(::platformLabel)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SearchBar(text: TextFieldState, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    // Not again when coming back from an item: the keyboard would cover what was found.
+    var wasFocused by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!wasFocused) focus.requestFocus()
+        wasFocused = true
+    }
+    TopAppBar(
+        title = {
+            TextField(
+                text, Modifier.fillMaxWidth().focusRequester(focus).testTag("query"), lineLimits = TextFieldLineLimits.SingleLine,
+                placeholder = { Text(stringResource(R.string.search_collection), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            )
+        },
+        navigationIcon = { IconButton(onClose, Modifier.testTag("close-search")) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
+        actions = { if (text.text.isNotEmpty()) IconButton({ text.clearText() }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) } },
+    )
+}
+
+@Composable
+private fun Nothing(text: String, action: Int, onAction: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 32.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium)
+        Button(onAction, Modifier.testTag("none-action")) { Text(stringResource(action)) }
     }
 }
 
@@ -202,7 +324,7 @@ private fun FilterTile(name: String, count: Int, isChosen: Boolean, onClick: () 
 
 /** The covers keep their shapes and stand on one line, like boxes on a shelf. */
 @Composable
-private fun CoverCell(copy: ShelfCopy, covers: Covers, onClick: () -> Unit) {
+private fun CoverCell(copy: ShelfCopy, line: String?, covers: Covers, onClick: () -> Unit) {
     Column(Modifier.clickable(role = Role.Button, onClick = onClick), Arrangement.spacedBy(2.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1 / 1.5f).padding(bottom = 6.dp), Alignment.BottomCenter) {
             val pixels = with(LocalDensity.current) { maxWidth.roundToPx() }
@@ -220,9 +342,9 @@ private fun CoverCell(copy: ShelfCopy, covers: Covers, onClick: () -> Unit) {
             }
         }
         Text(copy.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        copy.platform?.let {
+        line?.let {
             Text(
-                platformLabel(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

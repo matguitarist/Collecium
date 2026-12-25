@@ -58,6 +58,14 @@ data class ShelfCopy(
     val status: CopyStatus,
     val cover: String?,
     val isMatched: Boolean,
+    val completeness: Completeness? = null,
+    val addedOn: LocalDate? = null,
+    val paid: Money? = null,
+    /** The last one known for a copy as complete as this one. */
+    val value: Money? = null,
+    val tags: String? = null,
+    val place: String? = null,
+    val codes: List<String> = emptyList(),
 )
 
 /** Whole cents, and an ISO 4217 currency. */

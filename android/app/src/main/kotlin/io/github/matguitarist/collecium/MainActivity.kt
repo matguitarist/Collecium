@@ -118,12 +118,15 @@ class MainActivity : ComponentActivity() {
                                 pages = if (item == null) pages.dropLast(1) else pages.dropLast(1) + "item/$item"
                             }
                         }
+                        "add" -> SearchScreen(library, null, ::back, startsWith = argument) { item ->
+                            pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" })
+                        }
                         // Back to the same place in the covers.
                         else -> saved.SaveableStateProvider("home") {
                             HomeScreen(
                                 catalog, library, sample = if (snapshot == "building") CatalogState.Reading(0.42f) else null,
                                 onCatalog = { pages = listOf("catalog") }, onImport = { pages = listOf("import") },
-                                onScan = { library.startScanning(); pages = listOf("scan") }, onSearch = { pages = listOf("search") },
+                                onScan = { library.startScanning(); pages = listOf("scan") }, onAdd = { pages = listOf("add/$it") },
                                 onItem = { pages = listOf("item/$it") },
                             )
                         }
