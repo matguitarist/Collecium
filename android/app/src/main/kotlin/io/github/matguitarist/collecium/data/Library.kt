@@ -8,6 +8,10 @@ import android.database.sqlite.SQLiteOpenHelper
 import io.github.matguitarist.collecium.catalog.CatalogMatch
 import io.github.matguitarist.collecium.importing.GameyeExport
 import io.github.matguitarist.collecium.importing.ImportedCopy
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -19,12 +23,20 @@ data class ImportResult(val batch: String, val added: Int, val already: Int)
 data class UnmatchedItem(val id: String, val title: String, val platform: String, val country: String?)
 
 /** The person's collection. docs/SCHEMA.md says what each column holds; a change here is a change there. */
-class Library(context: Context, name: String = "library.db") : SQLiteOpenHelper(context, name, null, 1) {
+class Library private constructor(context: Context, name: String) : SQLiteOpenHelper(context, name, null, 2) {
+    private val changesNow = MutableStateFlow(0)
+
+    /** Counts the writes, so what's on screen is read again whoever wrote: a page, or the lookups in the background. */
+    val changes: StateFlow<Int> = changesNow.asStateFlow()
+
     override fun onConfigure(database: SQLiteDatabase) = database.setForeignKeyConstraintsEnabled(true)
 
-    override fun onCreate(database: SQLiteDatabase) = SCHEMA.forEach(database::execSQL)
+    override fun onCreate(database: SQLiteDatabase) = (SCHEMA + SCANNING).forEach(database::execSQL)
 
-    override fun onUpgrade(database: SQLiteDatabase, from: Int, to: Int) = Unit
+    /** Only ever adds. Each step stays as it was released. */
+    override fun onUpgrade(database: SQLiteDatabase, from: Int, to: Int) {
+        if (from < 2) SCANNING.forEach(database::execSQL)
+    }
 
     /** Every copy, by title. */
     fun shelf(): List<ShelfCopy> = readableDatabase.rawQuery(
@@ -97,6 +109,11 @@ class Library(context: Context, name: String = "library.db") : SQLiteOpenHelper(
         val only = arrayOf(batch)
         database.delete("copy", "importBatch = ?", only)
         database.delete("value", "importBatch = ?", only)
+        // A barcode learned since stays known, only without its item.
+        database.execSQL(
+            """UPDATE barcode SET itemId = NULL WHERE itemId IN
+               (SELECT id FROM item WHERE importBatch = ? AND id NOT IN (SELECT itemId FROM copy))""", only,
+        )
         database.delete("item", "importBatch = ? AND id NOT IN (SELECT itemId FROM copy)", only)
         Unit
     }
@@ -121,7 +138,202 @@ class Library(context: Context, name: String = "library.db") : SQLiteOpenHelper(
         return record.getAsString("id")
     }
 
-    private fun record(batch: String) = ContentValues().apply {
+    /** Everything about one item: its facts, its copies, and the last value known for each completeness. */
+    fun item(id: String): ItemDetail? {
+        val database = readableDatabase
+        val copies = database.rawQuery(
+            """SELECT id, status, completeness, conditionItem, conditionBox, conditionManual, conditionOther, paidCents, currency,
+               addedOn, place, tags, notes FROM copy WHERE itemId = ? AND deletedAt IS NULL ORDER BY status, createdAt""", arrayOf(id),
+        ).map { row ->
+            CopyDetail(
+                id = row.getString(0), status = CopyStatus.entries.first { it.id == row.getString(1) },
+                completeness = Completeness.entries.firstOrNull { it.id == row.getString(2) },
+                conditions = Conditions(row.int(3), row.int(4), row.int(5), row.int(6)),
+                paid = if (row.isNull(7)) null else Money(row.getLong(7), row.getString(8) ?: "USD"),
+                addedOn = row.getString(9)?.let(LocalDate::parse), place = row.getString(10), tags = row.getString(11), notes = row.getString(12),
+            )
+        }
+        val values = database.rawQuery(
+            "SELECT completeness, cents, currency, source, asOf FROM value WHERE itemId = ? AND deletedAt IS NULL ORDER BY asOf, createdAt", arrayOf(id),
+        ).map { row ->
+            row.getString(0) to ItemValue(Money(row.getLong(1), row.getString(2)), isImported = row.getString(3) == "import", LocalDate.parse(row.getString(4)))
+        }.toMap()
+        return database.rawQuery(
+            "SELECT kind, title, platform, cover, year, developer, publisher, genres, catalogId FROM item WHERE id = ? AND deletedAt IS NULL", arrayOf(id),
+        ).map { row ->
+            ItemDetail(
+                id = id, kind = ItemKind.entries.firstOrNull { it.id == row.getString(0) } ?: ItemKind.Accessory, title = row.getString(1),
+                platform = row.getString(2), cover = row.getString(3), year = row.int(4), developer = row.getString(5),
+                publisher = row.getString(6), genres = row.getString(7), catalogId = if (row.isNull(8)) null else row.getLong(8),
+                copies = copies, values = Completeness.entries.mapNotNull { kind -> values[kind.id]?.let { kind to it } }.toMap(),
+            )
+        }.firstOrNull()
+    }
+
+    // Scanning
+
+    /** A box in front of the camera. One already known is settled now; the others wait for a lookup. */
+    fun scan(code: String) = writing { database ->
+        // Seen again before it was settled: the same box, moved to the top.
+        database.delete("scan", "code = ? AND state IN ('waiting', 'review')", arrayOf(code))
+        val id = UUID.randomUUID().toString()
+        database.insertOrThrow("scan", null, record(null).apply {
+            put("id", id)
+            put("code", code)
+            put("state", ScanState.Waiting.id)
+        })
+        val known = database.rawQuery("SELECT itemId FROM barcode WHERE code = ?", arrayOf(code)).map { it.getString(0) }
+        if (known.isNotEmpty()) settle(database, id, known.first())
+    }
+
+    fun waitingCodes(): List<String> = readableDatabase.rawQuery(
+        "SELECT code FROM scan WHERE state = 'waiting' GROUP BY code ORDER BY MIN(createdAt)", null,
+    ).map { it.getString(0) }
+
+    /** What the service said of [code], kept so it's never asked again, and the game that is, when the catalog has it. */
+    fun answer(code: String, name: String?, match: FoundGame?) = writing { database ->
+        val item = match?.let { itemFor(database, it) }
+        database.execSQL("DELETE FROM barcode WHERE code = ?", arrayOf(code))
+        database.insertOrThrow("barcode", null, record(null).apply {
+            put("code", code)
+            put("name", name)
+            put("itemId", item)
+        })
+        database.rawQuery("SELECT id FROM scan WHERE code = ? AND state IN ('waiting', 'review') ORDER BY createdAt", arrayOf(code))
+            .map { it.getString(0) }.forEach { settle(database, it, item) }
+    }
+
+    /** The person says which game a scan is. */
+    fun choose(scan: String, match: FoundGame) {
+        val (code, name) = readableDatabase.rawQuery(
+            "SELECT scan.code, barcode.name FROM scan LEFT JOIN barcode ON barcode.code = scan.code WHERE scan.id = ?", arrayOf(scan),
+        ).map { it.getString(0) to it.getString(1) }.firstOrNull() ?: return
+        answer(code, name, match)
+    }
+
+    /** Names the service gave that no game was found for, to try again with a newer catalog. */
+    fun unmatchedNames(): List<Pair<String, String>> = readableDatabase.rawQuery(
+        "SELECT DISTINCT barcode.code, name FROM barcode JOIN scan ON scan.code = barcode.code WHERE barcode.itemId IS NULL AND name IS NOT NULL AND isRefused = 0 AND state = 'review'", null,
+    ).map { it.getString(0) to it.getString(1) }
+
+    /** Adds a game picked by its title, or gives the item when it's already here. */
+    fun add(match: FoundGame): String = writing { database ->
+        val item = itemFor(database, match)
+        if (copyOf(database, item, null) == null) addCopy(database, item)
+        item
+    }
+
+    /** One more of a game that was already there, or that was wanted. */
+    fun addAnother(scan: String) = writing { database ->
+        val item = database.rawQuery("SELECT itemId FROM scan WHERE id = ?", arrayOf(scan)).map { it.getString(0) }.firstOrNull()
+        if (item != null) mark(database, scan, ScanState.Added, item, addCopy(database, item))
+    }
+
+    /** The one on the wishlist was bought. */
+    fun buy(scan: String) = writing { database ->
+        val item = database.rawQuery("SELECT itemId FROM scan WHERE id = ?", arrayOf(scan)).map { it.getString(0) }.firstOrNull()
+        val copy = item?.let { copyOf(database, it, CopyStatus.Wanted) }
+        if (item != null && copy != null) {
+            database.execSQL("UPDATE copy SET status = 'owned', updatedAt = ? WHERE id = ?", arrayOf(now(), copy))
+            mark(database, scan, ScanState.Bought, item, copy)
+        }
+    }
+
+    /** Takes back what a scan did, and the scan. */
+    fun undoScan(scan: String) = writing { database ->
+        takeBack(database, scan)
+        database.delete("scan", "id = ?", arrayOf(scan))
+        Unit
+    }
+
+    /** The barcode was taken for another game: what that did is undone, and it isn't guessed again. */
+    fun refuse(scan: String) = writing { database ->
+        takeBack(database, scan)
+        database.execSQL(
+            "UPDATE barcode SET itemId = NULL, isRefused = 1, updatedAt = ? WHERE code = (SELECT code FROM scan WHERE id = ?)", arrayOf(now(), scan),
+        )
+        mark(database, scan, ScanState.Review, null, null)
+    }
+
+    private fun takeBack(database: SQLiteDatabase, scan: String) {
+        val done = database.rawQuery("SELECT state, copyId FROM scan WHERE id = ?", arrayOf(scan)).map { it.getString(0) to it.getString(1) }.firstOrNull()
+        when (done?.first) {
+            ScanState.Added.id -> database.execSQL("UPDATE copy SET deletedAt = ?, updatedAt = ? WHERE id = ?", arrayOf(now(), now(), done.second))
+            ScanState.Bought.id -> database.execSQL("UPDATE copy SET status = 'wanted', updatedAt = ? WHERE id = ?", arrayOf(now(), done.second))
+        }
+    }
+
+    /** The scans on screen, last first. Those that are settled go when the next session starts. */
+    fun scans(): List<Scan> = readableDatabase.rawQuery(
+        """SELECT scan.id, scan.code, scan.state, scan.itemId, COALESCE(item.title, barcode.name), item.platform, item.cover
+           FROM scan LEFT JOIN item ON item.id = scan.itemId LEFT JOIN barcode ON barcode.code = scan.code
+           ORDER BY scan.createdAt DESC, scan.rowid DESC""", null,
+    ).map { row ->
+        Scan(
+            id = row.getString(0), code = row.getString(1), state = ScanState.entries.first { it.id == row.getString(2) },
+            itemId = row.getString(3), title = row.getString(4), platform = row.getString(5), cover = row.getString(6),
+        )
+    }
+
+    fun clearSettledScans() = writing { database ->
+        database.delete("scan", "state NOT IN ('waiting', 'review')", null)
+        Unit
+    }
+
+    private fun settle(database: SQLiteDatabase, scan: String, item: String?) {
+        if (item == null) return mark(database, scan, ScanState.Review, null, null)
+        when {
+            copyOf(database, item, CopyStatus.Owned) != null -> mark(database, scan, ScanState.Owned, item, null)
+            copyOf(database, item, CopyStatus.Wanted) != null -> mark(database, scan, ScanState.Wanted, item, null)
+            else -> mark(database, scan, ScanState.Added, item, addCopy(database, item))
+        }
+    }
+
+    private fun mark(database: SQLiteDatabase, scan: String, state: ScanState, item: String?, copy: String?) = database.execSQL(
+        "UPDATE scan SET state = ?, itemId = ?, copyId = ?, updatedAt = ? WHERE id = ?", arrayOf<Any?>(state.id, item, copy, now(), scan),
+    )
+
+    private fun copyOf(database: SQLiteDatabase, item: String, status: CopyStatus?): String? = database.rawQuery(
+        "SELECT id FROM copy WHERE itemId = ? AND deletedAt IS NULL AND status LIKE ? LIMIT 1", arrayOf(item, status?.id ?: "%"),
+    ).map { it.getString(0) }.firstOrNull()
+
+    private fun addCopy(database: SQLiteDatabase, item: String): String {
+        val copy = record(null).apply {
+            put("itemId", item)
+            put("status", CopyStatus.Owned.id)
+            put("addedOn", LocalDate.now().toString())
+        }
+        database.insertOrThrow("copy", null, copy)
+        return copy.getAsString("id")
+    }
+
+    /** The item for a catalog's game: the one with a copy before one left without. */
+    private fun itemFor(database: SQLiteDatabase, found: FoundGame): String {
+        val match = found.match
+        val known = database.rawQuery(
+            """SELECT item.id FROM item LEFT JOIN copy ON copy.itemId = item.id AND copy.deletedAt IS NULL
+               WHERE catalogId = ? AND item.deletedAt IS NULL ORDER BY copy.id IS NULL, copy.status, item.createdAt LIMIT 1""", arrayOf("${match.id}"),
+        ).map { it.getString(0) }.firstOrNull()
+        if (known != null) return known
+        val item = record(null).apply {
+            put("kind", ItemKind.Game.id)
+            put("title", match.title)
+            put("platform", found.platform)
+            put("country", found.country)
+            put("year", match.year)
+            put("developer", match.developer)
+            put("publisher", match.publisher)
+            put("genres", match.genres)
+            put("catalogId", match.id)
+            put("cover", match.cover(found.country))
+        }
+        database.insertOrThrow("item", null, item)
+        return item.getAsString("id")
+    }
+
+    private fun Cursor.int(column: Int): Int? = if (isNull(column)) null else getInt(column)
+
+    private fun record(batch: String?) = ContentValues().apply {
         put("id", UUID.randomUUID().toString())
         put("createdAt", now())
         put("updatedAt", now())
@@ -137,14 +349,25 @@ class Library(context: Context, name: String = "library.db") : SQLiteOpenHelper(
             return body(database).also { database.setTransactionSuccessful() }
         } finally {
             database.endTransaction()
+            changesNow.update { it + 1 }
         }
     }
 
     private fun <T> Cursor.map(read: (Cursor) -> T): List<T> = use { buildList { while (it.moveToNext()) add(read(it)) } }
 
-    private companion object {
-        const val RECORD = "id TEXT PRIMARY KEY NOT NULL, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, deletedAt TEXT, importBatch TEXT"
-        val SCHEMA = listOf(
+    companion object {
+        private val open = HashMap<String, Library>()
+
+        /** One for each file, whoever asks: two would lock each other out. */
+        fun open(context: Context, name: String = "library.db"): Library =
+            synchronized(open) { open.getOrPut(name) { Library(context.applicationContext, name) } }
+
+        private const val RECORD = "id TEXT PRIMARY KEY NOT NULL, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, deletedAt TEXT, importBatch TEXT"
+        private val SCANNING = listOf(
+            "CREATE TABLE barcode($RECORD, code TEXT NOT NULL UNIQUE, name TEXT, itemId TEXT REFERENCES item(id), isRefused INTEGER NOT NULL DEFAULT 0)",
+            "CREATE TABLE scan($RECORD, code TEXT NOT NULL, state TEXT NOT NULL, itemId TEXT, copyId TEXT)",
+        )
+        private val SCHEMA = listOf(
             """CREATE TABLE item($RECORD, kind TEXT NOT NULL, title TEXT NOT NULL, platform TEXT, country TEXT, year INTEGER,
                 developer TEXT, publisher TEXT, genres TEXT, catalogId INTEGER, cover TEXT)""",
             """CREATE TABLE copy($RECORD, itemId TEXT NOT NULL REFERENCES item(id), status TEXT NOT NULL, completeness TEXT,

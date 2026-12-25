@@ -1,6 +1,7 @@
 package io.github.matguitarist.collecium
 
 import android.app.UiModeManager
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,14 +15,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.matguitarist.androidlib.barcode.Barcodes
 import io.github.matguitarist.collecium.catalog.CatalogModel
 import io.github.matguitarist.collecium.catalog.CatalogState
 import io.github.matguitarist.collecium.data.LibraryModel
@@ -29,10 +33,13 @@ import io.github.matguitarist.collecium.ui.CatalogScreen
 import io.github.matguitarist.collecium.ui.ColleciumTheme
 import io.github.matguitarist.collecium.ui.HomeScreen
 import io.github.matguitarist.collecium.ui.ImportScreen
+import io.github.matguitarist.collecium.ui.ItemScreen
+import io.github.matguitarist.collecium.ui.ScanScreen
+import io.github.matguitarist.collecium.ui.SearchScreen
 import io.github.matguitarist.collecium.ui.Setup
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.File
-
-private enum class Page { Home, Catalog, Import }
 
 class MainActivity : ComponentActivity() {
     private val catalog: CatalogModel by viewModels()
@@ -51,28 +58,55 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                     val isSetUp by catalog.isSetUp.collectAsStateWithLifecycle()
                     val info by catalog.info.collectAsStateWithLifecycle()
-                    var page by rememberSaveable {
-                        mutableStateOf(Page.entries.firstOrNull { it.name.equals(snapshot, ignoreCase = true) } ?: Page.Home)
+                    // The pages above the collection, the one on screen last: "scan", "item/<id>"…
+                    var pages by rememberSaveable { mutableStateOf(if (snapshot in PAGES) listOf(snapshot!!) else emptyList()) }
+                    val saved = rememberSaveableStateHolder()
+                    fun back() {
+                        library.closeImport()
+                        pages = pages.dropLast(1)
                     }
                     // A new catalog may know the games the last one didn't.
                     LaunchedEffect(info?.built) { if (info != null) library.match() }
-                    BackHandler(page != Page.Home) { library.closeImport(); page = Page.Home }
-                    when {
-                        snapshot?.startsWith("setup") == true || (!isSetUp && snapshot == null) ->
-                            Setup(catalog, library, startsAt = snapshot?.removePrefix("setup")?.toIntOrNull() ?: 0, onDone = catalog::finishSetup)
-                        page == Page.Catalog -> CatalogScreen(catalog, step = null, onBack = { page = Page.Home }, onNext = {})
-                        page == Page.Import -> ImportScreen(library, step = null, onBack = { page = Page.Home }, onDone = { page = Page.Home })
-                        else -> HomeScreen(
-                            catalog, library, sample = if (snapshot == "building") CatalogState.Reading(0.42f) else null,
-                            onCatalog = { page = Page.Catalog }, onImport = { page = Page.Import },
+                    BackHandler(pages.isNotEmpty(), ::back)
+                    val page = pages.lastOrNull().orEmpty()
+                    val argument = page.substringAfter('/', "")
+                    if (snapshot?.startsWith("setup") == true || (!isSetUp && snapshot == null)) {
+                        Setup(catalog, library, startsAt = snapshot?.removePrefix("setup")?.toIntOrNull() ?: 0, onDone = catalog::finishSetup)
+                    } else when (page.substringBefore('/')) {
+                        "catalog" -> CatalogScreen(catalog, step = null, onBack = ::back, onNext = {})
+                        "import" -> ImportScreen(library, step = null, onBack = ::back, onDone = ::back)
+                        "item" -> {
+                            val shelf by library.shelf.collectAsStateWithLifecycle()
+                            // Without an id: the snapshot of the first copy.
+                            val id = argument.ifEmpty { shelf?.firstOrNull { it.title == testExtra("title") }?.itemId ?: shelf?.firstOrNull()?.itemId }
+                            if (id != null) ItemScreen(library, id, ::back)
+                        }
+                        "scan" -> ScanScreen(
+                            library, showsCamera = snapshot == null, onBack = ::back,
+                            onItem = { pages = pages + "item/$it" }, onFind = { pages = pages + "search/${it.id}" },
                         )
+                        "search" -> {
+                            val scans by library.scans.collectAsStateWithLifecycle()
+                            SearchScreen(library, scans.firstOrNull { it.id == argument }, ::back) { item ->
+                                pages = if (item == null) pages.dropLast(1) else pages.dropLast(1) + "item/$item"
+                            }
+                        }
+                        // Back to the same place in the covers.
+                        else -> saved.SaveableStateProvider("home") {
+                            HomeScreen(
+                                catalog, library, sample = if (snapshot == "building") CatalogState.Reading(0.42f) else null,
+                                onCatalog = { pages = listOf("catalog") }, onImport = { pages = listOf("import") },
+                                onScan = { library.startScanning(); pages = listOf("scan") }, onSearch = { pages = listOf("search") },
+                                onItem = { pages = listOf("item/$it") },
+                            )
+                        }
                     }
                 }
             }
         }
     }
 
-    /** What tools/snap-android.sh asks of a debug or test copy: a page, another store, a file to open, light or dark. */
+    /** What tools/snap-android.sh asks of a debug or test copy: a page, another store, a file to open, barcodes, light or dark. */
     private fun testExtra(name: String): String? = if (BuildConfig.BUILD_TYPE == "debug") intent.getStringExtra(name) else null
 
     private fun prepareTest() {
@@ -85,9 +119,17 @@ class MainActivity : ComponentActivity() {
             }
         )
         testExtra("open")?.let { library.open(Uri.fromFile(File(filesDir, it)), importsAtOnce = testExtra("import") != null) }
+        testExtra("codes")?.split(',')?.forEach(library::scan)
+        testExtra("picture")?.let { name ->
+            lifecycleScope.launch(Dispatchers.IO) { Barcodes.read(BitmapFactory.decodeFile(File(filesDir, name).path)).forEach(library::scan) }
+        }
         if (testExtra("build") != null) {
             catalog.takeAll(true)
             catalog.download()
         }
+    }
+
+    private companion object {
+        val PAGES = setOf("catalog", "import", "item", "scan", "search")
     }
 }

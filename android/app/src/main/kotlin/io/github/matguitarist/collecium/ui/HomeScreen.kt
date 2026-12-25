@@ -2,6 +2,7 @@ package io.github.matguitarist.collecium.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,10 +27,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +55,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -65,6 +69,7 @@ import io.github.matguitarist.collecium.data.CopyStatus
 import io.github.matguitarist.collecium.data.Covers
 import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
+import io.github.matguitarist.collecium.data.ScanState
 import io.github.matguitarist.collecium.data.ShelfCopy
 
 /** The key of the wishlist among the filters, where the others are platforms. */
@@ -73,14 +78,23 @@ private const val WISHLIST = "*wishlist"
 /** The collection as covers, with a tile per platform to filter it. [sample] stands in for the catalog's state in snapshots. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(catalog: CatalogModel, library: LibraryModel, sample: CatalogState?, onCatalog: () -> Unit, onImport: () -> Unit) {
+fun HomeScreen(
+    catalog: CatalogModel, library: LibraryModel, sample: CatalogState?, onCatalog: () -> Unit, onImport: () -> Unit,
+    onScan: () -> Unit, onSearch: () -> Unit, onItem: (String) -> Unit,
+) {
     val realState by catalog.state.collectAsStateWithLifecycle()
     val state = sample ?: realState
     val info by catalog.info.collectAsStateWithLifecycle()
+    val scans by library.scans.collectAsStateWithLifecycle()
     val shelf by library.shelf.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.collection)) }, actions = { More(onCatalog, onImport) }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.collection)) }, actions = { More(onCatalog, onImport, onSearch) }) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                { Text(stringResource(R.string.scan)) }, { Icon(Icons.Rounded.QrCodeScanner, null) }, onScan, Modifier.testTag("scan"),
+            )
+        },
     ) { padding ->
         val copies = shelf ?: return@Scaffold
         val status: @Composable () -> Unit = {
@@ -107,7 +121,7 @@ fun HomeScreen(catalog: CatalogModel, library: LibraryModel, sample: CatalogStat
         LazyVerticalGrid(
             GridCells.Adaptive(92.dp), Modifier.testTag("covers"),
             contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp,
+                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 88.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
@@ -128,6 +142,12 @@ fun HomeScreen(catalog: CatalogModel, library: LibraryModel, sample: CatalogStat
                     }
                 }
             }
+            val toReview = scans.count { it.state == ScanState.Review }
+            if (toReview > 0) item("review", span = whole) {
+                Surface(onScan, Modifier.testTag("review"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Text(pluralStringResource(R.plurals.to_review, toReview, toReview), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                }
+            }
             if (state != CatalogState.Idle) item("status", span = whole) { status() }
             val lost = copies.filter { it.kind == ItemKind.Game && !it.isMatched }.distinctBy { it.itemId }.size
             if (lost > 0 && info != null && state == CatalogState.Idle) item("lost", span = whole) {
@@ -136,16 +156,17 @@ fun HomeScreen(catalog: CatalogModel, library: LibraryModel, sample: CatalogStat
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(shown, key = { it.id }) { CoverCell(it, library.covers) }
+            items(shown, key = { it.id }) { CoverCell(it, library.covers) { onItem(it.itemId) } }
         }
     }
 }
 
 @Composable
-private fun More(onCatalog: () -> Unit, onImport: () -> Unit) {
+private fun More(onCatalog: () -> Unit, onImport: () -> Unit, onSearch: () -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     IconButton({ isOpen = true }, Modifier.testTag("more")) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
     DropdownMenu(isOpen, { isOpen = false }) {
+        DropdownMenuItem({ Text(stringResource(R.string.add_by_title)) }, { isOpen = false; onSearch() })
         DropdownMenuItem({ Text(stringResource(R.string.import_title)) }, { isOpen = false; onImport() })
         DropdownMenuItem({ Text(stringResource(R.string.catalog_title)) }, { isOpen = false; onCatalog() })
     }
@@ -181,12 +202,12 @@ private fun FilterTile(name: String, count: Int, isChosen: Boolean, onClick: () 
 
 /** The covers keep their shapes and stand on one line, like boxes on a shelf. */
 @Composable
-private fun CoverCell(copy: ShelfCopy, covers: Covers) {
-    Column(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
+private fun CoverCell(copy: ShelfCopy, covers: Covers, onClick: () -> Unit) {
+    Column(Modifier.clickable(role = Role.Button, onClick = onClick), Arrangement.spacedBy(2.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1 / 1.5f).padding(bottom = 6.dp), Alignment.BottomCenter) {
             val pixels = with(LocalDensity.current) { maxWidth.roundToPx() }
             val name = copy.cover
-            val image by produceState(name?.let(covers::cached), name) {
+            val image by produceState(name?.let { covers.cached(it, pixels) }, name) {
                 if (value == null && name != null) value = covers.load(name, pixels)
             }
             val picture = image

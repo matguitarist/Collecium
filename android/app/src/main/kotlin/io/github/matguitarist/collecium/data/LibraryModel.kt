@@ -1,15 +1,17 @@
 package io.github.matguitarist.collecium.data
 
 import android.app.Application
-import android.content.res.Resources
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.matguitarist.collecium.catalog.CatalogHit
 import io.github.matguitarist.collecium.catalog.CatalogLookup
 import io.github.matguitarist.collecium.catalog.CatalogWorker
 import io.github.matguitarist.collecium.importing.GameyeExport
+import io.github.matguitarist.collecium.scanning.ProductTitle
+import io.github.matguitarist.collecium.scanning.ScanWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +22,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.LocalDate
-import java.util.Currency
 
 /** Where an import is, from the file picked to what it added. */
 sealed interface ImportState {
@@ -30,8 +31,8 @@ sealed interface ImportState {
     data class Done(val result: ImportResult) : ImportState
 }
 
-class LibraryModel(application: Application, store: String) : AndroidViewModel(application) {
-    private val library = Library(application, store)
+class LibraryModel(application: Application, private val store: String) : AndroidViewModel(application) {
+    private val library = Library.open(application, store)
     val covers = Covers(application)
 
     /** Null until it's read: an empty collection is an empty list. */
@@ -43,12 +44,66 @@ class LibraryModel(application: Application, store: String) : AndroidViewModel(a
 
     private val oneMatchAtATime = Mutex()
 
+    private val scansNow = MutableStateFlow<List<Scan>>(emptyList())
+    val scans: StateFlow<List<Scan>> = scansNow.asStateFlow()
+
     init {
-        viewModelScope.launch { reload() }
+        // Read again after each write, by this page or by the lookups in the background.
+        viewModelScope.launch { library.changes.collect { reload() } }
+        viewModelScope.launch { if (withContext(Dispatchers.IO) { library.waitingCodes() }.isNotEmpty()) ScanWorker.start(application, store) }
     }
 
     private suspend fun reload() {
-        shelfNow.value = withContext(Dispatchers.IO) { library.shelf() }
+        val (shelf, scans) = withContext(Dispatchers.IO) { library.shelf() to library.scans() }
+        shelfNow.value = shelf
+        scansNow.value = scans
+    }
+
+    private fun write(body: () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) { body() }
+    }
+
+    suspend fun item(id: String): ItemDetail? = withContext(Dispatchers.IO) { library.item(id) }
+
+    val changes: StateFlow<Int> get() = library.changes
+
+    private suspend fun <T> catalog(body: (CatalogLookup) -> T): T? = withContext(Dispatchers.IO) {
+        CatalogLookup.open(CatalogWorker.file(getApplication()))?.use(body)
+    }
+
+    suspend fun summary(catalogId: Long): String? = catalog { it.summary(catalogId) }
+
+    /** Null when there's no catalog to search. */
+    suspend fun search(text: String): List<CatalogHit>? = catalog { it.search(text) }
+
+    /** A search from a shop's name for something, with fewer of its last words until games are found. */
+    suspend fun startOfSearch(name: String): String = catalog { catalog ->
+        val words = ProductTitle.searchText(name).split(' ')
+        (words.size downTo 1).map { words.take(it).joinToString(" ") }.firstOrNull { catalog.search(it, limit = 1).isNotEmpty() }
+    } ?: ProductTitle.searchText(name)
+
+    fun scan(code: String) = write {
+        library.scan(code)
+        if (code in library.waitingCodes()) ScanWorker.start(getApplication(), store)
+    }
+
+    fun startScanning() = write { library.clearSettledScans() }
+    fun undoScan(scan: Scan) = write { library.undoScan(scan.id) }
+    /** Done once the scans are read again: the search that follows starts from the shop's name, not the wrong game's. */
+    suspend fun refuse(scan: Scan) {
+        withContext(Dispatchers.IO) { library.refuse(scan.id) }
+        reload()
+    }
+    fun addAnother(scan: Scan) = write { library.addAnother(scan.id) }
+    fun buy(scan: Scan) = write { library.buy(scan.id) }
+
+    /** Adds the game picked, for [scan] when it was picked for one. Gives its item. */
+    suspend fun pick(hit: CatalogHit, scan: String?): String? {
+        val match = catalog { it.get(hit.id) } ?: return null
+        val found = FoundGame(match, hit.platform, Region.country)
+        return withContext(Dispatchers.IO) {
+            if (scan == null) library.add(found) else { library.choose(scan, found); null }
+        }
     }
 
     /** Asks the catalog about every game not found yet, then fetches the covers missing. Run when either changes. */
@@ -59,7 +114,10 @@ class LibraryModel(application: Application, store: String) : AndroidViewModel(a
                     CatalogLookup.open(CatalogWorker.file(getApplication()))?.use { catalog ->
                         val items = library.unmatched()
                         val found = items.mapNotNull { item -> catalog.find(item.title, item.platform)?.let { item to it } }
-                        library.match(found)
+                        if (found.isNotEmpty()) library.match(found)
+                        for ((code, name) in library.unmatchedNames()) catalog.product(name)?.let { (match, platform) ->
+                            library.answer(code, name, FoundGame(match, platform, Region.country))
+                        }
                         if (items.isNotEmpty()) Log.i("Library", "${found.size} of ${items.size} games found")
                     }
                 }
@@ -85,7 +143,7 @@ class LibraryModel(application: Application, store: String) : AndroidViewModel(a
                     ?.use { if (it.moveToFirst()) it.getString(0) else null }
                 val export = text?.let(GameyeExport::read)
                 if (export == null || export.copies.isEmpty()) ImportState.NotAnExport
-                else ImportState.Preview(export, localCurrency(), dayIn(name) ?: LocalDate.now())
+                else ImportState.Preview(export, Region.currency, dayIn(name) ?: LocalDate.now())
             }
             if (importsAtOnce) importNow()
         }
@@ -117,13 +175,6 @@ class LibraryModel(application: Application, store: String) : AndroidViewModel(a
 
     fun closeImport() {
         importNow.value = ImportState.None
-    }
-
-    /** From the phone's region: the language chosen for Collecium alone may not have one. */
-    private fun localCurrency(): String = try {
-        Currency.getInstance(Resources.getSystem().configuration.locales[0])?.currencyCode ?: "USD"
-    } catch (_: IllegalArgumentException) {
-        "USD"
     }
 
     companion object {

@@ -7,6 +7,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
+/** The price sticker: the one orange thing on a page, for what a copy is worth. The same in light and dark. */
+val Sticker = Color(0xFFFF6A2E)
+val OnSticker = Color(0xFF1D1712)
+
 private val Light = lightColorScheme(
     primary = Color(0xFFB83A00), onPrimary = Color.White,
     primaryContainer = Color(0xFFFFDBCD), onPrimaryContainer = Color(0xFF3A1000),

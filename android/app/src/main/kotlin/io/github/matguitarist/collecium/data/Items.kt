@@ -1,5 +1,8 @@
 package io.github.matguitarist.collecium.data
 
+import io.github.matguitarist.collecium.catalog.CatalogMatch
+import java.time.LocalDate
+
 /** What the app can hold, each with its own pages, catalog and imports. A type that isn't ready is shown, not offered. */
 enum class CollectionType(val isReady: Boolean) { Games(true), Books(false), Movies(false), Coins(false) }
 
@@ -24,4 +27,45 @@ data class ShelfCopy(
     val status: CopyStatus,
     val cover: String?,
     val isMatched: Boolean,
+)
+
+/** Whole cents, and an ISO 4217 currency. */
+data class Money(val cents: Long, val currency: String)
+
+data class ItemValue(val money: Money, val isImported: Boolean, val asOf: LocalDate)
+
+data class CopyDetail(
+    val id: String, val status: CopyStatus, val completeness: Completeness?, val conditions: Conditions, val paid: Money?,
+    val addedOn: LocalDate?, val place: String?, val tags: String?, val notes: String?,
+)
+
+/** An item's page. */
+data class ItemDetail(
+    val id: String, val kind: ItemKind, val title: String, val platform: String?, val cover: String?, val year: Int?,
+    val developer: String?, val publisher: String?, val genres: String?, val catalogId: Long?,
+    val copies: List<CopyDetail>, val values: Map<Completeness, ItemValue>,
+)
+
+/** A catalog's game on its platform, as sold in [country]. */
+data class FoundGame(val match: CatalogMatch, val platform: String, val country: String?)
+
+/** What became of a scan. [id] is what the database keeps. */
+enum class ScanState(val id: String) {
+    /** For its lookup. */
+    Waiting("waiting"),
+    Added("added"),
+
+    /** Already in the collection: nothing was added. */
+    Owned("owned"),
+    Wanted("wanted"),
+
+    /** Moved from the wishlist to the collection. */
+    Bought("bought"),
+
+    /** Nobody knows it, or the catalog doesn't: the person picks. */
+    Review("review"),
+}
+
+data class Scan(
+    val id: String, val code: String, val state: ScanState, val itemId: String?, val title: String?, val platform: String?, val cover: String?,
 )

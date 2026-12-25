@@ -30,5 +30,16 @@ Money is whole cents with an ISO 4217 currency. Empty means not known, never 0 o
 | place, tags, notes | free text |
 | importKey | the export's row, so the same file adds nothing twice |
 
+## barcode: what a code on a box is (since version 2)
+| Column | Holds |
+| --- | --- |
+| code | its digits, a UPC as 12; one row each |
+| name | what the lookup service calls it; empty when it doesn't know |
+| itemId | its item, once found or picked. A code with a row is never looked up again |
+| isRefused | 1 when the person said the game found was wrong: it isn't guessed again |
+
+## scan: boxes scanned on this device (since version 2, never synced)
+code, state (`waiting`, `added`, `owned`, `wanted`, `bought`, `review`), itemId, copyId. Settled ones go at the next scanning session.
+
 ## value: what an item is worth
 itemId, completeness, cents, currency, source (`import`, `typed`), asOf (a day). A new value is a new row: the old ones are the history.

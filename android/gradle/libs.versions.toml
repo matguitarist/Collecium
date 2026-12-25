@@ -21,6 +21,7 @@ coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", vers
 serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 work = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 androidlib-download = { module = "io.github.matguitarist.androidlib:download", version.ref = "androidlib" }
+androidlib-barcode = { module = "io.github.matguitarist.androidlib:barcode", version.ref = "androidlib" }
 androidlib-image = { module = "io.github.matguitarist.androidlib:image", version.ref = "androidlib" }
 junit = { module = "junit:junit", version.ref = "junit" }
 

@@ -71,9 +71,10 @@ dependencies {
     implementation(libs.lifecycle.runtime)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.coroutines)
+    implementation(libs.serialization)
     implementation(libs.work)
     implementation(libs.androidlib.download)
     implementation(libs.androidlib.image)
+    implementation(libs.androidlib.barcode)
     testImplementation(libs.junit)
-    testImplementation(libs.serialization)
 }

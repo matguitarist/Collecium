@@ -105,7 +105,8 @@ UX:
 - States: no value "Add a value"; no summary, no section
 - Words: "Your copy" / « Votre exemplaire », "Your copies" / « Vos exemplaires », "About" / « À propos »
 - Access: headings for each section; the cover is described by the title
-Status: todo
+Result (2026-12-25): the page is built, with the summary from the catalog. Looked at in light, French, without a cover. Not yet: a cover and dark on screen, two copies on one page, the detail pane on a wide display, "Add a value" and Edit (S-007).
+Status: in progress
 
 ### S-005 Add by scanning, one after another
 As the user, I point the phone at one box after another and each is added without leaving the camera.
@@ -125,7 +126,9 @@ UX:
 - Words: "Scan" / « Numériser », "Added" / « Ajouté », "Undo" / « Annuler », "To review" / « À vérifier »
 - Access: a vibration and a spoken title for each scan; light button for dark shelves; typing a barcode always works
 Notes: CameraX with an open source decoder, as a new AndroidLib module.
-Status: todo
+Result (2026-12-25), on the Pixel 10 Pro XL with a drawn barcode instead of the camera: read, looked up (1 hit of 1), matched and added; the same code again was "Already in your collection" with nothing added; Undo, Add another, Wrong game? and picking another game checked in the database. A wrong match is remembered as refused and never guessed again.
+Not yet: the live camera, ten real boxes, offline and daily limit on screen, the light.
+Status: in progress
 
 ### S-006 Add by title, or by hand
 As the user, I add a loose cartridge or anything the catalog doesn't have.

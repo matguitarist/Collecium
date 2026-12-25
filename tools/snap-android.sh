@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Screens of Collecium's test copy on a connected phone, with the status bar cut off. The phone must be unlocked.
 # The release and debug copies aren't touched.
-# Usage: tools/snap-android.sh [pages]   setup, setup1, setup2, home, building, catalog, import, preview
+# Usage: tools/snap-android.sh [pages]   setup, setup1, setup2, home, building, catalog, import, preview, item, scan, search
+# scan never opens the camera. CODES=<barcodes, comma separated> looks real ones up (100 a day for the whole network).
 # Shows only made-up copies from shared/import/, in a store of its own. Never starts a download of the catalog.
 # LANG_TAG=fr or en, NIGHT=yes or no: for the test copy alone, whatever the phone is set to.
 set -u
@@ -14,7 +15,8 @@ pages=(${(s:,:)${1:-setup,setup1,setup2,home,building,preview}})
 adb shell dumpsys window | grep -q 'mDreamingLockscreen=true' && { print "FAIL unlock the phone"; exit 1; }
 # Someone may be using it: only the home screen, the ambient display or Collecium itself may be in front.
 front=$(adb shell dumpsys window | grep -m1 mCurrentFocus)
-[[ $front == *(nexuslauncher|dreams|$pkg)* ]] || { print "FAIL the phone is in use: $front"; exit 1; }
+home=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | cut -d/ -f1)
+[[ $front == *($home|dreams|$pkg)* ]] || { print "FAIL the phone is in use: $front"; exit 1; }
 mkdir -p $shots
 adb install --user 0 -r ${0:A:h}/../android/app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
 [[ -n ${LANG_TAG:-} ]] && adb shell cmd locale set-app-locales $pkg --locales $LANG_TAG >/dev/null
@@ -23,6 +25,8 @@ for page in $pages; do
   extras=(--es store ${STORE:-snap.db} --es page $page)
   [[ $page == home || $page == building ]] && [[ -z ${STORE:-} ]] && extras+=(--es open snap.csv --es import yes)
   [[ $page == preview ]] && extras=(--es store ${STORE:-snap.db} --es page import --es open snap.csv)
+  [[ $page == item ]] && extras+=(--es title "'${TITLE:-The Lantern Keeper: Gold Edition}'")
+  [[ $page == scan && -n ${CODES:-} ]] && extras+=(--es codes $CODES)
   [[ -n ${NIGHT:-} ]] && extras+=(--es night $NIGHT)
   adb shell am force-stop $pkg
   adb shell am start -W -n $main $extras >/dev/null

@@ -1,0 +1,193 @@
+package io.github.matguitarist.collecium.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.matguitarist.collecium.R
+import io.github.matguitarist.collecium.data.Completeness
+import io.github.matguitarist.collecium.data.CopyDetail
+import io.github.matguitarist.collecium.data.CopyStatus
+import io.github.matguitarist.collecium.data.Covers
+import io.github.matguitarist.collecium.data.ItemDetail
+import io.github.matguitarist.collecium.data.ItemValue
+import io.github.matguitarist.collecium.data.LibraryModel
+import io.github.matguitarist.collecium.data.Region
+
+/** One item: its cover, your copies, then what the catalog knows. What isn't known isn't shown. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ItemScreen(model: LibraryModel, id: String, onBack: () -> Unit) {
+    val changes by model.changes.collectAsStateWithLifecycle()
+    val detail by produceState<ItemDetail?>(null, id, changes) { value = model.item(id) }
+    val summary by produceState<String?>(null, detail?.catalogId) { value = detail?.catalogId?.let { model.summary(it) } }
+    Scaffold(topBar = {
+        TopAppBar(title = {}, navigationIcon = {
+            IconButton(onBack, Modifier.testTag("back")) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+        })
+    }) { padding ->
+        val item = detail ?: return@Scaffold
+        LazyColumn(Modifier.fillMaxWidth().testTag("item"), contentPadding = padding) {
+            item("head") { Head(item, model.covers) }
+            val owned = item.copies.filter { it.status == CopyStatus.Owned }
+            val wanted = item.copies.filter { it.status == CopyStatus.Wanted }
+            if (owned.isNotEmpty()) item("owned") { Heading(if (owned.size == 1) R.string.your_copy else R.string.your_copies) }
+            items(owned, key = { it.id }) { Copy(it, item.values[it.completeness]) }
+            if (wanted.isNotEmpty()) item("wanted") { Heading(R.string.on_wishlist) }
+            items(wanted, key = { it.id }) { Copy(it, item.values[it.completeness]) }
+            val facts = listOf(
+                R.string.year to item.year?.toString(), R.string.developer to item.developer,
+                R.string.publisher to item.publisher, R.string.genres to item.genres,
+            ).mapNotNull { (name, fact) -> fact?.takeIf { it.isNotBlank() }?.let { name to it } }
+            if (facts.isNotEmpty() || summary != null) item("about") {
+                Heading(R.string.about)
+                Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(8.dp)) {
+                    for ((name, fact) in facts) Fact(name, fact)
+                    summary?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Head(item: ItemDetail, covers: Covers) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        BigCover(item, covers)
+        Text(
+            item.title, Modifier.padding(top = 8.dp).semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
+        )
+        item.platform?.let {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                PlatformTile(it, size = 24.dp)
+                Text(platformLabel(it), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** The title is right below, so the picture says nothing to TalkBack. */
+@Composable
+private fun BigCover(item: ItemDetail, covers: Covers) {
+    val name = item.cover
+    if (name == null) return PlainBigCover(item)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(300.dp), Alignment.Center) {
+        val pixels = with(LocalDensity.current) { 300.dp.roundToPx() }
+        val picture by produceState(covers.cached(name, pixels), name) { if (value == null) value = covers.load(name, pixels) }
+        picture?.let {
+            val ratio = it.width.toFloat() / it.height
+            val height = minOf(maxHeight, maxWidth / ratio)
+            Image(it, null, Modifier.height(height).aspectRatio(ratio).clip(RoundedCornerShape(6.dp)))
+        } ?: PlainBigCover(item)
+    }
+}
+
+@Composable
+private fun PlainBigCover(item: ItemDetail) {
+    Surface(Modifier.size(160.dp), RoundedCornerShape(6.dp), MaterialTheme.colorScheme.surfaceContainerHighest) {
+        Box(contentAlignment = Alignment.Center) { PlatformTile(item.platform, size = 72.dp) }
+    }
+}
+
+@Composable
+private fun Heading(text: Int) = Text(
+    stringResource(text), Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
+    style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+)
+
+@Composable
+private fun Copy(copy: CopyDetail, value: ItemValue?) {
+    val language = LocalConfiguration.current.locales[0]
+    Surface(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+        MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
+            copy.completeness?.let { Fact(R.string.completeness, stringResource(it.label)) }
+            val worn = listOf(
+                copy.conditions.item to R.string.condition_item, copy.conditions.box to R.string.condition_box,
+                copy.conditions.manual to R.string.condition_manual, copy.conditions.other to R.string.condition_other,
+            ).mapNotNull { (grade, text) -> grade?.let { stringResource(text, it) } }
+            if (worn.isNotEmpty()) Fact(R.string.condition, worn.joinToString(", "))
+            copy.paid?.let { Fact(R.string.price_paid, Region.format(it, language)) }
+            value?.let { Value(it) }
+            copy.place?.takeIf { it.isNotBlank() }?.let { Fact(R.string.place, it) }
+            copy.addedOn?.let { Fact(R.string.added_on, Region.format(it, language)) }
+            copy.tags?.takeIf { it.isNotBlank() }?.let { Fact(R.string.tags, it) }
+            copy.notes?.takeIf { it.isNotBlank() }?.let { Fact(R.string.notes, it) }
+        }
+    }
+}
+
+@Composable
+private fun Value(value: ItemValue) {
+    val language = LocalConfiguration.current.locales[0]
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.value), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(if (value.isImported) R.string.value_imported else R.string.value_typed, Region.format(value.asOf, language)),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Surface(shape = RoundedCornerShape(6.dp), color = Sticker, contentColor = OnSticker) {
+            Text(
+                Region.format(value.money, language), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Fact(name: Int, fact: String) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(16.dp)) {
+        Text(stringResource(name), Modifier.weight(2f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(fact, Modifier.weight(3f), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End)
+    }
+}
+
+private val Completeness.label: Int
+    get() = when (this) {
+        Completeness.Loose -> R.string.loose
+        Completeness.Complete -> R.string.complete
+        Completeness.New -> R.string.new_copy
+        Completeness.Digital -> R.string.digital
+    }

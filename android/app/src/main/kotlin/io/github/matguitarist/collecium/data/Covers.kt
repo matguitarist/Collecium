@@ -35,15 +35,15 @@ class Covers(private val context: Context) {
 
     private fun file(name: String) = File(folder, name.substringBeforeLast('.') + ".webp")
 
-    fun cached(name: String): ImageBitmap? = memory.get(name)
+    fun cached(name: String, width: Int): ImageBitmap? = memory.get("$name@$width")
 
     /** The cover, about [width] px wide. Null when it isn't on the phone and can't be fetched now. */
-    suspend fun load(name: String, width: Int): ImageBitmap? = memory.get(name) ?: withContext(Dispatchers.IO) {
+    suspend fun load(name: String, width: Int): ImageBitmap? = cached(name, width) ?: withContext(Dispatchers.IO) {
         if (!fetch(name)) return@withContext null
         try {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(file(name))) { decoder, info, _ ->
                 decoder.setTargetSampleSize((info.size.width / width.coerceAtLeast(1)).coerceAtLeast(1))
-            }.asImageBitmap().also { memory.put(name, it) }
+            }.asImageBitmap().also { memory.put("$name@$width", it) }
         } catch (_: IOException) {
             file(name).delete()
             null

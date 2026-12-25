@@ -1,7 +1,9 @@
 package io.github.matguitarist.collecium.catalog
 
 import android.database.sqlite.SQLiteDatabase
+import io.github.matguitarist.collecium.scanning.ProductTitle
 import java.io.File
+import java.util.zip.InflaterInputStream
 
 /** A game found in the catalog, with each front cover's region and file. */
 data class CatalogMatch(
@@ -29,6 +31,9 @@ data class CatalogMatch(
     }
 }
 
+/** A game among search results. */
+data class CatalogHit(val id: Long, val title: String, val platform: String, val year: Int?)
+
 /** Finds games by title in the catalog on this phone. Open for one batch: the file is replaced when the catalog is. */
 class CatalogLookup private constructor(private val database: SQLiteDatabase) : AutoCloseable {
     /** By the whole title, then without what's in brackets. */
@@ -37,12 +42,45 @@ class CatalogLookup private constructor(private val database: SQLiteDatabase) : 
             .firstNotNullOfOrNull { key -> CatalogMatch.best(key, named(key, platform)) }
             ?.let { it.copy(covers = covers(it.id)) }
 
-    private fun named(key: String, platform: String): List<CatalogMatch> = database.rawQuery(
+    /** Games whose title, or another of their names, starts with [text]. The closest first. */
+    fun search(text: String, limit: Int = 40): List<CatalogHit> {
+        val key = TitleKey.of(text)
+        if (key.length < 2) return emptyList()
+        // Whatever follows the key sorts before this last character.
+        val after = key + 0xFFFF.toChar()
+        return database.rawQuery(
+            """SELECT game.id, game.title, platform.name, game.year, MIN(LENGTH(name.key)) AS size FROM name
+               JOIN game ON game.id = name.game JOIN platform ON platform.id = game.platform
+               WHERE name.key >= ? AND name.key < ? GROUP BY game.id ORDER BY size, game.title, platform.name LIMIT $limit""",
+            arrayOf(key, after),
+        ).use { row ->
+            buildList {
+                while (row.moveToNext()) add(CatalogHit(row.getLong(0), row.getString(1), row.getString(2), if (row.isNull(3)) null else row.getInt(3)))
+            }
+        }
+    }
+
+    fun get(id: Long): CatalogMatch? = matches("SELECT id, title, year, developer, publisher, genres FROM game WHERE id = ?", arrayOf("$id"))
+        .firstOrNull()?.let { it.copy(covers = covers(it.id)) }
+
+    fun summary(id: Long): String? = database.rawQuery("SELECT summary FROM game WHERE id = ?", arrayOf("$id")).use { row ->
+        if (row.moveToFirst() && !row.isNull(0)) InflaterInputStream(row.getBlob(0).inputStream()).use { it.readBytes().decodeToString() } else null
+    }
+
+    /** The game a shop's name for a product is, with its platform. */
+    fun product(name: String): Pair<CatalogMatch, String>? =
+        ProductTitle.guesses(name).firstNotNullOfOrNull { guess ->
+            find(guess.title, guess.platform.catalogName)?.let { it to guess.platform.catalogName }
+        }
+
+    private fun named(key: String, platform: String): List<CatalogMatch> = matches(
         """SELECT game.id, title, year, developer, publisher, genres FROM name
            JOIN platform ON platform.id = name.platform JOIN game ON game.id = name.game
            WHERE name.key = ? AND platform.name = ?""",
         arrayOf(key, platform),
-    ).use { row ->
+    )
+
+    private fun matches(sql: String, arguments: Array<String>): List<CatalogMatch> = database.rawQuery(sql, arguments).use { row ->
         buildList {
             while (row.moveToNext()) add(
                 CatalogMatch(
