@@ -9,18 +9,30 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
@@ -31,6 +43,7 @@ import io.github.matguitarist.collecium.catalog.CatalogState
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.ui.CatalogScreen
 import io.github.matguitarist.collecium.ui.ColleciumTheme
+import io.github.matguitarist.collecium.ui.EditCopyScreen
 import io.github.matguitarist.collecium.ui.HomeScreen
 import io.github.matguitarist.collecium.ui.ImportScreen
 import io.github.matguitarist.collecium.ui.ItemScreen
@@ -61,6 +74,10 @@ class MainActivity : ComponentActivity() {
                     // The pages above the collection, the one on screen last: "scan", "item/<id>"…
                     var pages by rememberSaveable { mutableStateOf(if (snapshot in PAGES) listOf(snapshot!!) else emptyList()) }
                     val saved = rememberSaveableStateHolder()
+                    val messages = remember { SnackbarHostState() }
+                    val scope = rememberCoroutineScope()
+                    val deleted = stringResource(R.string.copy_deleted)
+                    val undo = stringResource(R.string.undo)
                     fun back() {
                         library.closeImport()
                         pages = pages.dropLast(1)
@@ -79,7 +96,17 @@ class MainActivity : ComponentActivity() {
                             val shelf by library.shelf.collectAsStateWithLifecycle()
                             // Without an id: the snapshot of the first copy.
                             val id = argument.ifEmpty { shelf?.firstOrNull { it.title == testExtra("title") }?.itemId ?: shelf?.firstOrNull()?.itemId }
-                            if (id != null) ItemScreen(library, id, ::back)
+                            if (id != null) ItemScreen(library, id, ::back) { copy -> pages = pages + "edit/$id/${copy.orEmpty()}" }
+                        }
+                        "edit" -> {
+                            val item = argument.substringBefore('/')
+                            EditCopyScreen(library, item, argument.substringAfter('/').ifEmpty { null }, ::back) { copy ->
+                                scope.launch {
+                                    // The item's page goes with its last copy.
+                                    pages = pages.dropLast(if (library.delete(item, copy)) 2 else 1)
+                                    if (messages.showSnackbar(deleted, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) library.restore(copy)
+                                }
+                            }
                         }
                         "scan" -> ScanScreen(
                             library, showsCamera = snapshot == null, onBack = ::back,
@@ -100,6 +127,10 @@ class MainActivity : ComponentActivity() {
                                 onItem = { pages = listOf("item/$it") },
                             )
                         }
+                    }
+                    // Above the pages, so it stays when one closes. Clear of the Scan button.
+                    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = if (pages.isEmpty()) 80.dp else 0.dp), Alignment.BottomCenter) {
+                        SnackbarHost(messages)
                     }
                 }
             }

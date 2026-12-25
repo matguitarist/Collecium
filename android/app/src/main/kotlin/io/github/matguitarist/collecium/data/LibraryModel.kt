@@ -87,6 +87,18 @@ class LibraryModel(application: Application, private val store: String) : Androi
         if (code in library.waitingCodes()) ScanWorker.start(getApplication(), store)
     }
 
+    /** Null [copy] adds one. [value] is written when [isValueChanged]: null forgets what it was. */
+    suspend fun save(item: String, copy: String?, edit: CopyEdit, value: Money?, isValueChanged: Boolean) =
+        withContext(Dispatchers.IO) { library.save(item, copy, edit, value, isValueChanged) }
+
+    /** True when it was the item's last copy. */
+    suspend fun delete(item: String, copy: String): Boolean = withContext(Dispatchers.IO) {
+        library.setDeleted(copy, true)
+        library.item(item)?.copies.isNullOrEmpty()
+    }
+
+    fun restore(copy: String) = write { library.setDeleted(copy, false) }
+
     fun startScanning() = write { library.clearSettledScans() }
     fun undoScan(scan: Scan) = write { library.undoScan(scan.id) }
     /** Done once the scans are read again: the search that follows starts from the shop's name, not the wrong game's. */
@@ -97,10 +109,13 @@ class LibraryModel(application: Application, private val store: String) : Androi
     fun addAnother(scan: Scan) = write { library.addAnother(scan.id) }
     fun buy(scan: Scan) = write { library.buy(scan.id) }
 
-    /** Adds the game picked, for [scan] when it was picked for one. Gives its item. */
-    suspend fun pick(hit: CatalogHit, scan: String?): String? {
+    /**
+     * Adds the game picked, for [scan] when it was picked for one. Gives its item. [platform]: the box's own, when the
+     * catalog has the game on others only.
+     */
+    suspend fun pick(hit: CatalogHit, scan: String?, platform: String? = null): String? {
         val match = catalog { it.get(hit.id) } ?: return null
-        val found = FoundGame(match, hit.platform, Region.country)
+        val found = FoundGame(match, platform ?: hit.platform, Region.country, isElsewhere = platform != null)
         return withContext(Dispatchers.IO) {
             if (scan == null) library.add(found) else { library.choose(scan, found); null }
         }
@@ -115,9 +130,7 @@ class LibraryModel(application: Application, private val store: String) : Androi
                         val items = library.unmatched()
                         val found = items.mapNotNull { item -> catalog.find(item.title, item.platform)?.let { item to it } }
                         if (found.isNotEmpty()) library.match(found)
-                        for ((code, name) in library.unmatchedNames()) catalog.product(name)?.let { (match, platform) ->
-                            library.answer(code, name, FoundGame(match, platform, Region.country))
-                        }
+                        for ((code, name) in library.unmatchedNames()) catalog.product(name, Region.country)?.let { library.answer(code, name, it) }
                         if (items.isNotEmpty()) Log.i("Library", "${found.size} of ${items.size} games found")
                     }
                 }

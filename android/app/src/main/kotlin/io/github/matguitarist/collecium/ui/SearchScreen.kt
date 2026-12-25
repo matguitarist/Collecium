@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -47,6 +48,7 @@ import io.github.matguitarist.collecium.R
 import io.github.matguitarist.collecium.catalog.CatalogHit
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Scan
+import io.github.matguitarist.collecium.scanning.ProductTitle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -79,7 +81,7 @@ fun SearchScreen(model: LibraryModel, scan: Scan?, onBack: () -> Unit, onPicked:
             navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
         )
     }) { padding ->
-        Column(Modifier.padding(padding).imePadding()) {
+        Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
             OutlinedTextField(
                 text, Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus).testTag("title"),
                 label = { Text(stringResource(R.string.game_title)) }, lineLimits = TextFieldLineLimits.SingleLine,
@@ -90,14 +92,20 @@ fun SearchScreen(model: LibraryModel, scan: Scan?, onBack: () -> Unit, onPicked:
                 Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            fun pick(hit: CatalogHit, platform: String?) {
+                if (isPicking) return
+                isPicking = true
+                scope.launch { onPicked(model.pick(hit, scan?.id, platform)) }
+            }
+            // The box's platform, which the catalog may not have the game for yet.
+            val platform = remember(scan?.title) { scan?.title?.let(ProductTitle::guesses)?.firstOrNull()?.platform?.catalogName }
+            val offer = platform?.let { CatalogHit.toOffer(hits.orEmpty(), typed, it) }
             LazyColumn(Modifier.testTag("hits")) {
+                if (offer != null) item("offer") {
+                    Hit(offer.title, platform, stringResource(R.string.not_in_catalog_yet)) { pick(offer, platform) }
+                }
                 items(hits.orEmpty(), key = { it.id }) { hit ->
-                    Hit(hit) {
-                        if (!isPicking) {
-                            isPicking = true
-                            scope.launch { onPicked(model.pick(hit, scan?.id)) }
-                        }
-                    }
+                    Hit(hit.title, hit.platform, hit.year?.toString()) { pick(hit, null) }
                 }
             }
         }
@@ -105,16 +113,16 @@ fun SearchScreen(model: LibraryModel, scan: Scan?, onBack: () -> Unit, onPicked:
 }
 
 @Composable
-private fun Hit(hit: CatalogHit, onClick: () -> Unit) {
+private fun Hit(title: String, platform: String, detail: String?, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
-        PlatformTile(hit.platform)
+        PlatformTile(platform)
         Column(Modifier.weight(1f)) {
-            Text(hit.title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(
-                listOfNotNull(platformLabel(hit.platform), hit.year?.toString()).joinToString(" · "),
+                listOfNotNull(platformLabel(platform), detail).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

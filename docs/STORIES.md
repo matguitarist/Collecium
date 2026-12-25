@@ -127,7 +127,8 @@ UX:
 - Access: a vibration and a spoken title for each scan; light button for dark shelves; typing a barcode always works
 Notes: CameraX with an open source decoder, as a new AndroidLib module.
 Result (2026-12-25), on the Pixel 10 Pro XL with a drawn barcode instead of the camera: read, looked up (1 hit of 1), matched and added; the same code again was "Already in your collection" with nothing added; Undo, Add another, Wrong game? and picking another game checked in the database. A wrong match is remembered as refused and never guessed again.
-Not yet: the live camera, ten real boxes, offline and daily limit on screen, the light.
+Real boxes with the live camera, tried by the owner: 1 matched (a Switch 2 game), 1 not: LaunchBox had it for Switch and Windows only. Now it's added for the box's platform, without a cover or a year, and matched by itself once a newer catalog has it; checked with that barcode.
+Not yet: eight more real boxes, offline and daily limit on screen, the light, typing a barcode by hand.
 Status: in progress
 
 ### S-006 Add by title, or by hand
@@ -161,7 +162,9 @@ UX:
 - States: a wrong price "Enter an amount, like 49.99." under the field
 - Words: "Loose, Complete, New, Digital" / « Sans boîte, Complet, Neuf, Dématérialisé », "Add another copy" / « Ajouter un exemplaire »
 - Access: condition is a slider with a spoken value, 1 to 5; not shown by color alone
-Status: todo
+Result (2026-12-25): the page is built. By real taps on the Pixel: completeness changed and the value followed it, "1234,5" kept as 1,234.50 $, a wrong price refused, Discard kept nothing, a typed value shown as "Entered". Looked at in light and dark, French.
+Not yet by taps: another copy, Delete and its Undo, the date, the condition sliders; whether the message under a wrong price is in view with the keyboard up.
+Status: in progress
 
 ### S-008 Do I already own this?
 As the user, in a store, I scan or type and see at once if I have it, and how.

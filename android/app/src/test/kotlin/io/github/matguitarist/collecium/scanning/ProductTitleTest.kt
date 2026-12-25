@@ -18,6 +18,7 @@ class ProductTitleTest {
         reads("Halo Infinite Standard Edition - Xbox Series X, Xbox One", "Halo Infinite", Platform.XboxSeries)
         reads("Sony The Last of Us Part II PS4", "The Last of Us Part II", Platform.PlayStation4)
         reads("Mario Kart World (Nintendo Switch 2) - US Version", "Mario Kart World", Platform.Switch2)
+        reads("FINAL FANTASY RESONANCE - Nintendo Switch 2", "FINAL FANTASY RESONANCE", Platform.Switch2)
         reads("Metroid Fusion [Game Boy Advance]", "Metroid Fusion", Platform.GameBoyAdvance)
         reads("Super Mario Galaxy Wii", "Super Mario Galaxy", Platform.Wii)
         reads("Pikmin 3 Wii U", "Pikmin 3", Platform.WiiU)

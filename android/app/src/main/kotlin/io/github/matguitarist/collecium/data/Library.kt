@@ -114,6 +114,8 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             """UPDATE barcode SET itemId = NULL WHERE itemId IN
                (SELECT id FROM item WHERE importBatch = ? AND id NOT IN (SELECT itemId FROM copy))""", only,
         )
+        // Values typed since, for an item that goes.
+        database.delete("value", "itemId IN (SELECT id FROM item WHERE importBatch = ? AND id NOT IN (SELECT itemId FROM copy))", only)
         database.delete("item", "importBatch = ? AND id NOT IN (SELECT itemId FROM copy)", only)
         Unit
     }
@@ -168,6 +170,43 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
                 copies = copies, values = Completeness.entries.mapNotNull { kind -> values[kind.id]?.let { kind to it } }.toMap(),
             )
         }.firstOrNull()
+    }
+
+    fun save(item: String, copy: String?, edit: CopyEdit, value: Money?, isValueChanged: Boolean) = writing { database ->
+        val id = copy ?: addCopy(database, item)
+        database.update("copy", ContentValues().apply {
+            put("completeness", edit.completeness?.id)
+            put("conditionItem", edit.conditions.item)
+            put("conditionBox", edit.conditions.box)
+            put("conditionManual", edit.conditions.manual)
+            put("conditionOther", edit.conditions.other)
+            put("paidCents", edit.paid?.cents)
+            // Without a price the currency stays: the price sold is in it too.
+            edit.paid?.let { put("currency", it.currency) }
+            put("addedOn", edit.addedOn?.toString())
+            put("place", edit.place.ifBlank { null })
+            put("tags", edit.tags.ifBlank { null })
+            put("notes", edit.notes.ifBlank { null })
+            put("updatedAt", now())
+        }, "id = ?", arrayOf(id))
+        val completeness = edit.completeness
+        if (isValueChanged && completeness != null) {
+            if (value == null) database.execSQL(
+                "UPDATE value SET deletedAt = ?, updatedAt = ? WHERE itemId = ? AND completeness = ? AND deletedAt IS NULL",
+                arrayOf(now(), now(), item, completeness.id),
+            ) else database.insertOrThrow("value", null, record(null).apply {
+                put("itemId", item)
+                put("completeness", completeness.id)
+                put("cents", value.cents)
+                put("currency", value.currency)
+                put("source", "typed")
+                put("asOf", LocalDate.now().toString())
+            })
+        }
+    }
+
+    fun setDeleted(copy: String, isDeleted: Boolean) = writing { database ->
+        database.execSQL("UPDATE copy SET deletedAt = ?, updatedAt = ? WHERE id = ?", arrayOf<Any?>(if (isDeleted) now() else null, now(), copy))
     }
 
     // Scanning
@@ -310,9 +349,12 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     /** The item for a catalog's game: the one with a copy before one left without. */
     private fun itemFor(database: SQLiteDatabase, found: FoundGame): String {
         val match = found.match
+        val (isIt, arguments) =
+            if (found.isElsewhere) "kind = 'game' AND title = ? AND platform = ?" to arrayOf(match.title, found.platform)
+            else "catalogId = ?" to arrayOf("${match.id}")
         val known = database.rawQuery(
             """SELECT item.id FROM item LEFT JOIN copy ON copy.itemId = item.id AND copy.deletedAt IS NULL
-               WHERE catalogId = ? AND item.deletedAt IS NULL ORDER BY copy.id IS NULL, copy.status, item.createdAt LIMIT 1""", arrayOf("${match.id}"),
+               WHERE $isIt AND item.deletedAt IS NULL ORDER BY copy.id IS NULL, copy.status, item.createdAt LIMIT 1""", arguments,
         ).map { it.getString(0) }.firstOrNull()
         if (known != null) return known
         val item = record(null).apply {
@@ -320,12 +362,14 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             put("title", match.title)
             put("platform", found.platform)
             put("country", found.country)
-            put("year", match.year)
             put("developer", match.developer)
             put("publisher", match.publisher)
             put("genres", match.genres)
-            put("catalogId", match.id)
-            put("cover", match.cover(found.country))
+            if (!found.isElsewhere) {
+                put("year", match.year)
+                put("catalogId", match.id)
+                put("cover", match.cover(found.country))
+            }
         }
         database.insertOrThrow("item", null, item)
         return item.getAsString("id")

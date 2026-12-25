@@ -1,6 +1,7 @@
 package io.github.matguitarist.collecium.catalog
 
 import android.database.sqlite.SQLiteDatabase
+import io.github.matguitarist.collecium.data.FoundGame
 import io.github.matguitarist.collecium.scanning.ProductTitle
 import java.io.File
 import java.util.zip.InflaterInputStream
@@ -32,7 +33,16 @@ data class CatalogMatch(
 }
 
 /** A game among search results. */
-data class CatalogHit(val id: Long, val title: String, val platform: String, val year: Int?)
+data class CatalogHit(val id: Long, val title: String, val platform: String, val year: Int?) {
+    companion object {
+        /** The hit to offer for [platform], which has none of its own, when it's clear which game was typed. */
+        fun toOffer(hits: List<CatalogHit>, typed: String, platform: String): CatalogHit? {
+            if (hits.any { it.platform == platform }) return null
+            val titles = hits.map { TitleKey.of(it.title) }.distinct()
+            return hits.firstOrNull { titles.size == 1 || TitleKey.of(it.title) == TitleKey.of(typed) }
+        }
+    }
+}
 
 /** Finds games by title in the catalog on this phone. Open for one batch: the file is replaced when the catalog is. */
 class CatalogLookup private constructor(private val database: SQLiteDatabase) : AutoCloseable {
@@ -67,11 +77,29 @@ class CatalogLookup private constructor(private val database: SQLiteDatabase) : 
         if (row.moveToFirst() && !row.isNull(0)) InflaterInputStream(row.getBlob(0).inputStream()).use { it.readBytes().decodeToString() } else null
     }
 
-    /** The game a shop's name for a product is, with its platform. */
-    fun product(name: String): Pair<CatalogMatch, String>? =
-        ProductTitle.guesses(name).firstNotNullOfOrNull { guess ->
-            find(guess.title, guess.platform.catalogName)?.let { it to guess.platform.catalogName }
+    /**
+     * The game a shop's name for a product is. When the catalog has it on other platforms only, as with a new game, it's
+     * that game on the platform the shop says.
+     */
+    fun product(name: String, country: String?): FoundGame? {
+        val guesses = ProductTitle.guesses(name)
+        for (guess in guesses) {
+            val match = find(guess.title, guess.platform.catalogName) ?: continue
+            return FoundGame(match, guess.platform.catalogName, country)
         }
+        val platform = guesses.firstOrNull()?.platform ?: return null
+        return guesses.filter { it.platform == platform }.firstNotNullOfOrNull { anywhere(it.title) }
+            ?.let { FoundGame(it, platform.catalogName, country, isElsewhere = true) }
+    }
+
+    /** The game called exactly [title] on any platform, the latest one. */
+    private fun anywhere(title: String): CatalogMatch? {
+        val key = TitleKey.of(title).ifEmpty { return null }
+        return matches(
+            """SELECT game.id, title, year, developer, publisher, genres FROM name JOIN game ON game.id = name.game
+               WHERE name.key = ? ORDER BY year DESC, game.id""", arrayOf(key),
+        ).firstOrNull { TitleKey.of(it.title) == key }
+    }
 
     private fun named(key: String, platform: String): List<CatalogMatch> = matches(
         """SELECT game.id, title, year, developer, publisher, genres FROM name

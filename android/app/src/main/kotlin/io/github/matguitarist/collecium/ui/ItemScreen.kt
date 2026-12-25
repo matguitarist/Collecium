@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,7 +54,7 @@ import io.github.matguitarist.collecium.data.Region
 /** One item: its cover, your copies, then what the catalog knows. What isn't known isn't shown. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ItemScreen(model: LibraryModel, id: String, onBack: () -> Unit) {
+fun ItemScreen(model: LibraryModel, id: String, onBack: () -> Unit, onEdit: (String?) -> Unit) {
     val changes by model.changes.collectAsStateWithLifecycle()
     val detail by produceState<ItemDetail?>(null, id, changes) { value = model.item(id) }
     val summary by produceState<String?>(null, detail?.catalogId) { value = detail?.catalogId?.let { model.summary(it) } }
@@ -68,9 +69,12 @@ fun ItemScreen(model: LibraryModel, id: String, onBack: () -> Unit) {
             val owned = item.copies.filter { it.status == CopyStatus.Owned }
             val wanted = item.copies.filter { it.status == CopyStatus.Wanted }
             if (owned.isNotEmpty()) item("owned") { Heading(if (owned.size == 1) R.string.your_copy else R.string.your_copies) }
-            items(owned, key = { it.id }) { Copy(it, item.values[it.completeness]) }
+            items(owned, key = { it.id }) { Copy(it, item.values[it.completeness]) { onEdit(it.id) } }
             if (wanted.isNotEmpty()) item("wanted") { Heading(R.string.on_wishlist) }
-            items(wanted, key = { it.id }) { Copy(it, item.values[it.completeness]) }
+            items(wanted, key = { it.id }) { Copy(it, item.values[it.completeness]) { onEdit(it.id) } }
+            item("another") {
+                TextButton({ onEdit(null) }, Modifier.padding(horizontal = 8.dp).testTag("another")) { Text(stringResource(R.string.another_copy)) }
+            }
             val facts = listOf(
                 R.string.year to item.year?.toString(), R.string.developer to item.developer,
                 R.string.publisher to item.publisher, R.string.genres to item.genres,
@@ -133,13 +137,13 @@ private fun Heading(text: Int) = Text(
 )
 
 @Composable
-private fun Copy(copy: CopyDetail, value: ItemValue?) {
+private fun Copy(copy: CopyDetail, value: ItemValue?, onEdit: () -> Unit) {
     val language = LocalConfiguration.current.locales[0]
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
         MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp)) {
             copy.completeness?.let { Fact(R.string.completeness, stringResource(it.label)) }
             val worn = listOf(
                 copy.conditions.item to R.string.condition_item, copy.conditions.box to R.string.condition_box,
@@ -152,6 +156,10 @@ private fun Copy(copy: CopyDetail, value: ItemValue?) {
             copy.addedOn?.let { Fact(R.string.added_on, Region.format(it, language)) }
             copy.tags?.takeIf { it.isNotBlank() }?.let { Fact(R.string.tags, it) }
             copy.notes?.takeIf { it.isNotBlank() }?.let { Fact(R.string.notes, it) }
+            Row(Modifier.fillMaxWidth(), Arrangement.End) {
+                if (value == null) TextButton(onEdit) { Text(stringResource(R.string.add_value)) }
+                TextButton(onEdit, Modifier.testTag("edit")) { Text(stringResource(R.string.edit)) }
+            }
         }
     }
 }
@@ -184,7 +192,7 @@ private fun Fact(name: Int, fact: String) {
     }
 }
 
-private val Completeness.label: Int
+val Completeness.label: Int
     get() = when (this) {
         Completeness.Loose -> R.string.loose
         Completeness.Complete -> R.string.complete

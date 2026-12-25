@@ -53,7 +53,7 @@ class ScanWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
     }
 
     private fun found(name: String): FoundGame? = CatalogLookup.open(CatalogWorker.file(applicationContext))?.use { catalog ->
-        catalog.product(name)?.let { (match, platform) -> FoundGame(match, platform, Region.country) }
+        catalog.product(name, Region.country)
     }
 
     companion object {

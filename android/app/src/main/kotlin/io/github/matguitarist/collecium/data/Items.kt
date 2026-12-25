@@ -15,7 +15,38 @@ enum class CopyStatus(val id: String) { Owned("owned"), Wanted("wanted") }
 enum class Completeness(val id: String) { Loose("loose"), Complete("complete"), New("new"), Digital("digital") }
 
 /** How worn each part is, from 1 to 5. Null is not known. */
-data class Conditions(val item: Int? = null, val box: Int? = null, val manual: Int? = null, val other: Int? = null)
+data class Conditions(val item: Int? = null, val box: Int? = null, val manual: Int? = null, val other: Int? = null) {
+    operator fun get(part: Part): Int? = when (part) {
+        Part.Item -> item
+        Part.Box -> box
+        Part.Manual -> manual
+        Part.Other -> other
+    }
+
+    fun with(part: Part, grade: Int?): Conditions = when (part) {
+        Part.Item -> copy(item = grade)
+        Part.Box -> copy(box = grade)
+        Part.Manual -> copy(manual = grade)
+        Part.Other -> copy(other = grade)
+    }
+
+    fun only(parts: Set<Part>): Conditions = Part.entries.filter { it !in parts }.fold(this) { all, part -> all.with(part, null) }
+}
+
+/** What a condition is given to. */
+enum class Part {
+    Item, Box, Manual, Other;
+
+    companion object {
+        /** What comes with a copy: a new one is judged by its box, a digital one has nothing to wear out. */
+        fun of(completeness: Completeness?): Set<Part> = when (completeness) {
+            Completeness.Complete -> entries.toSet()
+            Completeness.New -> setOf(Box)
+            Completeness.Digital -> emptySet()
+            Completeness.Loose, null -> setOf(Item)
+        }
+    }
+}
 
 /** One copy as the collection shows it, with its item's facts. */
 data class ShelfCopy(
@@ -39,6 +70,12 @@ data class CopyDetail(
     val addedOn: LocalDate?, val place: String?, val tags: String?, val notes: String?,
 )
 
+/** What the person can change of a copy. */
+data class CopyEdit(
+    val completeness: Completeness?, val conditions: Conditions, val paid: Money?, val addedOn: LocalDate?,
+    val place: String, val tags: String, val notes: String,
+)
+
 /** An item's page. */
 data class ItemDetail(
     val id: String, val kind: ItemKind, val title: String, val platform: String?, val cover: String?, val year: Int?,
@@ -46,8 +83,11 @@ data class ItemDetail(
     val copies: List<CopyDetail>, val values: Map<Completeness, ItemValue>,
 )
 
-/** A catalog's game on its platform, as sold in [country]. */
-data class FoundGame(val match: CatalogMatch, val platform: String, val country: String?)
+/**
+ * A catalog's game on its platform, as sold in [country]. [isElsewhere]: the catalog only has it on others, so its cover
+ * and year aren't this one's. Its item is matched by itself once a newer catalog has it.
+ */
+data class FoundGame(val match: CatalogMatch, val platform: String, val country: String?, val isElsewhere: Boolean = false)
 
 /** What became of a scan. [id] is what the database keeps. */
 enum class ScanState(val id: String) {
