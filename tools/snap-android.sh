@@ -12,17 +12,18 @@ pkg=io.github.matguitarist.collecium.test
 main=$pkg/io.github.matguitarist.collecium.MainActivity
 pages=(${(s:,:)${1:-setup,setup1,setup2,home,building,preview}})
 adb shell dumpsys window | grep -q 'mDreamingLockscreen=true' && { print "FAIL unlock the phone"; exit 1; }
+# Someone may be using it: only the home screen, the ambient display or Collecium itself may be in front.
+front=$(adb shell dumpsys window | grep -m1 mCurrentFocus)
+[[ $front == *(nexuslauncher|dreams|$pkg)* ]] || { print "FAIL the phone is in use: $front"; exit 1; }
 mkdir -p $shots
 adb install --user 0 -r ${0:A:h}/../android/app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
 [[ -n ${LANG_TAG:-} ]] && adb shell cmd locale set-app-locales $pkg --locales $LANG_TAG >/dev/null
-# Changing light or dark restarts the screen: once, before any shot.
-adb shell am start -W -n $main --es page home ${NIGHT:+--es} ${NIGHT:+night} ${NIGHT:-} >/dev/null
-sleep 2
 adb push -q ${0:A:h}/../shared/import/gameye.csv /data/local/tmp/collecium.csv && adb shell "chmod 644 /data/local/tmp/collecium.csv; run-as $pkg mkdir -p files; run-as $pkg cp /data/local/tmp/collecium.csv files/snap.csv; rm /data/local/tmp/collecium.csv"
 for page in $pages; do
   extras=(--es store ${STORE:-snap.db} --es page $page)
   [[ $page == home || $page == building ]] && [[ -z ${STORE:-} ]] && extras+=(--es open snap.csv --es import yes)
   [[ $page == preview ]] && extras=(--es store ${STORE:-snap.db} --es page import --es open snap.csv)
+  [[ -n ${NIGHT:-} ]] && extras+=(--es night $NIGHT)
   adb shell am force-stop $pkg
   adb shell am start -W -n $main $extras >/dev/null
   sleep ${WAIT:-3}
@@ -37,3 +38,4 @@ for page in $pages; do
   print "SHOT $shots/$page.png"
 done
 rm -f $shots/raw.png
+adb shell am force-stop $pkg

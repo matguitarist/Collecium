@@ -76,10 +76,14 @@ class MainActivity : ComponentActivity() {
     private fun testExtra(name: String): String? = if (BuildConfig.BUILD_TYPE == "debug") intent.getStringExtra(name) else null
 
     private fun prepareTest() {
-        testExtra("night")?.let {
-            getSystemService(UiModeManager::class.java)
-                .setApplicationNightMode(if (it == "yes") UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO)
-        }
+        // Android remembers this for the app: a normal launch follows the phone again.
+        if (BuildConfig.BUILD_TYPE == "debug") getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (testExtra("night")) {
+                "yes" -> UiModeManager.MODE_NIGHT_YES
+                "no" -> UiModeManager.MODE_NIGHT_NO
+                else -> UiModeManager.MODE_NIGHT_AUTO
+            }
+        )
         testExtra("open")?.let { library.open(Uri.fromFile(File(filesDir, it)), importsAtOnce = testExtra("import") != null) }
         if (testExtra("build") != null) {
             catalog.takeAll(true)
