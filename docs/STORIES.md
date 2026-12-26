@@ -92,7 +92,8 @@ UX:
 - Access: a cell reads "title, platform, completeness"; a tile reads "Nintendo Switch, 58 copies"; the grid follows the font size with fewer columns
 Result (2026-12-25): search, sort and filters are built, with 4 unit tests for the first two. By taps on the Pixel, on sample data: "lant" found a wished and an owned game, "zelad" offered to add it, sorting by value showed the values with the unknown ones last. The order is remembered; filters aren't.
 Filters by taps, and back to the same list from an item: checked.
-Not yet: the sealed shine, 2,000 items, a cell reading its completeness.
+2,000 items on the Pixel 10 Pro XL (2026-12-25; made-up rows, 300 different covers, a build that isn't optimized): imported in 0.24 s, open in half a second. 2.5 % of frames were late in normal scrolling, 0.4 to 1.1 % in hard flings, 6 of 98 while typing a search. About 558 MB of memory, graphics included.
+Not yet: the sealed shine, a cell reading its completeness.
 Status: in progress
 
 ### S-004 Open an item
@@ -256,7 +257,15 @@ Acceptance:
 - [unit] The Mac opens a library made on Android: both sides pass the case files in `shared/`.
 - [self] The table sorts by any column; ⌘F searches.
 - [snap] Grid, table and item page, light and dark, in English and French.
-Status: todo
+UX:
+- Flow: File › Restore Backup… (⌘O), or drop the phone's backup file on the window → a yes that says what it replaces → the collection; ⌘Z brings back what was here
+- Surface: one window. Sidebar: Collection, Wishlist, To Review, then the platforms. Covers (⌘1) or list (⌘2). The chosen copy in the inspector
+- States: empty says how to bring the phone's backup; no result; a filter with nothing, with "Show All Kinds"; a file that isn't a backup, or comes from a newer Collecium
+- Words: the phone's, in Title Case; "Restore Backup…" / « Restaurer une sauvegarde… »
+- Access: arrows move between covers; a cell reads "title, platform, value"
+Result (2026-12-25): built. 11 Swift tests, on a library and a backup from Android and the case files Android's tests read too; 18 self-test checks; pages looked at in light and dark, English and French. One real cover came from LaunchBox and was kept as HEIC.
+Not yet: a real collection on the Mac, the sandboxed Release build opened by hand, VoiceOver, an icon. Nothing can be edited on the Mac.
+Status: in review
 
 ### S-029 Browse on the iPhone
 As the user, I have the same collection on an iPhone, and it feels like an iPhone app.
@@ -388,6 +397,7 @@ Depends: S-005
 Acceptance:
 - [unit] A 978 or 979 barcode goes to Open Library, not to the product service.
 - [live] Ten books from the shelf, French ones included; hits and misses are written here.
+Notes: the sources Tome uses, in its order where they take an ISBN: Open Library, Google Books, Apple Books by title. Not its reading of Amazon's pages: their terms don't allow it in a public app.
 Status: todo
 
 ### S-022 Add a movie by its barcode

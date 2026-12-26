@@ -1,0 +1,69 @@
+# Source of truth for Collecium.xcodeproj, which is generated and gitignored: run ./build.sh or xcodegen.
+name: Collecium
+options:
+  developmentLanguage: en
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+
+packages:
+  ColleciumKit:
+    path: Packages/ColleciumKit
+  # Accent, spacing, language and window behavior, shared by my Mac apps.
+  AppShellKit:
+    url: https://github.com/matguitarist/AppShellKit
+    from: 0.5.1
+  # The self-test and snapshots.
+  AppTestKit:
+    url: https://github.com/matguitarist/AppTestKit
+    from: 0.4.1
+  PictureKit:
+    url: https://github.com/matguitarist/PictureKit
+    from: 0.5.0
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_EMIT_LOC_STRINGS: YES
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    PRODUCT_NAME: Collecium
+    # Local signing, until there is a release.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  Collecium:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/Mac
+    dependencies:
+      - package: ColleciumKit
+      - package: AppShellKit
+        product: AppShellDesign
+      - package: AppTestKit
+      - package: PictureKit
+    settings:
+      base:
+        ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_FILE: App/Info/Mac.plist
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
+      configs:
+        # Debug has its own id, name and library, and no sandbox: it can't touch real data, and snapshots need /tmp.
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: io.github.matguitarist.collecium.debug
+          INFOPLIST_KEY_CFBundleDisplayName: Collecium Debug
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: io.github.matguitarist.collecium
+          INFOPLIST_KEY_CFBundleDisplayName: Collecium
+          CODE_SIGN_ENTITLEMENTS: App/Info/Mac.entitlements
+
+schemes:
+  Collecium:
+    build:
+      targets:
+        Collecium: all

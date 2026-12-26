@@ -12,8 +12,8 @@ Shared rules for how every project is laid out and named:
 - `android/` Kotlin and Compose, `io.github.matguitarist.collecium` (`.debug`, test copy `.test` with `-PtestCopy`).
   `catalog/` reads LaunchBox's games into a small SQLite file on the phone; `scanning/` barcodes, their lookups and
   shop names; `backup/` the daily file, restoring and the CSV; `settings/` the theme, color and currency; `ui/` the screens. The camera is AndroidLib's `:barcode`.
-- `App/` and `Packages/ColleciumKit`: the Mac and iPhone app, not started (M2).
-- `shared/` cases the Kotlin and Swift sides are both held to. A rule that changes on one side changes here first.
+- `App/Mac` the Mac app, from `project.yml` (XcodeGen). `Packages/ColleciumKit` what it shares with the iPhone app to come: the library, backups, covers, sorting and search.
+- `shared/` cases the Kotlin and Swift sides are both held to. A rule that changes on one side changes here first. `library/` is a library and a backup made on Android.
 - `design/mockups/` the look. Its covers and data are real, so git ignores them.
 
 ## Build and check
@@ -22,10 +22,16 @@ Shared rules for how every project is laid out and named:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH
 cd android && quiet ./gradlew -q :app:testDebugUnitTest && quiet ./gradlew -q :app:assembleDebug -PtestCopy
 tools/snap-android.sh setup,home      # NIGHT=yes, LANG_TAG=fr; the phone must be unlocked
+
+./build.sh --open                     # Mac: "Collecium Debug", with its own library
+swift test --package-path Packages/ColleciumKit --scratch-path ~/Library/Developer/Collecium/kit
+tools/selftest.sh; tools/snap.sh; tools/l10n-check.sh; tools/grid-lint.sh     # APP_LANG=fr
 ```
 
 ## Rules
 
+- Ask before installing on the owner's phone, and never while Collecium is on screen: the black screens that needed a
+  restart came after such installs. `INSTALL=yes tools/snap-android.sh` closes it first and keeps the phone's log.
 - The catalog can always be built again and holds nothing of the person's: keep it out of backups and sync.
 - Network only for the catalog, covers, barcode lookups and update checks, and nothing about the person in a request.
 - No real collection, price or box art in the repo. Import samples in `shared/import/` are made up.

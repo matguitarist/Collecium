@@ -1,0 +1,90 @@
+import AppShellDesign
+import AppTestKit
+import ColleciumKit
+import SwiftUI
+
+@main
+struct ColleciumApp: App {
+    @State private var boot: Boot
+
+    init() {
+        // The brand's orange shows while the Mac's own accent is Multicolor.
+        ThemeStore.configure(brand: AccentOption(id: "brand", name: "Collecium", shades: .init(light: 0xFF9366, base: 0xD9480F, deep: 0xB83A00)))
+        _boot = State(initialValue: Boot.start())
+    }
+
+    var body: some Scene {
+        Window("Collecium", id: "main") {
+            Group {
+                switch boot {
+                case .ready(let model): RootView(model: model)
+                case .failed(let message): ContentUnavailableView("Your Collection Can’t Be Opened", systemImage: "exclamationmark.triangle", description: Text(message))
+                }
+            }
+            .frame(minWidth: 880, minHeight: 520)
+            .themed()
+            .noInitialFocus()
+        }
+        .defaultSize(width: 1240, height: 780)
+        .commands {
+            SidebarCommands()
+            InspectorCommands()
+            if case .ready(let model) = boot { LibraryCommands(model: model) }
+        }
+        Settings { SettingsView().themed().noInitialFocus() }
+    }
+}
+
+/// Opens the library. One that can't be read is left alone and reported, never replaced.
+enum Boot {
+    case ready(LibraryModel)
+    case failed(String)
+
+    static func start() -> Boot {
+        let file = TestRun.store() ?? folder.appending(path: "library.db")
+        let isTest = TestRun.isTestRun()
+        do {
+            let library = try Library(at: file)
+            // Each library has its covers beside it. A test never goes online.
+            let covers = Covers(folder: isTest ? file.deletingPathExtension() : folder, fetch: isTest ? nil : Covers.online)
+            #if DEBUG
+            if TestRun.isSeeded() { try SeedData.fill(library, covers: file.deletingPathExtension().appending(path: "covers")) }
+            #endif
+            return .ready(LibraryModel(library: library, covers: covers, safety: file.deletingLastPathComponent().appending(path: "Before Restore.json"),
+                                       defaults: isTest ? nil : .standard))
+        } catch Library.Failure.tooNew {
+            return .failed(String(localized: "It was made by a newer Collecium. Update the app first."))
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    private static var folder: URL {
+        #if DEBUG
+        URL.applicationSupportDirectory.appending(path: "Collecium Debug")
+        #else
+        URL.applicationSupportDirectory.appending(path: "Collecium")
+        #endif
+    }
+}
+
+struct LibraryCommands: Commands {
+    @Bindable var model: LibraryModel
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("Restore Backup…") { model.isChoosing = true }.keyboardShortcut("o")
+        }
+        CommandGroup(after: .textEditing) {
+            Button("Find") { model.isSearching = true }.keyboardShortcut("f")
+        }
+        CommandGroup(before: .sidebar) {
+            Picker("View As", selection: $model.look) {
+                Text("Covers").tag(LibraryModel.Look.covers).keyboardShortcut("1")
+                Text("List").tag(LibraryModel.Look.list).keyboardShortcut("2")
+            }
+            .pickerStyle(.inline)
+            Divider()
+        }
+    }
+}

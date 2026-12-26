@@ -4,6 +4,8 @@
 # Usage: tools/snap-android.sh [pages]   setup, setup1, setup2, home, building, catalog, import, preview, item, scan, search, wishlist, review, settings, backup
 # scan never opens the camera. CODES=<barcodes, comma separated> looks real ones up (100 a day for the whole network).
 # Shows only made-up copies from shared/import/, in a store of its own. Never starts a download of the catalog.
+# INSTALL=yes puts the last build on the phone first. Ask its owner before: installs over the app while it was on
+# screen have left the phone on a black screen until a restart. It is closed first, and the phone's log is kept.
 # LANG_TAG=fr or en, NIGHT=yes or no: for the test copy alone, whatever the phone is set to.
 set -u
 export ANDROID_SERIAL=${ANDROID_SERIAL:-$(adb devices -l | awk '/model:Pixel_7/ {s=$1} /model:Pixel/ && !p {p=$1} END {print s ? s : p}')}
@@ -18,7 +20,15 @@ front=$(adb shell dumpsys window | grep -m1 mCurrentFocus)
 home=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | cut -d/ -f1)
 [[ $front == *($home|dreams|$pkg)* ]] || { print "FAIL the phone is in use: $front"; exit 1; }
 mkdir -p $shots
-adb install --user 0 -r ${0:A:h}/../android/app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
+if [[ ${INSTALL:-} == yes ]]; then
+  adb shell am force-stop $pkg
+  sleep 2
+  since=$(adb shell "date +'%m-%d %H:%M:%S.000'")
+  adb install --user 0 -r ${0:A:h}/../android/app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
+  sleep 3
+  adb logcat -d -T "$since" > $shots/install.log
+  adb shell dumpsys window | grep -m1 mCurrentFocus | grep -q '=null' && { print "FAIL the phone shows nothing after the install: see $shots/install.log"; exit 1; }
+fi
 [[ -n ${LANG_TAG:-} ]] && adb shell cmd locale set-app-locales $pkg --locales $LANG_TAG >/dev/null
 adb push -q ${0:A:h}/../shared/import/gameye.csv /data/local/tmp/collecium.csv && adb shell "chmod 644 /data/local/tmp/collecium.csv; run-as $pkg mkdir -p files; run-as $pkg cp /data/local/tmp/collecium.csv files/snap.csv; rm /data/local/tmp/collecium.csv"
 for page in $pages; do

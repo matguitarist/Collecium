@@ -1,0 +1,25 @@
+#if DEBUG
+import AppShellDesign
+import AppTestKit
+import SwiftUI
+
+/// Every page in light and dark, on made-up data: tools/snap.sh.
+enum Snapshot {
+    static func runIfRequested(model: LibraryModel, openSettings: OpenSettingsAction) {
+        guard let run = SnapshotRun.requested(layoutData: { GridProbes.shared.layoutData(window: $0) }) else { return }
+        Task {
+            await run.start()
+            let first = model.shelf.first?.id
+            await run.shoot("collection", show: { model.selected = first }, hide: {})
+            await run.shoot("table", show: { model.look = .list }, hide: { model.look = .covers })
+            await run.shoot("wishlist", show: { model.place = .wishlist }, hide: { model.place = .collection })
+            await run.shoot("review", show: { model.place = .review }, hide: { model.place = .collection })
+            await run.shoot("platform", show: { model.place = .platform("Nintendo Game Boy Advance") }, hide: { model.place = .collection })
+            await run.shoot("no-match", show: { model.text = "zzz" }, hide: { model.text = "" })
+            await run.shootSettings(tabs: SettingsTab.allCases.map(\.rawValue), open: { openSettings() },
+                                    select: { UserDefaults.standard.set($0, forKey: "settingsTab") })
+            run.finish()
+        }
+    }
+}
+#endif
