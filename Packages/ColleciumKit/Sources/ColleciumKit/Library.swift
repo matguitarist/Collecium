@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import SyncKit
 
 /// The collection, in one SQLite file. docs/SCHEMA.md is the page this and Android's Library.kt both follow.
 public final class Library: Sendable {
@@ -161,38 +162,75 @@ public final class Library: Sendable {
 
     /// Everything but the scans, which are each phone's own.
     public func backup() throws -> Backup {
-        try database.read { db in
-            var tables: [String: [Backup.Row]] = [:]
-            for table in Self.kept {
-                tables[table] = try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY createdAt, id").map { row in
-                    var cells: Backup.Row = [:]
-                    for (column, value) in row {
-                        switch value.storage {
-                        case .int64(let number): cells[column] = .number(number)
-                        case .string(let text): cells[column] = .text(text)
-                        default: break
-                        }
+        Backup(createdAt: .now, version: Self.version, tables: try database.read(Self.tables))
+    }
+
+    private static func tables(_ db: Database) throws -> [String: [Backup.Row]] {
+        var tables: [String: [Backup.Row]] = [:]
+        for table in kept {
+            tables[table] = try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY createdAt, id").map { row in
+                var cells: Backup.Row = [:]
+                for (column, value) in row {
+                    switch value.storage {
+                    case .int64(let number): cells[column] = .number(number)
+                    case .string(let text): cells[column] = .text(text)
+                    default: break
                     }
-                    return cells
                 }
+                return cells
             }
-            return Backup(createdAt: .now, version: Self.version, tables: tables)
         }
+        return tables
     }
 
     /// `backup` instead of what's here: all of it, or nothing changes.
     public func restore(_ backup: Backup) throws {
         try database.write { db in
-            for table in ["scan"] + Self.kept.reversed() { try db.execute(sql: "DELETE FROM \(table)") }
-            for table in Self.kept {
-                let columns = Set(try db.columns(in: table).map(\.name))
-                for row in backup.tables[table] ?? [] {
-                    let cells = row.filter { columns.contains($0.key) }.sorted { $0.key < $1.key }
-                    let marks = Array(repeating: "?", count: cells.count).joined(separator: ", ")
-                    try db.execute(sql: "INSERT INTO \(table) (\(cells.map(\.key).joined(separator: ", "))) VALUES (\(marks))",
-                                   arguments: StatementArguments(cells.map(\.value.databaseValue)))
-                }
+            try db.execute(sql: "DELETE FROM scan")
+            try Self.replace(with: backup.tables, db)
+        }
+    }
+
+    private static func replace(with tables: [String: [Backup.Row]], _ db: Database) throws {
+        for table in kept.reversed() { try db.execute(sql: "DELETE FROM \(table)") }
+        for table in kept {
+            let columns = Set(try db.columns(in: table).map(\.name))
+            for row in tables[table] ?? [] {
+                let cells = row.filter { columns.contains($0.key) }.sorted { $0.key < $1.key }
+                let marks = Array(repeating: "?", count: cells.count).joined(separator: ", ")
+                try db.execute(sql: "INSERT INTO \(table) (\(cells.map(\.key).joined(separator: ", "))) VALUES (\(marks))",
+                               arguments: StatementArguments(cells.map(\.value.databaseValue)))
             }
+        }
+    }
+
+    // MARK: Sync
+
+    /// This device's first sync. Gives what can't be kept yet, as `apply` does.
+    func join(_ remote: SyncRecords) throws -> Set<String> {
+        try database.write { db in
+            let joined = Merging.join(try Self.tables(db), remote)
+            try Self.replace(with: joined.tables, db)
+            for (column, ids) in [("itemId", joined.items), ("copyId", joined.copies)] {
+                for (old, new) in ids { try db.execute(sql: "UPDATE scan SET \(column) = ? WHERE \(column) = ?", arguments: [new, old]) }
+            }
+            return joined.held
+        }
+    }
+
+    func apply(_ incoming: SyncRecords, sent: SyncRecords, known: SyncRecords) throws -> Set<String> {
+        try database.write { db in
+            let applied = Merging.apply(try Self.tables(db), incoming: incoming, sent: sent, known: known, now: Self.moment)
+            for code in applied.forgotten { try db.execute(sql: "DELETE FROM barcode WHERE code = ?", arguments: [code]) }
+            for write in applied.writes {
+                // Every column: one that's empty now has to be emptied.
+                let cells = try db.columns(in: write.table).map(\.name).map { ($0, write.row[$0]?.databaseValue ?? .null) }
+                let names = cells.map(\.0).joined(separator: ", "), marks = cells.map { _ in "?" }.joined(separator: ", ")
+                let changes = cells.map { "\($0.0) = excluded.\($0.0)" }.joined(separator: ", ")
+                try db.execute(sql: "INSERT INTO \(write.table) (\(names)) VALUES (\(marks)) ON CONFLICT(id) DO UPDATE SET \(changes)",
+                               arguments: StatementArguments(cells.map(\.1)))
+            }
+            return applied.held
         }
     }
 

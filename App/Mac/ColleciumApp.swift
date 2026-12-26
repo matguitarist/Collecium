@@ -1,7 +1,9 @@
 import AppShellDesign
 import AppTestKit
 import ColleciumKit
+import FileKit
 import SwiftUI
+import SyncKit
 
 @main
 struct ColleciumApp: App {
@@ -31,7 +33,7 @@ struct ColleciumApp: App {
             InspectorCommands()
             if case .ready(let model) = boot { LibraryCommands(model: model) }
         }
-        Settings { SettingsView().themed().noInitialFocus() }
+        Settings { SettingsView(model: boot.model).themed().noInitialFocus() }
     }
 }
 
@@ -39,6 +41,8 @@ struct ColleciumApp: App {
 enum Boot {
     case ready(LibraryModel)
     case failed(String)
+
+    var model: LibraryModel? { if case .ready(let model) = self { model } else { nil } }
 
     static func start() -> Boot {
         let file = TestRun.store() ?? folder.appending(path: "library.db")
@@ -50,8 +54,9 @@ enum Boot {
             #if DEBUG
             if TestRun.isSeeded() { try SeedData.fill(library, covers: file.deletingPathExtension().appending(path: "covers")) }
             #endif
-            let model = LibraryModel(library: library, covers: covers, safety: file.deletingLastPathComponent().appending(path: "Before Restore.json"),
-                                     defaults: isTest ? nil : .standard)
+            let place = file.deletingLastPathComponent()
+            let model = LibraryModel(library: library, covers: covers, sync: sync(library, covers, place, isTest: isTest),
+                                     safety: place.appending(path: "Before Restore.json"), defaults: isTest ? nil : .standard)
             #if DEBUG
             if isTest { model.find = SeedData.find }
             #endif
@@ -61,6 +66,21 @@ enum Boot {
         } catch {
             return .failed(error.localizedDescription)
         }
+    }
+
+    private static func sync(_ library: Library, _ covers: Covers, _ place: URL, isTest: Bool) -> SyncKeeper {
+        let store = LibrarySync(library: library, covers: covers, safety: place.appending(path: "Before Sync.json"))
+        #if DEBUG
+        // Two devices of a test meet in a folder beside its library.
+        if isTest { return SelfTest.keeper(store, "Mac", place: place) }
+        let drive = "collecium-debug"
+        #else
+        let drive = "collecium"
+        #endif
+        // Empty until there is a Google Cloud project: then Google Drive isn't offered.
+        let client = (Bundle.main.object(forInfoDictionaryKey: "GoogleClientID") as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let keychain = Keychain(service: "\(Bundle.main.bundleIdentifier ?? "Collecium").sync", label: "Collecium Sync", accessible: .afterFirstUnlockThisDeviceOnly)
+        return SyncKeeper(.init(app: "collecium", driveFolder: drive, googleClient: client, keychain: keychain, folder: folder.appending(path: "Sync")), store: store)
     }
 
     private static var folder: URL {

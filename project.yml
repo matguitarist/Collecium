@@ -19,6 +19,14 @@ packages:
     from: 0.4.1
   PictureKit:
     url: https://github.com/matguitarist/PictureKit
+    from: 0.5.2
+  # Sync through Google Drive or a bucket.
+  SyncKit:
+    url: https://github.com/matguitarist/SyncKit
+    from: 0.1.0
+  # The Keychain.
+  FileKit:
+    url: https://github.com/matguitarist/FileKit
     from: 0.5.0
 
 settings:
@@ -48,11 +56,15 @@ targets:
         product: AppShellDesign
       - package: AppTestKit
       - package: PictureKit
+      - package: SyncKit
+      - package: FileKit
     settings:
       base:
         ENABLE_HARDENED_RUNTIME: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: App/Info/Mac.plist
+        # The "iOS" client of Collecium's Google Cloud project. Not a secret. Empty, Google Drive isn't offered.
+        GOOGLE_CLIENT_ID: 860835298964-8spm4ccfgmoeh41jo2jft2vh52ogu35t.apps.googleusercontent.com
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
       configs:
         # Debug has its own id, name and library, and no sandbox: it can't touch real data, and snapshots need /tmp.

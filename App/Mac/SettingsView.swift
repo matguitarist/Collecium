@@ -1,9 +1,11 @@
 import AppShellDesign
 import SwiftUI
 
-enum SettingsTab: String, CaseIterable { case general, appearance }
+enum SettingsTab: String, CaseIterable { case general, appearance, sync }
 
 struct SettingsView: View {
+    /// Nil when the collection can't be opened.
+    let model: LibraryModel?
     @AppStorage("settingsTab") private var tab = SettingsTab.general
 
     var body: some View {
@@ -17,6 +19,9 @@ struct SettingsView: View {
             }
             Tab("Appearance", systemImage: "paintpalette", value: SettingsTab.appearance) {
                 Form { AppearanceSettings() }.formStyle(.grouped).fitsContent()
+            }
+            if let model {
+                Tab("Sync", systemImage: "arrow.triangle.2.circlepath", value: SettingsTab.sync) { SyncSettings(model: model) }
             }
         }
         .frame(width: 480)

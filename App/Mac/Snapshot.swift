@@ -9,6 +9,7 @@ enum Snapshot {
         guard let run = SnapshotRun.requested(layoutData: { GridProbes.shared.layoutData(window: $0) }) else { return }
         Task {
             await run.start()
+            if ProcessInfo.processInfo.environment["APP_SYNC"] == "on" { try? await model.sync.startDrive() }
             let first = model.shelf.first?.id
             await run.shoot("games", show: { model.selected = first }, hide: {})
             await run.shoot("table", show: { model.look = .list }, hide: { model.look = .covers })

@@ -107,6 +107,15 @@ public actor Covers {
         return backup
     }
 
+    /// One of them, from any thread: sync sends each once.
+    nonisolated func photo(_ name: String) -> Data? { Self.isPhoto(name) ? try? Data(contentsOf: photos.appending(path: name)) : nil }
+
+    nonisolated func keepPhoto(_ name: String, _ data: Data) throws {
+        guard Self.isPhoto(name) else { return }
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        try data.write(to: photos.appending(path: name), options: .atomic)
+    }
+
     /// Before the rows that show them. The ones already here stay.
     public func keepPhotos(of backup: Backup) throws {
         guard !backup.photos.isEmpty else { return }

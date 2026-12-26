@@ -39,9 +39,12 @@ struct RootView: View {
             let replaces = String(localized: "It replaces the \(model.shelf.count) copies here now. You can undo this.")
             let missing = opened.backup.missing(from: model.shelf)
             let loses = missing > 0 ? " " + String(localized: "\(missing) copies here aren’t in the backup, and will be gone.") : ""
-            Text(verbatim: model.shelf.isEmpty ? has : "\(has)\(loses) \(replaces)")
+            let elsewhere = model.sync.isOn ? " " + String(localized: "Your other devices change too.") : ""
+            Text(verbatim: model.shelf.isEmpty ? has : "\(has)\(loses) \(replaces)\(elsewhere)")
         }
         .alert(troubleTitle, isPresented: isPresent($model.trouble)) { Button("OK") {} } message: { Text(troubleMessage) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.sync.setActive(true) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in model.sync.setActive(false) }
         #if DEBUG
         .task {
             Snapshot.runIfRequested(model: model, openSettings: openSettings)
@@ -81,6 +84,8 @@ struct RootView: View {
 
 private struct Sidebar: View {
     @Bindable var model: LibraryModel
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage("settingsTab") private var tab = SettingsTab.general
 
     var body: some View {
         List(selection: Binding { model.place } set: { model.place = $0 ?? .games }) {
@@ -104,11 +109,20 @@ private struct Sidebar: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // Nothing left to start: it's out of the way.
-            if model.collections.count < LibraryModel.Place.collections.count {
-                Menu { NewCollectionItems(model: model) } label: { Label("New Collection", systemImage: "plus") }
-                    .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
-                    .help("Start a collection of video games, books or movies")
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(Space.md)
+            let canStart = model.collections.count < LibraryModel.Place.collections.count
+            if canStart || model.sync.isStopped {
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    if model.sync.isStopped {
+                        Button { tab = .sync; openSettings() } label: { Label("Sync Has Stopped", systemImage: "exclamationmark.triangle") }
+                            .buttonStyle(.borderless).help("See why in Settings")
+                    }
+                    if canStart {
+                        Menu { NewCollectionItems(model: model) } label: { Label("New Collection", systemImage: "plus") }
+                            .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+                            .help("Start a collection of video games, books or movies")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(Space.md)
             }
         }
     }

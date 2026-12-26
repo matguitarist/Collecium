@@ -1,22 +1,13 @@
 {
-  "originHash" : "24ac47ec3d72e972a79ad3eb675db24ce3c02fe2380162f94c5744b6432186c4",
+  "originHash" : "6d571264dd2191843b5c00b2b0c64ffa3e18602f11e23c9472069861ff4ff5be",
   "pins" : [
     {
-      "identity" : "appshellkit",
+      "identity" : "filekit",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/matguitarist/AppShellKit",
+      "location" : "https://github.com/matguitarist/FileKit",
       "state" : {
-        "revision" : "22097be4e061d73ab536ada2533fa2f6c9669203",
-        "version" : "0.5.1"
-      }
-    },
-    {
-      "identity" : "apptestkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/matguitarist/AppTestKit",
-      "state" : {
-        "revision" : "c81b1685eaf07d94332d594ab798b8786fe26e85",
-        "version" : "0.4.1"
+        "revision" : "9c034cdbf9bc2fffcef5ebd69a38a4c1d1f3e54b",
+        "version" : "0.5.0"
       }
     },
     {
@@ -33,26 +24,17 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/matguitarist/PictureKit",
       "state" : {
-        "revision" : "6cef90aafa7c3b42b9bb5366b54e5056e3a38a43",
-        "version" : "0.5.0"
+        "revision" : "44afbd7bcac5a3286ceb96cbacddf520536d167e",
+        "version" : "0.5.2"
       }
     },
     {
-      "identity" : "processkit",
+      "identity" : "synckit",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/matguitarist/ProcessKit",
+      "location" : "https://github.com/matguitarist/SyncKit",
       "state" : {
-        "revision" : "5e7b56d8e899a3b6b9133a3e38144d52eac27f44",
-        "version" : "0.5.0"
-      }
-    },
-    {
-      "identity" : "sparkle",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/sparkle-project/Sparkle",
-      "state" : {
-        "revision" : "7653e0fd5fedeac1951de8059ca891396f8b808c",
-        "version" : "2.11.1"
+        "revision" : "954ac4be7216b9b0cb9b3d1d490f51dbba281ef7",
+        "version" : "0.1.0"
       }
     }
   ],

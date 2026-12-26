@@ -49,10 +49,10 @@ import java.time.LocalDate
 /** Where choosing a folder starts: Android refuses Download and the top of the storage. */
 private val DOCUMENTS = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")
 
-/** Keep the collection somewhere, and bring it back. [onRestored] runs once another collection is in place. */
+/** Keep the collection somewhere, and bring it back. [onRestored] runs once another collection is in place. [isSynced]: on other devices too. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BackupScreen(model: BackupModel, onBack: () -> Unit, onRestored: () -> Unit) {
+fun BackupScreen(model: BackupModel, isSynced: Boolean, onBack: () -> Unit, onRestored: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val language = LocalConfiguration.current.locales[0]
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(model::choose) }
@@ -90,7 +90,8 @@ fun BackupScreen(model: BackupModel, onBack: () -> Unit, onRestored: () -> Unit)
             model::dismiss, title = { Text(stringResource(R.string.restore_title, Region.format(backup.createdAt, language))) },
             text = {
                 val here = if (state.here == 0) "" else " " + pluralStringResource(R.plurals.restore_here, state.here, state.here)
-                Text(pluralStringResource(R.plurals.restore_body, backup.copies, backup.copies) + here)
+                val elsewhere = if (isSynced) " " + stringResource(R.string.restore_elsewhere) else ""
+                Text(pluralStringResource(R.plurals.restore_body, backup.copies, backup.copies) + here + elsewhere)
             },
             confirmButton = { TextButton({ model.restore(onRestored) }, Modifier.testTag("confirm")) { Text(stringResource(R.string.restore)) } },
             dismissButton = { TextButton(model::dismiss) { Text(stringResource(R.string.cancel)) } },

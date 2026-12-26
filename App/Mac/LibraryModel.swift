@@ -1,6 +1,7 @@
 import ColleciumKit
 import Foundation
 import Observation
+import SyncKit
 
 /// What the window shows, and what the person chose to see of it.
 @Observable
@@ -55,6 +56,7 @@ final class LibraryModel {
 
     let library: Library
     let covers: Covers
+    let sync: SyncKeeper
     /// What was here before the last restore, in case the app is closed before Undo.
     private let safety: URL
     private let defaults: UserDefaults?
@@ -94,9 +96,10 @@ final class LibraryModel {
     @ObservationIgnored var find: @Sendable (ItemKind, String, String) async throws -> [NewItem] = { try await Online.search($0, $1, language: $2) }
 
     /// Without `defaults`, nothing is remembered: a test's choices aren't the person's.
-    init(library: Library, covers: Covers, safety: URL, defaults: UserDefaults?) {
+    init(library: Library, covers: Covers, sync: SyncKeeper, safety: URL, defaults: UserDefaults?) {
         self.library = library
         self.covers = covers
+        self.sync = sync
         self.safety = safety
         self.defaults = defaults
         sort = defaults?.string(forKey: "shelfSort").flatMap(ShelfSort.init) ?? .title
@@ -105,6 +108,7 @@ final class LibraryModel {
         movieFormat = defaults?.string(forKey: "movieFormat") ?? "DVD"
         if let name = defaults?.string(forKey: "collection"), let last = Place.collections.first(where: { $0.savedName == name }) { place = last }
         reload()
+        sync.onArrival = { [weak self] in self?.reload() }
     }
 
     func reload() {
@@ -207,6 +211,7 @@ final class LibraryModel {
         text = ""
         kind = nil
         reload()
+        if added.isNew { sync.changed() }
         selected = added.copy
         if added.isNew, let undo { offerDeleted(true, added.copy, String(localized: "Add"), undo) }
         return added.isNew
@@ -221,6 +226,7 @@ final class LibraryModel {
         do {
             try library.setDeleted(copy, isDeleted)
             reload()
+            sync.changed()
             return true
         } catch {
             trouble = .notDeleted
@@ -271,6 +277,7 @@ final class LibraryModel {
         try await covers.keepPhotos(of: backup)
         try library.restore(backup)
         reload()
+        sync.changed()
     }
 
     /// The way back is told before the work starts: told later, ⇧⌘Z wouldn't know it.

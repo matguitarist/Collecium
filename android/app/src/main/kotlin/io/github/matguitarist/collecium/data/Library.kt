@@ -5,7 +5,9 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import io.github.matguitarist.androidlib.sync.SyncRecords
 import io.github.matguitarist.collecium.backup.Backup
+import io.github.matguitarist.collecium.backup.Row
 import io.github.matguitarist.collecium.catalog.CatalogMatch
 import io.github.matguitarist.collecium.importing.GameyeExport
 import io.github.matguitarist.collecium.importing.ImportedCopy
@@ -602,14 +604,18 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     private fun now() = Instant.now().toString()
 
-    private fun <T> writing(body: (SQLiteDatabase) -> T): T {
+    private fun <T> writing(isChange: (T) -> Boolean = { true }, body: (SQLiteDatabase) -> T): T {
         val database = writableDatabase
+        var says = true
         database.beginTransaction()
         try {
-            return body(database).also { database.setTransactionSuccessful() }
+            return body(database).also {
+                database.setTransactionSuccessful()
+                says = isChange(it)
+            }
         } finally {
             database.endTransaction()
-            changesNow.update { it + 1 }
+            if (says) changesNow.update { it + 1 }
         }
     }
 
@@ -623,30 +629,70 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         // One moment for all the tables.
         database.beginTransaction()
         try {
-            return Backup(Instant.now(), VERSION, KEPT.associateWith { table ->
-                database.rawQuery("SELECT * FROM $table ORDER BY createdAt, id", null).map { row ->
-                    buildMap {
-                        for (column in 0 until row.columnCount) if (!row.isNull(column)) put(
-                            row.getColumnName(column), if (row.getType(column) == Cursor.FIELD_TYPE_INTEGER) row.getLong(column) else row.getString(column),
-                        )
-                    }
-                }
-            })
+            return Backup(Instant.now(), VERSION, tables(database))
         } finally {
             database.endTransaction()
         }
     }
 
-    /** [backup] instead of what's here: all of it, or nothing changes. */
-    fun restore(backup: Backup) = writing { database ->
-        for (table in listOf("scan") + KEPT.reversed()) database.delete(table, null, null)
-        for (table in KEPT) {
-            val columns = database.rawQuery("PRAGMA table_info($table)", null).map { it.getString(1) }.toSet()
-            for (row in backup.rows(table)) database.insertOrThrow(table, null, ContentValues().apply {
-                for ((column, value) in row) if (column in columns) if (value is Number) put(column, value.toLong()) else put(column, value.toString())
-            })
+    private fun tables(database: SQLiteDatabase): Tables = KEPT.associateWith { table ->
+        database.rawQuery("SELECT * FROM $table ORDER BY createdAt, id", null).map { row ->
+            buildMap {
+                for (column in 0 until row.columnCount) if (!row.isNull(column)) put(
+                    row.getColumnName(column), if (row.getType(column) == Cursor.FIELD_TYPE_INTEGER) row.getLong(column) else row.getString(column),
+                )
+            }
         }
     }
+
+    /** [backup] instead of what's here: all of it, or nothing changes. */
+    fun restore(backup: Backup) = writing { database ->
+        database.delete("scan", null, null)
+        replace(database, backup.tables)
+    }
+
+    private fun replace(database: SQLiteDatabase, tables: Tables) {
+        for (table in KEPT.reversed()) database.delete(table, null, null)
+        for (table in KEPT) {
+            val columns = columns(database, table)
+            for (row in tables[table].orEmpty()) database.insertOrThrow(table, null, cells(row, columns.filter { it in row }))
+        }
+    }
+
+    private fun columns(database: SQLiteDatabase, table: String): List<String> = database.rawQuery("PRAGMA table_info($table)", null).map { it.getString(1) }
+
+    private fun cells(row: Row, columns: List<String>) = ContentValues().apply {
+        for (column in columns) when (val value = row[column]) {
+            null -> putNull(column)
+            is Number -> put(column, value.toLong())
+            else -> put(column, value.toString())
+        }
+    }
+
+    // Sync
+
+    /** This phone's first sync. Gives what can't be kept yet, as [apply] does. */
+    fun join(remote: SyncRecords): Set<String> = writing { database ->
+        val joined = Merging.join(tables(database), remote)
+        replace(database, joined.tables)
+        for ((column, ids) in listOf("itemId" to joined.items, "copyId" to joined.copies)) {
+            for ((old, new) in ids) database.execSQL("UPDATE scan SET $column = ? WHERE $column = ?", arrayOf(new, old))
+        }
+        joined.held
+    }
+
+    /** Says nothing changed when nothing did: a change here starts a sync. */
+    fun apply(incoming: SyncRecords, sent: SyncRecords, known: SyncRecords): Set<String> = writing({ it.writes.isNotEmpty() || it.forgotten.isNotEmpty() }) { database ->
+        Merging.apply(tables(database), incoming, sent, known, now()).also { applied ->
+            for (code in applied.forgotten) database.delete("barcode", "code = ?", arrayOf(code))
+            val columns = KEPT.associateWith { columns(database, it) }
+            for ((table, row) in applied.writes) {
+                // Every column: one that's empty now has to be emptied.
+                val cells = cells(row, columns.getValue(table))
+                if (database.update(table, cells, "id = ?", arrayOf(cells.getAsString("id"))) == 0) database.insertOrThrow(table, null, cells)
+            }
+        }
+    }.held
 
     companion object {
         const val VERSION = 4

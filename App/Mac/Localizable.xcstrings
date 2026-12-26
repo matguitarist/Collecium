@@ -101,12 +101,42 @@
         }
       }
     },
+    "A bucket that works like Amazon S3, such as Cloudflare R2. Your collection is locked with a passphrase before it leaves this Mac.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un compartiment compatible avec Amazon S3, comme Cloudflare R2. Votre collection est verrouillée par une phrase secrète avant de quitter ce Mac."
+          }
+        }
+      }
+    },
+    "A file there is damaged. Nothing was changed here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un fichier y est endommagé. Rien n’a changé ici."
+          }
+        }
+      }
+    },
     "About": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "À propos"
+          }
+        }
+      }
+    },
+    "Access Key": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé d’accès"
           }
         }
       }
@@ -211,12 +241,32 @@
         }
       }
     },
+    "Address": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse"
+          }
+        }
+      }
+    },
     "Add…": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter…"
+          }
+        }
+      }
+    },
+    "Again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmation"
           }
         }
       }
@@ -231,12 +281,42 @@
         }
       }
     },
+    "Another device has a newer Collecium. Update the app here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre appareil a une version plus récente de Collecium. Mettez l’app à jour ici."
+          }
+        }
+      }
+    },
+    "Another device set it up just now. Type its passphrase.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre appareil vient de le configurer. Entrez sa phrase secrète."
+          }
+        }
+      }
+    },
     "Appearance": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Apparence"
+          }
+        }
+      }
+    },
+    "At least %lld characters. Write it down: without it, no one can open your collection there, not even you.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au moins %lld caractères. Notez-la : sans elle, personne ne peut y ouvrir votre collection, pas même vous."
           }
         }
       }
@@ -271,12 +351,32 @@
         }
       }
     },
+    "Bucket": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartiment"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Annuler"
+          }
+        }
+      }
+    },
+    "Can’t be reached for now. Your changes wait here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible à joindre pour l’instant. Vos changements attendent ici."
           }
         }
       }
@@ -350,6 +450,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Consoles"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier"
           }
         }
       }
@@ -484,6 +604,16 @@
         }
       }
     },
+    "From your other device": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De votre autre appareil"
+          }
+        }
+      }
+    },
     "Game": {
       "localizations": {
         "fr": {
@@ -534,6 +664,26 @@
         }
       }
     },
+    "Google Drive": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google Drive"
+          }
+        }
+      }
+    },
+    "Google asks you to sign in again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google vous demande de vous reconnecter."
+          }
+        }
+      }
+    },
     "Imported %@": {
       "localizations": {
         "fr": {
@@ -554,12 +704,32 @@
         }
       }
     },
+    "It can’t be reached. Check that this Mac is online.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible à joindre. Vérifiez que ce Mac est en ligne."
+          }
+        }
+      }
+    },
     "It couldn’t be added": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "L’ajout n’a pas fonctionné"
+          }
+        }
+      }
+    },
+    "It didn’t work (%lld %@). Try again later.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ça n’a pas fonctionné (%lld %@). Réessayez plus tard."
           }
         }
       }
@@ -734,6 +904,16 @@
         }
       }
     },
+    "New Passphrase": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle phrase secrète"
+          }
+        }
+      }
+    },
     "New or Used": {
       "localizations": {
         "fr": {
@@ -884,6 +1064,26 @@
         }
       }
     },
+    "Passphrase": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phrase secrète"
+          }
+        }
+      }
+    },
+    "Paste it on your other device. Whoever has it can delete your files there, but not read them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collez-la sur votre autre appareil. Qui l’a peut y supprimer vos fichiers, mais pas les lire."
+          }
+        }
+      }
+    },
     "Place": {
       "localizations": {
         "fr": {
@@ -1014,6 +1214,26 @@
         }
       }
     },
+    "Secret": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secret"
+          }
+        }
+      }
+    },
+    "See why in Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir pourquoi dans les réglages"
+          }
+        }
+      }
+    },
     "Series": {
       "localizations": {
         "fr": {
@@ -1070,6 +1290,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Montrer les boîtiers (⌘1)"
+          }
+        }
+      }
+    },
+    "Sign In…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se connecter…"
+          }
+        }
+      }
+    },
+    "Sign in with the same account on each device. There’s nothing else to set up.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-vous avec le même compte sur chaque appareil. Il n’y a rien d’autre à configurer."
           }
         }
       }
@@ -1134,6 +1374,56 @@
         }
       }
     },
+    "Sync": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation"
+          }
+        }
+      }
+    },
+    "Sync Has Stopped": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation arrêtée"
+          }
+        }
+      }
+    },
+    "Sync Key": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé de synchronisation"
+          }
+        }
+      }
+    },
+    "Sync Now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchroniser"
+          }
+        }
+      }
+    },
+    "Syncing…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation…"
+          }
+        }
+      }
+    },
     "Tags": {
       "localizations": {
         "fr": {
@@ -1174,6 +1464,26 @@
         }
       }
     },
+    "The files there are incomplete. Nothing was changed here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fichiers y sont incomplets. Rien n’a changé ici."
+          }
+        }
+      }
+    },
+    "The one you chose on your other device.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celle que vous avez choisie sur votre autre appareil."
+          }
+        }
+      }
+    },
     "The title you type is sent to Open Library.": {
       "localizations": {
         "fr": {
@@ -1194,6 +1504,26 @@
         }
       }
     },
+    "There’s no bucket with this name.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun compartiment ne porte ce nom."
+          }
+        }
+      }
+    },
+    "There’s no room left there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’y a plus de place."
+          }
+        }
+      }
+    },
     "This Backup Is From a Newer Collecium": {
       "localizations": {
         "fr": {
@@ -1210,6 +1540,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce n’est pas une sauvegarde de Collecium"
+          }
+        }
+      }
+    },
+    "This Mac’s date or time is wrong. Correct it, then try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La date ou l’heure de ce Mac est fausse. Corrigez-la, puis réessayez."
+          }
+        }
+      }
+    },
+    "This key or account isn’t allowed to keep files there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette clé ou ce compte n’a pas le droit d’y garder des fichiers."
+          }
+        }
+      }
+    },
+    "This key wasn’t accepted. Check that you copied all of it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette clé n’a pas été acceptée. Vérifiez que vous l’avez copiée en entier."
+          }
+        }
+      }
+    },
+    "This passphrase doesn’t open it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette phrase secrète ne l’ouvre pas."
           }
         }
       }
@@ -1284,12 +1654,62 @@
         }
       }
     },
+    "Turn Off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver"
+          }
+        }
+      }
+    },
+    "Turn Off Sync on This Mac?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver la synchronisation sur ce Mac ?"
+          }
+        }
+      }
+    },
+    "Turn Off…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver…"
+          }
+        }
+      }
+    },
+    "Turn On Sync": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer la synchronisation"
+          }
+        }
+      }
+    },
     "Typed %@": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Saisie le %@"
+          }
+        }
+      }
+    },
+    "Up to date at %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À jour à %@"
           }
         }
       }
@@ -1340,6 +1760,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Présentation"
+          }
+        }
+      }
+    },
+    "Waiting for this Mac to be unlocked.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente du déverrouillage de ce Mac."
           }
         }
       }
@@ -1400,6 +1830,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre exemplaire"
+          }
+        }
+      }
+    },
+    "Your Own Storage": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre propre stockage"
+          }
+        }
+      }
+    },
+    "Your collection is kept in a hidden folder of your Drive. Collecium can’t see your other files. There’s no passphrase, so Google could read it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre collection est gardée dans un dossier caché de votre Drive. Collecium ne voit pas vos autres fichiers. Il n’y a pas de phrase secrète : Google pourrait donc la lire."
+          }
+        }
+      }
+    },
+    "Your collection stays here and on your other devices. Changes no longer go from one to the other.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre collection reste ici et sur vos autres appareils. Les changements ne passent plus de l’un à l’autre."
+          }
+        }
+      }
+    },
+    "Your other devices change too.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos autres appareils changent aussi."
           }
         }
       }

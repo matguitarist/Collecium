@@ -30,5 +30,9 @@ One name per idea, on every system.
 | Barcode | The UPC or EAN on the box | UPC, code | Code-barres |
 | Scan | Read barcodes with the camera | capture | Numériser |
 | To review | Scans and imports waiting for you to pick the right item | queue, pending | À vérifier |
+| Sync | The same collection on all your devices | cloud, account, link | Synchronisation |
+| Your own storage | A bucket the person rents or runs, locked with a passphrase | S3, server, custom | Votre propre stockage |
+| Sync key | One line that tells another device where the bucket is | token, config | Clé de synchronisation |
+| Passphrase | What locks a collection in your own storage | password, PIN | Phrase secrète |
 | Settings | How Collecium looks and speaks, backups, imports and the catalog | preferences, options | Paramètres (Réglages on Apple) |
 | Color | The accent of buttons and links | accent, theme color | Couleur |

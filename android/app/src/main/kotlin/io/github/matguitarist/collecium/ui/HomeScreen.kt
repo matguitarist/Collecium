@@ -119,6 +119,8 @@ fun HomeScreen(
     catalog: CatalogModel, library: LibraryModel, sample: CatalogState?, onCatalog: () -> Unit, onImport: () -> Unit,
     onTab: (Tab) -> Unit, onAdd: (String) -> Unit, onBackup: () -> Unit, onReview: (CollectionType) -> Unit, onSettings: () -> Unit, onItem: (String) -> Unit,
     onNew: () -> Unit, onScanInto: () -> Unit,
+    /** Null while sync is off, or does its work. */
+    onSyncTrouble: (() -> Unit)?,
     /** Opens on the search, once: from a check, for a box whose barcode isn't known. */
     searchesAtOnce: Boolean, onSearchOpened: () -> Unit,
     /** Goes to this collection, once: it was just started, or something was added to it. */
@@ -234,6 +236,11 @@ fun HomeScreen(
                             val toReview = games + scans.count { it.state == ScanState.Review && Started.pageOf(it.type.type, types) == type }
                             if (toReview > 0) Surface({ onReview(type) }, Modifier.fillMaxWidth().testTag("review"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                                 Text(pluralStringResource(R.plurals.to_review, toReview, toReview), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                            }
+                            onSyncTrouble?.let { onSync ->
+                                Surface(onSync, Modifier.fillMaxWidth().testTag("sync-trouble"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
+                                    Text(stringResource(R.string.sync_trouble), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                                }
                             }
                             if (backupFailed) Surface(onBackup, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
                                 Text(stringResource(R.string.backup_trouble), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)

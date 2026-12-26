@@ -1,7 +1,9 @@
 #if DEBUG
 import AppTestKit
 import ColleciumKit
+import FileKit
 import SwiftUI
+import SyncKit
 
 /// The window's own checks, on made-up data: tools/selftest.sh.
 extension SelfTest {
@@ -58,7 +60,48 @@ extension SelfTest {
             await check("⌘F goes to the search field", within: .seconds(3)) { NSApp.windows.contains { ($0.firstResponder as? NSTextView)?.isFieldEditor == true } }
 
             await adding(model)
+            await syncing(model)
             await restoring(model)
+        }
+    }
+
+    /// A device that syncs in a folder instead of Google Drive. Nothing goes online, or in the Keychain.
+    static func keeper(_ store: LibrarySync, _ name: String, place: URL) -> SyncKeeper {
+        let keychain = Keychain.inMemory(service: "SelfTest \(name)")
+        let configuration = SyncKeeper.Configuration(app: "collecium", googleClient: nil, keychain: keychain, folder: place.appending(path: "Collecium-sync/\(name)"))
+        let meeting = place.appending(path: "Collecium-sync/Drive")
+        return SyncKeeper(configuration, store: store, google: GoogleAccount(clientID: "test", keychain: keychain)) { _ in SyncFileFolder(root: meeting) }
+    }
+
+    /// With a phone that has two books, one of them also here.
+    private static func syncing(_ model: LibraryModel) async {
+        let place = FileManager.default.temporaryDirectory.appending(path: "Collecium-self-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: place) }
+        do {
+            let library = try Library(at: place.appending(path: "library.db"))
+            let covers = Covers(folder: place, fetch: nil)
+            _ = try library.add(NewItem(kind: .book, title: "ochre citadel", author: "Ana Blé"), isByHand: false)
+            _ = try library.add(NewItem(kind: .book, title: "Willow Almanac", author: "Tom Quai"), isByHand: false)
+            let phone = keeper(LibrarySync(library: library, covers: covers, safety: place.appending(path: "Before Sync.json")), "Phone", place: URL(filePath: "/tmp"))
+            try await phone.startDrive()
+            try await model.sync.startDrive()
+            await check("the phone's books come here, and one on both isn't doubled", within: .seconds(5)) { model.shelf.count == 23 && model.count(.books) == 2 }
+            await check("sync says it's up to date", within: .seconds(5)) { if case .upToDate = model.sync.status { true } else { false } }
+            await phone.sync()
+            let onPhone = try library.shelf().count
+            check("and this collection goes to the phone", onPhone == 23, "\(onPhone) copies")
+            model.delete(model.shelf.first { $0.title == "Willow Almanac" }?.id ?? "", undo: nil)
+            for _ in 0..<16 where try library.shelf().count == 23 {
+                try await Task.sleep(for: .milliseconds(500))
+                await phone.sync()
+            }
+            let left = try library.shelf().count
+            check("a copy deleted here goes from the phone, by itself", left == 22, "\(left) copies")
+            phone.turnOff()
+            model.sync.turnOff()
+            check("turned off, everything stays", model.shelf.count == 22 && !model.sync.isOn)
+        } catch {
+            check("sync runs", false, "\(error)")
         }
     }
 

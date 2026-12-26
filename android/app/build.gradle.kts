@@ -17,6 +17,8 @@ android {
         versionName = "0.1.0"
         // The release's name; debug and test copies set their own below.
         manifestPlaceholders["appLabel"] = "@string/app_name"
+        // Sync with Google Drive needs Collecium's Google Cloud project, with an Android client for each package and key.
+        buildConfigField("boolean", "GOOGLE_DRIVE", "true")
     }
 
     // The release key: android/keystore.properties, git-ignored.
@@ -58,6 +60,7 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
         // The cases both sides of the app are held to.
         unitTests.all { it.systemProperty("shared", rootProject.file("../shared").path) }
     }
@@ -77,5 +80,9 @@ dependencies {
     implementation(libs.androidlib.image)
     implementation(libs.androidlib.barcode)
     implementation(libs.androidlib.shell)
+    implementation(libs.androidlib.store)
+    implementation(libs.androidlib.sync)
     testImplementation(libs.junit)
+    // Android's own SQLite, for the library's tests.
+    testImplementation(libs.robolectric)
 }

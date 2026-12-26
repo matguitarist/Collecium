@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Screens of Collecium's test copy on a connected phone, with the status bar cut off. The phone must be unlocked.
 # The release and debug copies aren't touched.
-# Usage: tools/snap-android.sh [pages]   setup, setup1, setup2, home, building, catalog, import, preview, item, scan, add, wishlist, review, settings, new, backup
+# Usage: tools/snap-android.sh [pages]   setup, setup1, setup2, home, building, catalog, import, preview, item, scan, add, wishlist, review, settings, new, sync, backup
+# SYNC=on, stopped or off shows the sync page as it would be, with Google Drive offered. Nothing is signed in to.
 # scan never opens the camera. CODES=<barcodes, comma separated> looks real ones up (100 a day for the whole network).
 # Shows only made-up copies from shared/import/, in a store of its own. Never starts a download of the catalog.
 # INSTALL=yes puts the last build on the phone first. Ask its owner before: installs over the app while it was on
@@ -37,6 +38,7 @@ for page in $pages; do
   [[ $page == preview ]] && extras=(--es store ${STORE:-snap.db} --es page import --es open snap.csv)
   [[ $page == item ]] && extras+=(--es title "'${TITLE:-The Lantern Keeper: Gold Edition}'")
   [[ $page == scan && -n ${CODES:-} ]] && extras+=(--es codes $CODES)
+  [[ $page == sync && -n ${SYNC:-} ]] && extras+=(--es sync $SYNC)
   [[ -n ${NIGHT:-} ]] && extras+=(--es night $NIGHT)
   adb shell am force-stop $pkg
   adb shell am start -W -n $main $extras >/dev/null

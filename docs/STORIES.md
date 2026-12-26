@@ -302,16 +302,19 @@ Acceptance:
 Status: todo
 
 ### S-013 Sync the phones and the Mac
-As the user, what I scan on a phone, Android or iPhone, appears on the Mac and on my other phone, with no account and no server to install.
-Screens: mac-settings-sync, settings-sync
+As the user, what I scan on a phone, Android or iPhone, appears on the Mac and on my other phone. I sign in with Google on each device, and that's all. If I'd rather keep it to myself, I use my own bucket and a passphrase.
+Screens: mac-settings-sync, sync
 Depends: S-011
 Acceptance:
 - [unit] The same edits on both sides, in any order, end in the same library.
 - [unit] Offline work on both sides merges, and a deleted copy doesn't come back.
-- [live] The phone joins by scanning a QR code on the Mac; a scan shows on the Mac within 10 seconds on the same Wi-Fi.
-- [live] The same server runs in Docker for people who want it always on.
-Notes: start from BenchLog's server and sync rules. If most of it is the same, it becomes a kit first.
-Status: todo
+- [unit] Two collections that existed before sync become one: the same game, book or movie isn't doubled (`shared/sync.json`, on both sides).
+- [self] The Mac syncs with a second device, both ways.
+- [live] `tools/test-sync.sh`: the Mac's sync and Android's meet in a real bucket and end the same, photos too.
+- [live] Google Drive: signed in on the phone and on the Mac, a scan shows on the Mac within a minute, with both open.
+- [live] A second phone joins a bucket by scanning a QR code on the Mac.
+Notes: SyncKit and AndroidLib's `:sync`, one format, from Slipway's sync. No server of ours. Google Drive is on, and still to be tried with a real account (docs/GOOGLE-DRIVE.md, "Then check"). The same box scanned offline on two devices that already sync gives two copies: people do buy two.
+Status: doing
 
 ### S-014 Import and scan on the Mac
 As the user, I drop a GAMEYE export on the window, or use a USB scanner.

@@ -30,11 +30,12 @@ One app on three systems, with the same words, pages and data, and each system's
 **Pictures.** Each system keeps the format it writes best: WebP on Android (AndroidLib's `PictureStyle.Cover`), HEIC on the Mac and iPhone (PictureKit's `.cover`), 1200 px at most. Android reads HEIC but needs the phone's own HEVC encoder to write it, and Slipway met Mac-made HEIC files that Android showed blank. On 20 real covers: 28.3 MB as downloaded, 4.6 MB in HEIC, 3.3 MB in WebP, each at its encoder's quality 80 (the scales differ, so this is not a contest). Covers are never synced: each device fetches its own. Photos are, in the format they were made in, and both sides read both.
 
 ## Shape
-Phones: three destinations (Collection, Scan, Wishlist). Mac: a window with a sidebar, the collection, and an inspector for the selected copy. Local SQLite, works offline, no account, no server needed. Phones sync through the Mac, on the plan of BenchLog's "Use This Mac as the Server". *(decided by the agent)*
+Phones: three destinations (Collection, Scan, Wishlist). Mac: a window with a sidebar, the collection, and an inspector for the selected copy. Local SQLite, works offline, no account needed. Sync is a choice: with the person's Google account, in a hidden folder of their Drive, or in a bucket of their own with a passphrase. No server of ours. *(decided by the owner, 2026-12-26)*
 
 ## Reused
 - Attic: the LaunchBox catalog reader, ported to Kotlin for the phone
-- BenchLog: barcode rules and lookup, sync, backups
+- BenchLog: barcode rules and lookup, backups
+- Slipway: sync, now SyncKit and AndroidLib's `:sync`
 - Tome: book lookup
 - AndroidLib and the Mac kits. A barcode scanner module is new, and goes in AndroidLib.
 

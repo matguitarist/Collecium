@@ -1,5 +1,6 @@
 package io.github.matguitarist.collecium
 
+import android.app.PendingIntent
 import android.app.UiModeManager
 import android.content.ContentResolver
 import android.content.Intent
@@ -10,6 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +44,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.matguitarist.androidlib.barcode.Barcodes
+import io.github.matguitarist.androidlib.sync.SyncKeeper
+import io.github.matguitarist.androidlib.sync.SyncProblem
 import io.github.matguitarist.collecium.backup.BackupModel
 import io.github.matguitarist.collecium.catalog.CatalogModel
 import io.github.matguitarist.collecium.catalog.CatalogState
@@ -55,6 +60,8 @@ import io.github.matguitarist.collecium.data.Started
 import io.github.matguitarist.collecium.movies.MovieTitle
 import io.github.matguitarist.collecium.scanning.ProductTitle
 import io.github.matguitarist.collecium.settings.AppSettings
+import io.github.matguitarist.collecium.sync.Sync
+import io.github.matguitarist.collecium.sync.SyncWorker
 import io.github.matguitarist.collecium.ui.BackupScreen
 import io.github.matguitarist.collecium.ui.ByHandScreen
 import io.github.matguitarist.collecium.ui.CatalogScreen
@@ -69,11 +76,16 @@ import io.github.matguitarist.collecium.ui.ScanScreen
 import io.github.matguitarist.collecium.ui.SearchScreen
 import io.github.matguitarist.collecium.ui.SettingsScreen
 import io.github.matguitarist.collecium.ui.Setup
+import io.github.matguitarist.collecium.ui.SyncActions
+import io.github.matguitarist.collecium.ui.SyncScreen
 import io.github.matguitarist.collecium.ui.Tab
 import io.github.matguitarist.collecium.ui.WishlistScreen
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.Instant
 
 class MainActivity : ComponentActivity() {
     private val catalog: CatalogModel by viewModels()
@@ -85,6 +97,35 @@ class MainActivity : ComponentActivity() {
     }
 
     private val settings by lazy { AppSettings(applicationContext, testExtra("store") ?: "library.db") }
+    private val sync by lazy { Sync.open(this, testExtra("store") ?: "library.db") }
+
+    /** Google's page, while it's open. */
+    private var asking: CompletableDeferred<Intent?>? = null
+    private val consent = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { asking?.complete(it.data) }
+
+    private suspend fun show(page: PendingIntent): Intent? {
+        val answer = CompletableDeferred<Intent?>().also { asking = it }
+        consent.launch(IntentSenderRequest.Builder(page.intentSender).build())
+        return answer.await()
+    }
+
+    /** With the Google account. Asked once: then Google answers by itself. */
+    private fun signIn() {
+        val google = sync.google ?: return
+        lifecycleScope.launch { sync.keeper.useDrive { google.ask()?.let { google.isAllowed(show(it)) } ?: true } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        sync.keeper.setActive(true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        sync.keeper.setActive(false)
+        // A test's store has nowhere to go.
+        if (sync.keeper.state.value.isOn && testExtra("store") == null) SyncWorker.start(this)
+    }
 
     @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,12 +138,15 @@ class MainActivity : ComponentActivity() {
             prepareTest()
             opened?.let(library::open)
         }
+        // What came may be new to the catalog here, and its covers aren't sent.
+        lifecycleScope.launch { sync.keeper.arrivals.drop(1).collect { library.match() } }
         setContent {
             val accent by settings.accent.collectAsStateWithLifecycle()
             ColleciumTheme(accent) {
                 Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                     val isSetUp by catalog.isSetUp.collectAsStateWithLifecycle()
                     val info by catalog.info.collectAsStateWithLifecycle()
+                    val syncNow by sync.keeper.state.collectAsStateWithLifecycle()
                     // The pages above the collection, the one on screen last: "scan", "item/<id>"…
                     var pages by rememberSaveable { mutableStateOf(listOfNotNull(snapshot?.takeIf { it in PAGES } ?: "import".takeIf { opened != null })) }
                     val saved = rememberSaveableStateHolder()
@@ -226,9 +270,16 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         "settings" -> SettingsScreen(
-                            settings, ::back, onNew = { pages = pages + "new" }, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
+                            settings, ::back, onNew = { pages = pages + "new" }, onSync = { pages = pages + "sync" }, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
                         )
-                        "backup" -> BackupScreen(backup, ::back, onRestored = library::match)
+                        "sync" -> SyncScreen(
+                            sampleSync() ?: syncNow, offersDrive = sync.google != null || testExtra("sync") != null,
+                            SyncActions(
+                                ::signIn, onCheck = { lifecycleScope.launch { sync.keeper.check(it) } }, onFinish = { lifecycleScope.launch { sync.keeper.finish(it) } },
+                                sync.keeper::cancelSetup, sync.keeper::syncNow, sync.keeper::turnOff,
+                            ), ::back,
+                        )
+                        "backup" -> BackupScreen(backup, syncNow.isOn, ::back, onRestored = library::match)
                         "add" -> SearchScreen(library, R.string.add_by_title, ::back, startsWith = argument, onByHand = { title, kind -> pages = pages + "hand/add//${kind.id}/$title" }, startKind = library.searchKind,
                             onPickOnline = { found -> val item = library.pick(found, scan = null); opensOn = found.type; pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" }) },
                         ) { hit, _ ->
@@ -245,7 +296,7 @@ class MainActivity : ComponentActivity() {
                                 onAdd = { pages = listOf("add/$it") }, onReview = { pages = listOf("review/${it.name}") }, onSettings = { pages = listOf("settings") },
                                 onItem = { pages = listOf("item/$it") }, onBackup = { pages = listOf("backup") },
                                 searchesAtOnce = searches, onSearchOpened = { searches = false },
-                                onNew = { pages = listOf("new") },
+                                onNew = { pages = listOf("new") }, onSyncTrouble = { pages = listOf("sync") }.takeIf { syncNow.status is SyncKeeper.Status.Stopped },
                                 // To add, whatever the camera was last used for.
                                 onScanInto = { library.setChecking(false); library.startScanning(); pages = listOf("scan") },
                                 opensOn = opensOn, onOpened = { opensOn = null },
@@ -271,6 +322,13 @@ class MainActivity : ComponentActivity() {
     /** What tools/snap-android.sh asks of a debug or test copy: a page, another store, a file to open, barcodes, light or dark. */
     private fun testExtra(name: String): String? = if (BuildConfig.BUILD_TYPE == "debug") intent.getStringExtra(name) else null
 
+    /** A snapshot's: nothing is signed in to. */
+    private fun sampleSync(): SyncKeeper.State? = when (testExtra("sync")) {
+        "on" -> SyncKeeper.State(SyncKeeper.Status.UpToDate(Instant.now()), SyncKeeper.Place.Drive)
+        "stopped" -> SyncKeeper.State(SyncKeeper.Status.Stopped(SyncProblem.SignedOut), SyncKeeper.Place.Drive)
+        else -> null
+    }
+
     private fun prepareTest() {
         // Android remembers this for the app: a normal launch goes back to the theme chosen.
         if (BuildConfig.BUILD_TYPE == "debug") getSystemService(UiModeManager::class.java).setApplicationNightMode(
@@ -293,6 +351,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        val PAGES = setOf("catalog", "import", "item", "scan", "add", "backup", "wishlist", "review", "settings", "new")
+        val PAGES = setOf("catalog", "import", "item", "scan", "add", "backup", "wishlist", "review", "settings", "new", "sync")
     }
 }

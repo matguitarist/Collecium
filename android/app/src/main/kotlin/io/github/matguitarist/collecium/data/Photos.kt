@@ -49,7 +49,8 @@ class Photos(context: Context) {
 
     companion object {
         const val PREFIX = "photo-"
-        private val name = Regex("photo-[0-9a-f-]{36}\\.webp")
+        /** WebP from a phone, HEIC from the Mac. */
+        private val name = Regex("photo-[0-9a-f-]{36}\\.(webp|heic)")
         fun isPhoto(cover: String): Boolean = name.matches(cover)
     }
 }
