@@ -68,7 +68,17 @@ class Backups(private val context: Context, private val store: String) {
     /** Collecium's backups in the folder, whichever copy of the app made them. The latest first. */
     suspend fun list(): List<BackupCopy> {
         val any = AutoBackup("Backup")
-        return folder?.let { files.children(it) }.orEmpty()
+        // Android takes the access back when the folder is moved or deleted.
+        val inside = try {
+            folder?.let { files.children(it) }.orEmpty()
+        } catch (error: SecurityException) {
+            Log.w("Backup", error)
+            emptyMap()
+        } catch (error: IllegalArgumentException) {
+            Log.w("Backup", error)
+            emptyMap()
+        }
+        return inside
             .mapNotNull { (name, uri) -> any.dateOf(name)?.takeIf { name.startsWith("Collecium") }?.let { BackupCopy(it, name, uri) } }
             .sortedWith(compareByDescending<BackupCopy> { it.day }.thenBy { it.name })
     }

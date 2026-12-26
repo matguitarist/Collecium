@@ -97,7 +97,8 @@ Result (2026-12-25): search, sort and filters are built, with 4 unit tests for t
 Filters by taps, and back to the same list from an item: checked.
 2,000 items on the Pixel 10 Pro XL (2026-12-25; made-up rows, 300 different covers, a build that isn't optimized): imported in 0.24 s, open in half a second. 2.5 % of frames were late in normal scrolling, 0.4 to 1.1 % in hard flings, 6 of 98 while typing a search. About 558 MB of memory, graphics included.
 The sealed shine, on New copies except books, and the completeness read with each cover: built 2026-12-26, and looked at on a Pixel 7 Pro in light and dark, on made-up copies without a picture.
-Status: in progress. Left: the shine on a real cover, and TalkBack by ear.
+On 2026-12-26, a cover with a picture: the shine in light and dark. A downloaded cover shows in airplane mode.
+Status: in progress. Left: TalkBack by ear, and 2,000 items scrolling.
 
 ### S-004 Open an item
 As the user, I tap a cover and read everything about that item and my copy.
@@ -115,7 +116,8 @@ UX:
 - Words: "Your copy" / « Votre exemplaire », "Your copies" / « Vos exemplaires », "About" / « À propos »
 - Access: headings for each section; the cover is described by the title
 Result (2026-12-25): the page is built, with the summary from the catalog. Looked at in light, French, without a cover. "Add a value" and Edit open the copy's form (S-007), which says what to choose first when nothing is known of the copy. The page beside the covers from 840 dp wide (2026-12-26): on a Pixel 7 Pro held sideways, by taps: another cover changes it, Edit comes back to it, Back closes it before the search. Dark looked at too.
-Status: in progress. Left: a real cover on screen, two copies on one page.
+A cover with a picture, and two copies on one page, each with its own value: looked at on 2026-12-26.
+Status: in progress. Left: TalkBack by ear.
 
 ### S-005 Add by scanning, one after another
 As the user, I point the phone at one box after another and each is added without leaving the camera.
@@ -155,7 +157,7 @@ UX:
 - Words: "Add" / « Ajouter », "Add by hand" / « Ajouter à la main »
 - Access: the field has the focus at once; results are announced by count
 Result (2026-12-25): adding by hand is built, for the collection, the wishlist and a barcode nobody knows, 2 unit tests for its photos in backups. What the catalog doesn't have can be corrected from its page ("Edit item") or found ("Find in the catalog"). On the Pixel, on sample data, by taps: a title and a kind, an empty title, a platform, a cover (a test's picture), corrected to a title the catalog knows and matched with its copy and its photo kept, linked by hand to a catalog game (it takes its platform) and Undo, an unknown barcode, a wish, discarding. A backup brought an erased photo back.
-Not yet: the unit test for linking later (the database needs a phone; checked there by taps instead), taking a photo with the camera and choosing one (the tests open neither), TalkBack.
+Not yet: the unit test for linking later (the database needs a phone; checked there by taps instead), TalkBack. A photo taken and one chosen were checked on 2026-12-26, from an item's page (S-033).
 Status: in progress
 
 ### S-007 Describe a copy
@@ -177,7 +179,8 @@ Result (2026-12-25): the page is built. By real taps on the Pixel: completeness 
 Also by taps: another copy, a condition, a new date, Delete and Undo (the last copy too), and the message under a wrong price in view with the keyboard up.
 Selling (2026-12-26): "I sold it" on the item's page asks the price, which can be left out. The copy leaves the collection and stays on its item's page under Sold, where its price can be corrected or "Back to my collection" takes it back. A search finds it, marked Sold. Bought again, it's a new copy. 4 unit tests on Android's SQLite, 1 in Swift. The Mac leaves sold copies out of its lists and doesn't show them yet. An app from before this reads a sold copy as owned, or on Android closes on its page: update every synced device first.
 By taps on a Pixel 7 Pro, on sample data: a wrong price refused, sold with and without a price, Undo, back to the collection, the form, the counts and the search. The sheet in English, light, and French, dark.
-Status: in progress. Left: correcting a sold price by taps (unit test only), and a sale reaching the Mac by sync.
+A sold price corrected by taps too, a wrong one refused.
+Status: in progress. Left: a sale reaching the Mac by sync.
 
 ### S-008 Do I already own this?
 As the user, in a store, I scan or type and see at once if I have it, and how.
@@ -195,7 +198,8 @@ UX:
 - Words: "Check" / « Vérifier », "You own this" / « Vous l'avez déjà », "Not in your collection" / « Pas dans votre collection »
 - Access: the answer is a word and an icon, not only a color, and is spoken
 Result (2026-12-25): Check mode is built, 4 unit tests of its answers. On the Pixel, on sample data: not owned, owned, another version and unknown, nothing added by asking, wishlist and bought with their Undo, a wished game moved when it's bought, the mode remembered, search by title.
-Not yet: airplane mode and the one second, an answer with completeness and place, a box through the camera, TalkBack, English, a look at "On your wishlist" under another version.
+Airplane mode, on a Pixel 7 Pro (2026-12-26), in English, codes typed: an owned book answers with its cover, one never scanned says so, and one added offline is looked up by itself once online.
+Not yet: the one second (not timed), an answer with completeness and place, a box through the camera, TalkBack, a look at "On your wishlist" under another version.
 Status: in progress
 
 ### S-009 Keep a wishlist
@@ -232,7 +236,8 @@ UX:
 - Words: "Back up to a folder" / « Sauvegarder dans un dossier », "Export as CSV" / « Exporter en CSV »
 - Access: the last backup reads as a full sentence
 Result (2026-12-25): backup, restore and the CSV are built, 4 unit tests. On the Pixel, on sample data, by taps: a folder chosen, the day's file written with every row equal to the database's, Restore bringing back a deleted and a changed copy, its Undo, a damaged and a newer file refused with nothing changed, the CSV saved, and the message on the Backup page when the folder is gone.
-Not yet: the daily run by itself and the collection page's warning when it fails, Save a copy and Choose a backup file through the file picker, restoring on a second phone.
+The daily run, on a Pixel 7 Pro (2026-12-26), its schedule moved back a day: with Collecium closed it writes the day's file and plans the next. Android had it ready for 39 minutes and hadn't started it, so it was started with `cmd jobscheduler run -s`. With the folder gone, the collection page warns, and the Backup page says to choose it again: it closed the app until then, fixed with a unit test. Choosing it again clears the warning.
+Not yet: a night's run that nobody starts, Save a copy and Choose a backup file through the file picker, restoring on a second phone.
 Status: in progress
 
 ### S-032 Make it mine
@@ -341,6 +346,7 @@ Acceptance:
 - [live] Phone: a photo is taken or chosen, or a picture copied in the browser is pasted.
 - [live] A cover chosen on the Mac shows on Android, and the other way around.
 Notes: "Find on the web" opens an image search in the person's browser, and they pick the picture. Collecium takes nothing off the web by itself: those pictures belong to others, and search engines forbid it. On 2026-12-26, 52,526 of LaunchBox's 194,269 games had no scan of the box, and about half of those had one of the others.
+On a Pixel 7 Pro (2026-12-26), a photo taken and one chosen: 1200 px at most, no place in them, nothing left in the camera's cache or the gallery. Left: a picture pasted from the browser. A photo replaced or removed on the item's page leaves its file in the app's storage.
 Status: doing
 
 ### S-015 Photos of a copy
