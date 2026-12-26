@@ -19,7 +19,7 @@ struct CopyInspector: View {
                     Text(item.copies.count == 1 ? "Your Copy" : "Your Copies").font(.headline)
                         .padding(.bottom, -Space.sm)
                     ForEach(item.copies) { each in CopyCard(copy: each, kind: item.kind, value: each.completeness.flatMap { item.values[$0] }) }
-                    let facts = [("Series", item.series), ("Developer", item.developer), ("Publisher", item.publisher), ("Genres", item.genres)] as [(LocalizedStringKey, String?)]
+                    let facts = [("Director", item.kind == .movie ? item.author : nil), ("Series", item.series), ("Developer", item.developer), ("Publisher", item.publisher), ("Genres", item.genres)] as [(LocalizedStringKey, String?)]
                     if facts.contains(where: { $0.1 != nil }) {
                         Text("About").font(.headline).padding(.bottom, -Space.sm)
                         Rows { ForEach(facts.indices, id: \.self) { if let fact = facts[$0].1 { Line(facts[$0].0) { Text(fact) } } } }

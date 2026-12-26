@@ -13,6 +13,8 @@ One name per idea, on every system.
 | Wishlist | The copies you want | wanted list | Liste de souhaits (« Souhaits » in the bar at the bottom) |
 | Completeness | What came with the copy: Loose, Complete, New, Digital | ownership, CIB | Contenu : Sans boîte, Complet, Neuf, Dématérialisé |
 | New or used | A book's completeness: New, Used, E-book | Loose, Complete | Neuf ou usagé : Neuf, Usagé, Livre numérique |
+| Format | The disc or tape a movie is on: DVD, Blu-ray, 4K Ultra HD, VHS, LaserDisc. It stands where a game's platform does | edition, media | Format |
+| Director | Who directed a movie | author, maker | Réalisation |
 | Author | Who wrote a book, shown where a game shows its platform | writer, creator | Auteur |
 | Series | What a book is part of, with its number | collection (a publisher's line) | Série |
 | Condition | How worn a part is, from 1 to 5 | grade, quality | État |

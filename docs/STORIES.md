@@ -416,10 +416,17 @@ Screens: item-movie
 Depends: S-005
 Acceptance:
 - [unit] The format comes from the product title and can be changed.
-- [unit] TMDB data older than 6 months is fetched again or removed, as its terms ask.
-- [snap] About shows TMDB's credit.
+- [unit] A season's box keeps its number: two seasons aren't one thing owned twice.
+- [unit] A player, a blank disc or a computer game on a DVD isn't a movie.
 - [live] Ten discs from the shelf; hits and misses are written here.
-Status: todo
+Notes: the barcode service names the disc ("Awake (Blu-ray)(2007)"), and Wikipedia knows the film: English first, for the posters, then French. No key, no account. Not TMDB: it needs a key, and what it says must be removed after 6 months. Wikipedia refuses many requests at once, so the app asks one a second and waits when told to.
+Through the app's own code on 2026-12-25, 20 of 21 disc names were found, Québec films and a season included; the miss is a box of two films. The barcode service knew only 2 of the first few discs tried (docs/research/market.md), so some will need the title. The owner's shelf is still to try.
+UX:
+- Flow: scan the barcode → the movie with its poster and format → Wrong movie? Or + → Movies → format → title
+- Surface: the same scan, search and item pages as games; the format stands where the platform does
+- States: "No movie by that title" with Add by hand; "Wikipedia can't be reached" when offline
+- Words: Movies / Films, Director / Réalisation, Format / Format, Wrong movie? / Mauvais film ?
+Status: in progress. Left: the owner's ten discs, and the screens on the phone.
 
 ### S-023 Each kind has its own place
 As the user, I switch between games, books and movies, and each shows what matters for it.

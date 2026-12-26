@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.matguitarist.collecium.R
+import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Scan
 import io.github.matguitarist.collecium.data.ScanState
@@ -39,7 +40,7 @@ fun ScanCard(scan: Scan, model: LibraryModel, waiting: String, isLast: Boolean, 
                     .semantics(mergeDescendants = true) { if (isLast) liveRegion = LiveRegionMode.Polite },
                 Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
             ) {
-                SmallCover(scan.cover, if (scan.isBook) BOOK_TILE else scan.platform, model.covers, 56.dp)
+                SmallCover(scan.cover, tileOf(scan.type, scan.platform), model.covers, 56.dp)
                 Column(Modifier.weight(1f)) {
                     Text(scan.title ?: scan.code, style = MaterialTheme.typography.titleMedium)
                     originOf(scan.kind, scan.platform, scan.author)?.let {
@@ -59,7 +60,7 @@ fun ScanCard(scan: Scan, model: LibraryModel, waiting: String, isLast: Boolean, 
                 }
             }
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.End) {
-                if (item != null) Action(if (scan.isBook) R.string.wrong_book else R.string.wrong_game) { scope.launch { model.refuse(scan); onFind(scan) } }
+                if (item != null) Action(when (scan.type) { ItemKind.Book -> R.string.wrong_book; ItemKind.Movie -> R.string.wrong_movie; else -> R.string.wrong_game }) { scope.launch { model.refuse(scan); onFind(scan) } }
                 when (scan.state) {
                     ScanState.Added, ScanState.Bought -> Action(R.string.undo) { model.undoScan(scan) }
                     ScanState.Owned -> Action(R.string.add_another) { model.addAnother(scan) }

@@ -87,8 +87,12 @@ fun ByHandScreen(model: LibraryModel, first: ItemEdit, isNew: Boolean, onBack: (
     val scope = rememberCoroutineScope()
     val typed = title.text.toString().trim()
     val isBook = kind == ItemKind.Book
-    fun ifBook(text: TextFieldState) = text.text.toString().trim().takeIf { isBook && it.isNotEmpty() }
-    val edit = ItemEdit(typed, kind, platform.takeIf { !isBook }, cover, ifBook(author), ifBook(series))
+    val isMovie = kind == ItemKind.Movie
+    // A game's platform isn't a movie's format, nor the other way around.
+    val choices = if (isMovie) Platform.formats else Platform.games
+    val shown = platform?.takeIf { chosen -> !isBook && (if (isMovie) Platform.games else Platform.formats).none { it.catalogName == chosen } }
+    fun TextFieldState.unless(isHidden: Boolean) = text.toString().trim().takeIf { !isHidden && it.isNotEmpty() }
+    val edit = ItemEdit(typed, kind, shown, cover, author.unless(!isBook && !isMovie), series.unless(!isBook))
 
     /** The photo before it was this screen's own: it goes. */
     fun show(photo: String?) {
@@ -130,11 +134,14 @@ fun ByHandScreen(model: LibraryModel, first: ItemEdit, isNew: Boolean, onBack: (
                     for (each in ItemKind.entries) FilterChip(each == kind, { kind = each }, { Text(stringResource(each.one)) })
                 }
             }
+            if (!isBook) PlatformField(if (isMovie) R.string.format else R.string.platform, shown, choices) { platform = it }
+            if (isBook || isMovie) OutlinedTextField(
+                author, Modifier.fillMaxWidth().testTag("hand-author"), label = { Text(stringResource(if (isBook) R.string.author else R.string.director)) }, lineLimits = TextFieldLineLimits.SingleLine,
+            )
             if (isBook) {
-                OutlinedTextField(author, Modifier.fillMaxWidth().testTag("hand-author"), label = { Text(stringResource(R.string.author)) }, lineLimits = TextFieldLineLimits.SingleLine)
                 OutlinedTextField(series, Modifier.fillMaxWidth().testTag("hand-series"), label = { Text(stringResource(R.string.series)) }, lineLimits = TextFieldLineLimits.SingleLine)
-            } else PlatformField(platform) { platform = it }
-            PhotoField(model, cover, tileOf(kind, platform), sample, ::show)
+            }
+            PhotoField(model, cover, tileOf(kind, shown), sample, ::show)
         }
     }
     if (isAsking) AlertDialog(
@@ -151,18 +158,18 @@ private fun Label(text: Int) = Text(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlatformField(chosen: String?, onChoose: (String?) -> Unit) {
+private fun PlatformField(label: Int, chosen: String?, choices: List<Platform>, onChoose: (String?) -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
-    val none = stringResource(R.string.no_platform)
+    val none = stringResource(if (label == R.string.format) R.string.no_format else R.string.no_platform)
     Column {
-        Label(R.string.platform)
+        Label(label)
         PlatformLine(chosen, chosen?.let(::platformLabel) ?: none, Modifier.testTag("platform")) { isOpen = true }
     }
     if (!isOpen) return
     ModalBottomSheet({ isOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         LazyColumn {
             item("none") { PlatformLine(null, none, Modifier.padding(horizontal = 24.dp)) { isOpen = false; onChoose(null) } }
-            items(Platform.entries, key = { it.name }) { each ->
+            items(choices, key = { it.name }) { each ->
                 PlatformLine(each.catalogName, each.label, Modifier.padding(horizontal = 24.dp)) { isOpen = false; onChoose(each.catalogName) }
             }
         }
@@ -233,4 +240,5 @@ private val ItemKind.one: Int
         ItemKind.Console -> R.string.kind_console
         ItemKind.Accessory -> R.string.kind_accessory
         ItemKind.Book -> R.string.kind_book
+        ItemKind.Movie -> R.string.kind_movie
     }

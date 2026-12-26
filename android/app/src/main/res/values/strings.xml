@@ -221,7 +221,7 @@
     <string name="import_row_detail">From GAMEYE</string>
     <string name="catalog_row_detail">Titles and covers, on this phone</string>
     <string name="version">Collecium %1$s</string>
-    <string name="credits">Games and covers: LaunchBox Games Database. Books: Open Library and the Bibliothèque nationale de France. Other barcodes: UPCitemdb.</string>
+    <string name="credits">Games and covers: LaunchBox Games Database. Books: Open Library and the Bibliothèque nationale de France. Movies: Wikipedia. Other barcodes: UPCitemdb.</string>
     <string name="tab_wishlist">Wishlist</string>
     <string name="by_hand">Add by hand</string>
     <string name="add_by_hand">Add “%1$s” by hand</string>
@@ -252,6 +252,14 @@
     <string name="no_books">No book by that title</string>
     <string name="books_offline">Open Library can’t be reached. Check your connection, then try again.</string>
     <string name="photo_book">Cover</string>
+    <string name="type_movies_detail">DVD, Blu-ray, 4K and VHS, found online</string>
+    <string name="wrong_movie">Wrong movie?</string>
+    <string name="kind_movie">Movie</string>
+    <string name="director">Director</string>
+    <string name="format">Format</string>
+    <string name="no_format">No format</string>
+    <string name="no_movies">No movie by that title</string>
+    <string name="movies_offline">Wikipedia can’t be reached. Check your connection, then try again.</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s game</item>
         <item quantity="other">%1$s games</item>
@@ -307,5 +315,9 @@
     <plurals name="books">
         <item quantity="one">%1$d book</item>
         <item quantity="other">%1$d books</item>
+    </plurals>
+    <plurals name="movies">
+        <item quantity="one">%1$d movie</item>
+        <item quantity="other">%1$d movies</item>
     </plurals>
 </resources>

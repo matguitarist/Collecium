@@ -14,10 +14,14 @@ import io.github.matguitarist.collecium.books.Isbn
 import io.github.matguitarist.collecium.catalog.CatalogHit
 import io.github.matguitarist.collecium.catalog.CatalogLookup
 import io.github.matguitarist.collecium.catalog.CatalogWorker
+import io.github.matguitarist.collecium.catalog.Platform
 import io.github.matguitarist.collecium.importing.GameyeExport
+import io.github.matguitarist.collecium.movies.MovieService
+import io.github.matguitarist.collecium.movies.MovieTitle
 import io.github.matguitarist.collecium.scanning.BarcodeAnswer
 import io.github.matguitarist.collecium.scanning.Lookups
 import io.github.matguitarist.collecium.scanning.ProductTitle
+import io.github.matguitarist.collecium.scanning.Products
 import io.github.matguitarist.collecium.scanning.ScanWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -101,27 +105,30 @@ class LibraryModel(application: Application, private val store: String) : Androi
         (words.size downTo 1).map { words.take(it).joinToString(" ") }.firstOrNull { catalog.search(it, limit = 1).isNotEmpty() }
     } ?: ProductTitle.searchText(name)
 
-    /** Books by title or author. Null when Open Library can't be reached. */
-    suspend fun searchBooks(text: String, language: String): List<FoundBook>? = withContext(Dispatchers.IO) {
+    /** Books by title or author, or movies by title. Null when the service can't be reached. */
+    suspend fun searchOnline(kind: ItemKind, text: String, language: String): List<Found>? = withContext(Dispatchers.IO) {
         try {
-            BookService.search(text, language)
+            if (kind == ItemKind.Book) BookService.search(text, language) else MovieService.search(text, language)
         } catch (error: IOException) {
-            Log.w("Books", error)
+            Log.w("Online", error)
             null
         }
     }
 
-    /** Adds the book picked, for [scan] when it was picked for one. Gives its item. */
-    suspend fun pick(book: FoundBook, scan: String?): String? = withContext(Dispatchers.IO) {
-        if (scan == null) library.add(book) else { library.choose(scan, book); null }
+    /** Adds the book or movie picked, for [scan] when it was picked for one. Gives its item. */
+    suspend fun pick(found: Found, scan: String?): String? = withContext(Dispatchers.IO) {
+        if (scan == null) library.add(found) else { library.choose(scan, found); null }
     }
 
-    suspend fun wish(book: FoundBook) = withContext(Dispatchers.IO) { library.wish(book) }
+    suspend fun wish(found: Found) = withContext(Dispatchers.IO) { library.wish(found) }
 
-    /** What was last added by title: a pile of books isn't mixed with games. */
-    var searchesBooks: Boolean
-        get() = settings.getBoolean(BOOKS, false)
-        set(value) = settings.edit { putBoolean(BOOKS, value) }
+    /** What was last added by title, and the disc it was on: a pile is mostly of one kind. */
+    var searchKind: ItemKind
+        get() = settings.getString(SEARCH_KIND, null).let { id -> ItemKind.entries.firstOrNull { it.id == id } ?: ItemKind.Game }
+        set(value) = settings.edit { putString(SEARCH_KIND, value.id) }
+    var movieFormat: Platform
+        get() = settings.getString(MOVIE_FORMAT, null)?.let(Platform::named) ?: Platform.Dvd
+        set(value) = settings.edit { putString(MOVIE_FORMAT, value.catalogName) }
 
     fun scan(code: String) = write {
         library.scan(code)
@@ -213,22 +220,26 @@ class LibraryModel(application: Application, private val store: String) : Androi
         }
         val shelf = library.shelf()
         return known.itemId?.let(library::item)?.let { OwnCheck.of(code, it, shelf) }
-            ?: OwnCheck.unknown(code, name, name?.let(ProductTitle::searchText), shelf)
+            ?: OwnCheck.unknown(code, name, name?.let { titleIn(code, it) }, shelf, ItemKind.of(code, name))
     }
+
+    private fun titleIn(code: String, name: String): String =
+        (if (ItemKind.of(code, name) == ItemKind.Movie) MovieTitle.read(name)?.titles?.firstOrNull() else null) ?: ProductTitle.searchText(name)
 
     private suspend fun lookUp(code: String): OwnCheck = try {
         if (Isbn.isBook(code)) {
-            library.answer(code, BookService.find(code))
+            val book = BookService.find(code)
+            library.answer(code, book?.title, book)
             answer(code) ?: OwnCheck(code, OwnCheck.State.Unknown)
         } else when (val found = Lookups.find(getApplication(), code)) {
             is BarcodeAnswer.Found -> {
                 // Remembered, with its item: that's not a copy, so the collection stays as it was.
-                library.answer(code, found.name, catalog { it.product(found.name, Region.country) })
+                Products.answer(getApplication(), library, code, found.name)
                 answer(code) ?: OwnCheck(code, OwnCheck.State.Unknown)
             }
             is BarcodeAnswer.LimitReached -> OwnCheck(code, OwnCheck.State.LimitReached)
             else -> {
-                library.answer(code, null, null)
+                library.answer(code, null, null as FoundGame?)
                 OwnCheck(code, OwnCheck.State.Unknown)
             }
         }
@@ -353,7 +364,8 @@ class LibraryModel(application: Application, private val store: String) : Androi
     companion object {
         private const val SORT = "shelfSort"
         private const val CHECKS = "scanChecks"
-        private const val BOOKS = "searchesBooks"
+        private const val SEARCH_KIND = "searchKind"
+        private const val MOVIE_FORMAT = "movieFormat"
         private const val MAX_BYTES = 20 * 1024 * 1024
 
         /** GAMEYE puts the day in the file's name: 2026_12_25_ge_collection.csv. */

@@ -71,6 +71,18 @@ struct LibraryTests {
         #expect(try Library(at: file).shelf().first?.isToReview == true)
     }
 
+    @Test func aPosterIsAskedOfItsPage() async throws {
+        let asked = Counter()
+        let picture = try #require(try Backup(reading: try Shared.data("library/backup.json")).photos.values.first)
+        let covers = Covers(folder: Shared.scratch()) { url in
+            await asked.add(url)
+            return url.host() == "en.wikipedia.org" ? Data(#"{"query":{"pages":[{"pageid":12,"original":{"source":"https://upload.wikimedia.org/a.jpg"}}]}}"#.utf8) : picture
+        }
+        #expect(await covers.image("wikipedia-12.jpg", maxPixels: 40) != nil)
+        #expect(await asked.urls.map { $0.host() } == ["en.wikipedia.org", "upload.wikimedia.org"])
+        #expect(try Covers.poster(in: Data(#"{"query":{"pages":[{"pageid":12}]}}"#.utf8)) == nil)
+    }
+
     @Test func aBookKeepsItsAuthorAndSeries() throws {
         let library = try Library(at: Shared.scratch().appending(path: "library.db"))
         let dates: Backup.Row = ["createdAt": .text(""), "updatedAt": .text("")]

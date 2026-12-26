@@ -6,7 +6,7 @@ import Observation
 @Observable
 final class LibraryModel {
     enum Place: Hashable {
-        case collection, wishlist, review, books
+        case collection, wishlist, review, books, movies
         /// By its catalog name, empty for what has none.
         case platform(String)
     }
@@ -62,14 +62,16 @@ final class LibraryModel {
     func reload() {
         shelf = (try? library.shelf()) ?? []
         search = ShelfSearch(shelf)
-        platforms = Dictionary(grouping: shelf.filter { $0.status == .owned && $0.kind != .book }) { $0.platform ?? "" }
+        platforms = Dictionary(grouping: shelf.filter { $0.status == .owned && $0.kind != .book && $0.kind != .movie }) { $0.platform ?? "" }
             .map { (name: $0, count: $1.count) }.sorted { ($1.count, $0.name) < ($0.count, $1.name) }
         if !shelf.contains(where: { $0.id == selected }) { selected = nil }
         if case .platform(let name) = place, !platforms.contains(where: { $0.name == name }) { place = .collection }
         if place == .books, !hasBooks { place = .collection }
+        if place == .movies, !hasMovies { place = .collection }
     }
 
     var hasBooks: Bool { count(.books) > 0 }
+    var hasMovies: Bool { count(.movies) > 0 }
 
     func count(_ place: Place) -> Int { shelf.count { isIn(place, $0) } }
 
@@ -78,8 +80,9 @@ final class LibraryModel {
         case .collection: copy.status == .owned
         case .wishlist: copy.status == .wanted
         case .review: copy.isToReview
-        case .platform(let name): copy.status == .owned && copy.kind != .book && (copy.platform ?? "") == name
+        case .platform(let name): copy.status == .owned && copy.kind != .book && copy.kind != .movie && (copy.platform ?? "") == name
         case .books: copy.status == .owned && copy.kind == .book
+        case .movies: copy.status == .owned && copy.kind == .movie
         }
     }
 

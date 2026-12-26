@@ -30,18 +30,18 @@ data class OwnCheck(
             return OwnCheck(code, state, item.title, item.platform, item.cover, item.id, owned, others, isWanted = item.copies.any { it.status == CopyStatus.Wanted }, kind = item.kind, author = item.author)
         }
 
-        /** When only a shop's name for it is known: it may still be a game that's here. */
-        fun unknown(code: String, name: String?, title: String?, shelf: List<ShelfCopy>): OwnCheck {
-            val others = title?.let { others(it, shelf) }.orEmpty()
-            return OwnCheck(code, if (others.isEmpty()) State.Unknown else State.OtherVersion, title = name, others = others)
+        /** When only a shop's name for it is known: it may still be one that's here. */
+        fun unknown(code: String, name: String?, title: String?, shelf: List<ShelfCopy>, kind: ItemKind = ItemKind.Game): OwnCheck {
+            val others = title?.let { others(it, shelf, kind) }.orEmpty()
+            return OwnCheck(code, if (others.isEmpty()) State.Unknown else State.OtherVersion, title = name, others = others, kind = kind)
         }
 
-        /** A game isn't another version of the book it's from, nor is a book by someone else. */
+        /** A game isn't another version of the book or movie it's from, nor is one by someone else. */
         internal fun others(title: String, shelf: List<ShelfCopy>, kind: ItemKind = ItemKind.Game, author: String? = null): List<ShelfCopy> {
             val key = editionless(title).ifEmpty { return emptyList() }
             fun isBy(copy: ShelfCopy) = author == null || copy.author == null || TitleKey.of(author) == TitleKey.of(copy.author)
             return shelf.filter {
-                it.status == CopyStatus.Owned && (it.kind == ItemKind.Book) == (kind == ItemKind.Book) && editionless(it.title) == key && isBy(it)
+                it.status == CopyStatus.Owned && it.kind.type == kind.type && editionless(it.title) == key && isBy(it)
             }.distinctBy { it.itemId }
         }
 

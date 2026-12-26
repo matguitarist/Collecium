@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a game runs on. `catalogName` is LaunchBox's name and the id kept in the database: it never changes.
+/// What a game runs on, or the disc or tape a movie is on. `catalogName` is LaunchBox's name and the id kept in the database: it never changes.
 /// `symbol` and `color` make its tile. The same list as Android's Platform.kt, held to shared/platforms.json.
 public struct Platform: Hashable, Sendable {
     public let catalogName: String
@@ -68,5 +68,10 @@ public struct Platform: Hashable, Sendable {
         Platform(catalogName: "ColecoVision", label: "ColecoVision", symbol: "Cv", color: 0x37474F),
         Platform(catalogName: "Mattel Intellivision", label: "Intellivision", symbol: "Iv", color: 0x6D4C2F),
         Platform(catalogName: "Windows", label: "PC", symbol: "Pc", color: 0x2F6FB5),
+        Platform(catalogName: "4K Ultra HD", label: "4K Ultra HD", symbol: "4K", color: 0x3B2A6B),
+        Platform(catalogName: "Blu-ray", label: "Blu-ray", symbol: "Bl", color: 0x0B5FA5),
+        Platform(catalogName: "DVD", label: "DVD", symbol: "Dv", color: 0x9A9DA3),
+        Platform(catalogName: "VHS", label: "VHS", symbol: "Vh", color: 0x4A3528),
+        Platform(catalogName: "LaserDisc", label: "LaserDisc", symbol: "Ld", color: 0xD9B44A),
     ]
 }

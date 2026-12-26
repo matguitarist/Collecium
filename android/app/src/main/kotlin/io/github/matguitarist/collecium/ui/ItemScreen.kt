@@ -93,7 +93,7 @@ fun ItemScreen(
                 }
             }
             val facts = listOf(
-                R.string.series to item.series, R.string.year to item.year?.toString(), R.string.developer to item.developer,
+                R.string.director to item.author.takeIf { item.kind == ItemKind.Movie }, R.string.series to item.series, R.string.year to item.year?.toString(), R.string.developer to item.developer,
                 R.string.publisher to item.publisher, R.string.genres to item.genres,
             ).mapNotNull { (name, fact) -> fact?.takeIf { it.isNotBlank() }?.let { name to it } }
             if (facts.isNotEmpty() || summary != null) item("about") {

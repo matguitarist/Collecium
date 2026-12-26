@@ -28,6 +28,12 @@ enum SeedData {
                 item["author"] = .text("Ana Blé")
                 item["series"] = .text("Citadels 2")
             }
+            if index == 20 {
+                for column in ["developer", "publisher", "genres"] { item[column] = nil }
+                item["kind"] = .text("movie")
+                item["platform"] = .text("Blu-ray")
+                item["author"] = .text("Tom Quai")
+            }
             if hasCover { item["cover"] = .text(cover) }
             if index != 3 { item["catalogId"] = .number(Int64(index + 1)) }
             items.append(item)

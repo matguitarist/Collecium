@@ -83,7 +83,7 @@ fun CatalogScreen(model: CatalogModel, step: Pair<Int, Int>?, onBack: () -> Unit
                 }
             }
         }
-        if (!takesAll) for ((maker, platforms) in Platform.entries.groupBy { it.maker }) {
+        if (!takesAll) for ((maker, platforms) in Platform.games.groupBy { it.maker }) {
             item(maker.name) {
                 val hasAll = chosen.containsAll(platforms)
                 MakerTitle(maker, hasAll) { model.choose(if (hasAll) chosen - platforms.toSet() else chosen + platforms) }

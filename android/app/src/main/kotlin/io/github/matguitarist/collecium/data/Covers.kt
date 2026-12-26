@@ -10,6 +10,7 @@ import io.github.matguitarist.androidlib.download.Download
 import io.github.matguitarist.androidlib.download.DownloadOptions
 import io.github.matguitarist.androidlib.image.PictureStyle
 import io.github.matguitarist.androidlib.image.Pictures
+import io.github.matguitarist.collecium.movies.MovieService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -67,7 +68,9 @@ class Covers(private val context: Context) {
     private suspend fun download(name: String, target: File): Boolean {
         val original = File(context.cacheDir, "cover-${UUID.randomUUID()}")
         return try {
-            Download.file(address(name), original, options = DownloadOptions(userAgent = "Android"))
+            // A poster's address changes when Wikipedia gets a better one, so the page is asked for it.
+            val address = moviePage(name)?.let { MovieService.poster(it) ?: return false } ?: address(name)
+            Download.file(address, original, options = DownloadOptions(userAgent = "Android"))
             val picture = Pictures.convert(original.readBytes(), PictureStyle.Cover) ?: return false
             folder.mkdirs()
             val partial = File(folder, ".${target.name}")
@@ -86,6 +89,9 @@ class Covers(private val context: Context) {
     }
 
     companion object {
+        /** The page a movie's poster is on. */
+        internal fun moviePage(name: String): String? = Regex("wikipedia-(\\d+)\\.jpg").matchEntire(name)?.groupValues?.get(1)
+
         /** Where a cover comes from: a book's from Open Library, the others from LaunchBox. */
         internal fun address(name: String): String =
             Regex("openlibrary-(\\d+)\\.jpg").matchEntire(name)?.let { "https://covers.openlibrary.org/b/id/${it.groupValues[1]}-L.jpg" }

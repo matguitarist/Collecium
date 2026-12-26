@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,56 +52,68 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.matguitarist.collecium.R
 import io.github.matguitarist.collecium.catalog.CatalogHit
+import io.github.matguitarist.collecium.catalog.Platform
+import io.github.matguitarist.collecium.data.Found
 import io.github.matguitarist.collecium.data.FoundBook
+import io.github.matguitarist.collecium.data.FoundMovie
 import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
+import io.github.matguitarist.collecium.movies.MovieTitle
 import io.github.matguitarist.collecium.scanning.ProductTitle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** What a search gave: [found] is null without a catalog, or when Open Library can't be reached. */
-private sealed interface Results {
-    val found: List<Any>?
-
-    class Games(override val found: List<CatalogHit>?) : Results
-    class Books(override val found: List<FoundBook>?) : Results
+/** What a search for one [kind] gave. Both are null without a catalog, or when the service can't be reached. */
+private class Results(val kind: ItemKind, val games: List<CatalogHit>? = null, val online: List<Found>? = null) {
+    val count: Int? get() = (games ?: online)?.size
 }
 
 /**
  * Pick a game of the catalog by its title. The search starts from [startsWith], or from [name], as a shop or another app
  * wrote it. Games on [platform] come first. With [isBox], the platform is read from the name, and a game the catalog only
- * has on others is offered for it: [onPick] then gets that platform. [onByHand] gets what was typed. With [onPickBook], books
- * can be searched too, in Open Library; [isBook]: they are what's searched first.
+ * has on others is offered for it: [onPick] then gets that platform. [onByHand] gets what was typed. With [onPickOnline], books
+ * and movies can be searched too, in Open Library and Wikipedia; [startKind] is what's searched first.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     model: LibraryModel, title: Int, onBack: () -> Unit, startsWith: String = "", name: String? = null, platform: String? = null, isBox: Boolean = false,
-    onByHand: ((String, ItemKind) -> Unit)? = null, isBook: Boolean = false, onPickBook: (suspend (FoundBook) -> Unit)? = null, onPick: suspend (CatalogHit, String?) -> Unit,
+    onByHand: ((String, ItemKind) -> Unit)? = null, startKind: ItemKind = ItemKind.Game, onPickOnline: (suspend (Found) -> Unit)? = null, onPick: suspend (CatalogHit, String?) -> Unit,
 ) {
     val text = rememberTextFieldState()
     var isStarted by rememberSaveable { mutableStateOf(false) }
-    var showsBooks by rememberSaveable { mutableStateOf(isBook) }
+    var kind by rememberSaveable { mutableStateOf(startKind) }
+    // The box says it, else the last one picked is the best guess.
+    var format by rememberSaveable { mutableStateOf(name?.let(MovieTitle::read)?.format ?: model.movieFormat) }
     var isPicking by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         focus.requestFocus()
-        if (!isStarted) text.setTextAndPlaceCursorAtEnd(name?.let { if (isBook) it else model.startOfSearch(it) } ?: startsWith)
+        if (!isStarted) text.setTextAndPlaceCursorAtEnd(name?.let {
+            when (startKind) {
+                ItemKind.Book -> it
+                ItemKind.Movie -> MovieTitle.read(it)?.titles?.firstOrNull() ?: it
+                else -> model.startOfSearch(it)
+            }
+        } ?: startsWith)
         isStarted = true
     }
     val typed = text.text.toString()
     val language = LocalConfiguration.current.locales[0].language
-    val latest by produceState<Results?>(null, typed, showsBooks) {
-        // The catalog is on the phone. Open Library is asked once the typing stops.
-        delay(if (showsBooks) 600 else 150)
+    val isOnline = kind != ItemKind.Game
+    // A movie's title can be two letters: Up, It.
+    val isEnough = typed.trim().length >= if (kind == ItemKind.Movie) 2 else 3
+    val latest by produceState<Results?>(null, typed, kind) {
+        // The catalog is on the phone. The others are asked once the typing stops.
+        delay(if (isOnline) 600 else 150)
         value = when {
             typed.isBlank() -> null
-            showsBooks -> if (typed.trim().length < 3) null else Results.Books(model.searchBooks(typed.trim(), language))
-            else -> Results.Games(model.search(typed))
+            isOnline -> if (isEnough) Results(kind, online = model.searchOnline(kind, typed.trim(), language)) else null
+            else -> Results(kind, games = model.search(typed))
         }
     }
-    val results = latest?.takeIf { it is Results.Books == showsBooks }
+    val results = latest?.takeIf { it.kind == kind }
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(title)) },
@@ -112,37 +125,41 @@ fun SearchScreen(
                 text, Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus).testTag("title"),
                 label = { Text(stringResource(R.string.game_title)) }, lineLimits = TextFieldLineLimits.SingleLine,
             )
-            if (onPickBook != null && !isBox) FlowRow(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
-                for (books in listOf(false, true)) FilterChip(
-                    showsBooks == books, { showsBooks = books; model.searchesBooks = books }, { Text(stringResource(if (books) R.string.type_books else R.string.kind_games)) },
-                    Modifier.testTag(if (books) "books" else "games"),
+            // A box nobody knows could hold anything.
+            if (onPickOnline != null && (!isBox || name == null)) Chips {
+                for (each in listOf(ItemKind.Game, ItemKind.Book, ItemKind.Movie)) FilterChip(
+                    kind == each, { kind = each; model.searchKind = each }, { Text(stringResource(each.many)) }, Modifier.testTag("kind-${each.id}"),
+                )
+            }
+            if (kind == ItemKind.Movie) Chips {
+                for (each in Platform.formats) FilterChip(
+                    format == each, { format = each; model.movieFormat = each }, { Text(each.label) }, Modifier.testTag("format-${each.name}"),
                 )
             }
             // The box's platform, which the catalog may not have the game for yet.
-            val boxed = remember(name) { if (isBox && !isBook) name?.let(ProductTitle::guesses)?.firstOrNull()?.platform?.catalogName else null }
-            val hits = (results as? Results.Games)?.found?.sortedByDescending { it.platform == platform }.orEmpty()
-            val books = (results as? Results.Books)?.found.orEmpty()
-            val count = hits.size + books.size
+            val boxed = remember(name) { if (isBox && startKind == ItemKind.Game) name?.let(ProductTitle::guesses)?.firstOrNull()?.platform?.catalogName else null }
+            val hits = results?.games?.sortedByDescending { it.platform == platform }.orEmpty()
+            val count = results?.count
             val says = when {
-                results == null -> if (showsBooks && typed.trim().length >= 3) stringResource(R.string.scan_waiting) else null
-                results.found == null -> stringResource(if (showsBooks) R.string.books_offline else R.string.search_needs_catalog)
-                count == 0 -> stringResource(if (showsBooks) R.string.no_books else R.string.no_results)
-                else -> pluralStringResource(if (showsBooks) R.plurals.books else R.plurals.games, count, count)
+                results == null -> if (isOnline && isEnough) stringResource(R.string.scan_waiting) else null
+                count == null -> stringResource(kind.pick(R.string.search_needs_catalog, R.string.books_offline, R.string.movies_offline))
+                count == 0 -> stringResource(kind.pick(R.string.no_results, R.string.no_books, R.string.no_movies))
+                else -> pluralStringResource(kind.pick(R.plurals.games, R.plurals.books, R.plurals.movies), count, count)
             }
             // Read aloud as it changes.
             if (says != null) Text(
                 says, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                style = if (count > 0) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = if ((count ?: 0) > 0) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             fun pick(hit: CatalogHit, forPlatform: String?) {
                 if (isPicking) return
                 isPicking = true
                 scope.launch { onPick(hit, forPlatform) }
             }
-            fun pick(book: FoundBook) {
-                if (isPicking || onPickBook == null) return
+            fun pick(found: Found) {
+                if (isPicking || onPickOnline == null) return
                 isPicking = true
-                scope.launch { onPickBook(book) }
+                scope.launch { onPickOnline(found) }
             }
             val offer = boxed?.let { CatalogHit.toOffer(hits, typed, it) }
             LazyColumn(Modifier.testTag("hits")) {
@@ -152,10 +169,15 @@ fun SearchScreen(
                 items(hits, key = { it.id }) { hit ->
                     Hit(hit.title, hit.platform, platformLabel(hit.platform), hit.year?.toString()) { pick(hit, null) }
                 }
-                items(books) { book -> Hit(book.title, BOOK_TILE, book.author, book.publisher, book.year?.toString()) { pick(book) } }
+                items(results?.online.orEmpty()) { found ->
+                    when (found) {
+                        is FoundBook -> Hit(found.title, BOOK_TILE, found.author, found.publisher, found.year?.toString()) { pick(found) }
+                        is FoundMovie -> Hit(found.title, format.catalogName, found.director, found.year?.toString()) { pick(found.copy(format = format)) }
+                    }
+                }
                 // Right under the field when nothing was found, else after the games.
                 if (onByHand != null && results != null) item("by-hand") {
-                    TextButton({ onByHand(typed.trim(), if (showsBooks) ItemKind.Book else ItemKind.Game) }, Modifier.padding(horizontal = 4.dp).testTag("by-hand")) {
+                    TextButton({ onByHand(typed.trim(), kind) }, Modifier.padding(horizontal = 4.dp).testTag("by-hand")) {
                         Text(stringResource(R.string.add_by_hand, typed.trim()))
                     }
                 }
@@ -163,6 +185,15 @@ fun SearchScreen(
         }
     }
 }
+
+private fun ItemKind.pick(game: Int, book: Int, movie: Int): Int = when (this) {
+    ItemKind.Book -> book
+    ItemKind.Movie -> movie
+    else -> game
+}
+
+@Composable
+private fun Chips(content: @Composable FlowRowScope.() -> Unit) = FlowRow(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), content = content)
 
 @Composable
 private fun Hit(title: String, tile: String, vararg details: String?, onClick: () -> Unit) {

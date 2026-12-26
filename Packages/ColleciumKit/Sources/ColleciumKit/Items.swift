@@ -1,7 +1,7 @@
 import Foundation
 
 /// The raw values are what the database keeps, on Android too: they never change.
-public enum ItemKind: String, Sendable, CaseIterable { case game, console, accessory, book }
+public enum ItemKind: String, Sendable, CaseIterable { case game, console, accessory, book, movie }
 
 public enum CopyStatus: String, Sendable { case owned, wanted }
 
@@ -66,7 +66,7 @@ public struct ShelfCopy: Identifiable, Hashable, Sendable {
     public var codes: [String]
     /// The person said the catalog doesn't have it: no longer to review.
     public var isLeft: Bool
-    /// A book's, as its platform is a game's.
+    /// Who wrote a book, or directed a movie.
     public var author: String?
 
     public init(id: String, itemId: String, kind: ItemKind = .game, title: String, platform: String? = nil, status: CopyStatus = .owned,

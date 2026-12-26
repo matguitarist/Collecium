@@ -65,7 +65,7 @@ fun ReviewScreen(model: LibraryModel, onBack: () -> Unit, onScan: (Scan) -> Unit
             }
             if (codes.isNotEmpty()) item("codes") { SettingsHeading(R.string.review_codes) }
             items(codes, key = { it.id }) { scan ->
-                Unsure(scan.title ?: scan.code, stringResource(if (scan.title == null) R.string.scan_unknown else R.string.choose_item), if (scan.isBook) BOOK_TILE else null, R.string.remove, { onScan(scan) }) {
+                Unsure(scan.title ?: scan.code, stringResource(if (scan.title == null) R.string.scan_unknown else R.string.choose_item), tileOf(scan.type, null), R.string.remove, { onScan(scan) }) {
                     model.undoScan(scan)
                 }
             }

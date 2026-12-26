@@ -94,8 +94,8 @@ data class GameyeExport(val copies: List<ImportedCopy>, val unreadable: List<Int
             )
         }
 
-        private val platforms = Platform.entries.associate { TitleKey.of(it.catalogName) to it.catalogName } +
-            Platform.entries.associate { TitleKey.of(it.label) to it.catalogName } + mapOf(
+        private val platforms = Platform.games.associate { TitleKey.of(it.catalogName) to it.catalogName } +
+            Platform.games.associate { TitleKey.of(it.label) to it.catalogName } + mapOf(
                 "nesandfamicom" to Platform.Nes.catalogName,
                 "snesandsuperfamicom" to Platform.SuperNes.catalogName,
                 "segagenesisandmegadrive" to Platform.Genesis.catalogName,

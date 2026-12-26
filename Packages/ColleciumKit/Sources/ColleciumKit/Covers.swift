@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import PictureKit
 
-/// The covers beside the library. A game's is fetched from LaunchBox and a book's from Open Library, once, and kept as HEIC, 1200 px at most. The
+/// The covers beside the library. A game's is fetched from LaunchBox a book's from Open Library and a movie's from Wikipedia, once, and kept as HEIC, 1200 px at most. The
 /// person's own photos came with a backup, and can't be fetched again.
 public actor Covers {
     private let covers: URL
@@ -23,7 +23,20 @@ public actor Covers {
 
     static func address(_ name: String) -> URL {
         if let book = name.wholeMatch(of: /openlibrary-([0-9]+)\.jpg/) { return URL(string: "https://covers.openlibrary.org/b/id/\(book.1)-L.jpg")! }
+        if let movie = name.wholeMatch(of: /wikipedia-([0-9]+)\.jpg/) {
+            return URL(string: "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=\(movie.1)&prop=pageimages&piprop=original&pilicense=any")!
+        }
         return URL(string: "https://images.launchbox-app.com")!.appending(path: name)
+    }
+
+    static func poster(in answer: Data) throws -> URL? {
+        struct Answer: Decodable {
+            struct Query: Decodable { let pages: [Page] }
+            struct Page: Decodable { let original: Picture? }
+            struct Picture: Decodable { let source: URL }
+            let query: Query
+        }
+        return try JSONDecoder().decode(Answer.self, from: answer).query.pages.first?.original?.source
     }
 
     /// Nothing about the person goes with the request.
@@ -51,7 +64,13 @@ public actor Covers {
             await enter()
             defer { leave() }
             do {
-                let original = try await fetch(Self.address(name))
+                var address = Self.address(name)
+                // A poster's address changes when Wikipedia gets a better one, so the page is asked for it.
+                if name.wholeMatch(of: /wikipedia-[0-9]+\.jpg/) != nil {
+                    guard let poster = try Self.poster(in: await fetch(address)) else { return false }
+                    address = poster
+                }
+                let original = try await fetch(address)
                 let picture = try await Pictures.convertAsync(original, to: .cover)
                 try FileManager.default.createDirectory(at: covers, withIntermediateDirectories: true)
                 try picture.data.write(to: file, options: .atomic)

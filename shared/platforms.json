@@ -42,5 +42,10 @@
   {"catalogName":"NEC TurboGrafx-16","label":"TurboGrafx-16","symbol":"Tg","color":"E07B28"},
   {"catalogName":"ColecoVision","label":"ColecoVision","symbol":"Cv","color":"37474F"},
   {"catalogName":"Mattel Intellivision","label":"Intellivision","symbol":"Iv","color":"6D4C2F"},
-  {"catalogName":"Windows","label":"PC","symbol":"Pc","color":"2F6FB5"}
+  {"catalogName":"Windows","label":"PC","symbol":"Pc","color":"2F6FB5"},
+  {"catalogName": "4K Ultra HD", "label": "4K Ultra HD", "symbol": "4K", "color": "3B2A6B"},
+  {"catalogName": "Blu-ray", "label": "Blu-ray", "symbol": "Bl", "color": "0B5FA5"},
+  {"catalogName": "DVD", "label": "DVD", "symbol": "Dv", "color": "9A9DA3"},
+  {"catalogName": "VHS", "label": "VHS", "symbol": "Vh", "color": "4A3528"},
+  {"catalogName": "LaserDisc", "label": "LaserDisc", "symbol": "Ld", "color": "D9B44A"}
 ]

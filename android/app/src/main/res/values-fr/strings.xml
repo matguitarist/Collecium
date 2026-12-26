@@ -220,7 +220,7 @@
     <string name="import_row_detail">Depuis GAMEYE</string>
     <string name="catalog_row_detail">Titres et boîtiers, sur ce téléphone</string>
     <string name="version">Collecium %1$s</string>
-    <string name="credits">Jeux et boîtiers : LaunchBox Games Database. Livres : Open Library et la Bibliothèque nationale de France. Autres codes-barres : UPCitemdb.</string>
+    <string name="credits">Jeux et boîtiers : LaunchBox Games Database. Livres : Open Library et la Bibliothèque nationale de France. Films : Wikipédia. Autres codes-barres : UPCitemdb.</string>
     <string name="tab_wishlist">Souhaits</string>
     <string name="by_hand">Ajouter à la main</string>
     <string name="add_by_hand">Ajouter « %1$s » à la main</string>
@@ -251,6 +251,14 @@
     <string name="no_books">Aucun livre de ce titre</string>
     <string name="books_offline">Open Library est injoignable. Vérifiez votre connexion, puis réessayez.</string>
     <string name="photo_book">Couverture</string>
+    <string name="type_movies_detail">DVD, Blu-ray, 4K et VHS, trouvés en ligne</string>
+    <string name="wrong_movie">Mauvais film ?</string>
+    <string name="kind_movie">Film</string>
+    <string name="director">Réalisation</string>
+    <string name="format">Format</string>
+    <string name="no_format">Aucun format</string>
+    <string name="no_movies">Aucun film de ce titre</string>
+    <string name="movies_offline">Wikipédia est injoignable. Vérifiez votre connexion, puis réessayez.</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s jeu</item>
         <item quantity="many">%1$s jeux</item>
@@ -320,5 +328,10 @@
         <item quantity="one">%1$d livre</item>
         <item quantity="many">%1$d livres</item>
         <item quantity="other">%1$d livres</item>
+    </plurals>
+    <plurals name="movies">
+        <item quantity="one">%1$d film</item>
+        <item quantity="many">%1$d films</item>
+        <item quantity="other">%1$d films</item>
     </plurals>
 </resources>

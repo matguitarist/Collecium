@@ -16,6 +16,7 @@ enum Snapshot {
             await run.shoot("review", show: { model.place = .review }, hide: { model.place = .collection })
             await run.shoot("platform", show: { model.place = .platform("Nintendo Game Boy Advance") }, hide: { model.place = .collection })
             await run.shoot("book", show: { model.place = .books; model.selected = "copy-14" }, hide: { model.place = .collection; model.selected = first })
+            await run.shoot("movie", show: { model.place = .movies; model.selected = "copy-20" }, hide: { model.place = .collection; model.selected = first })
             await run.shoot("no-match", show: { model.text = "zzz" }, hide: { model.text = "" })
             await run.shootSettings(tabs: SettingsTab.allCases.map(\.rawValue), open: { openSettings() },
                                     select: { UserDefaults.standard.set($0, forKey: "settingsTab") })

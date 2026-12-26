@@ -50,6 +50,7 @@ import io.github.matguitarist.collecium.data.ItemEdit
 import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Money
+import io.github.matguitarist.collecium.movies.MovieTitle
 import io.github.matguitarist.collecium.scanning.ProductTitle
 import io.github.matguitarist.collecium.settings.AppSettings
 import io.github.matguitarist.collecium.ui.BackupScreen
@@ -153,9 +154,9 @@ class MainActivity : ComponentActivity() {
                         "search" -> {
                             val scans by library.scans.collectAsStateWithLifecycle()
                             val scan = scans.firstOrNull { it.id == argument }
-                            if (scan != null) SearchScreen(library, R.string.choose_item, ::back, name = scan.title, isBox = true, isBook = scan.isBook,
+                            if (scan != null) SearchScreen(library, R.string.choose_item, ::back, name = scan.title, isBox = true, startKind = scan.type,
                                 onByHand = { title, kind -> pages = pages + "hand/scan/$argument/${kind.id}/$title" },
-                                onPickBook = { library.pick(it, scan.id); pages = pages.dropLast(1) },
+                                onPickOnline = { library.pick(it, scan.id); pages = pages.dropLast(1) },
                             ) { hit, platform ->
                                 library.pick(hit, scan.id, platform)
                                 pages = pages.dropLast(1)
@@ -180,8 +181,8 @@ class MainActivity : ComponentActivity() {
                                 onAdd = { pages = pages + "wish" }, onItem = { pages = pages + "item/$it" }, onBuy = ::buy,
                             )
                         }
-                        "wish" -> SearchScreen(library, R.string.wish_by_title, ::back, onByHand = { title, kind -> pages = pages + "hand/wish//${kind.id}/$title" }, isBook = library.searchesBooks,
-                            onPickBook = { library.wish(it); pages = pages.dropLast(1) },
+                        "wish" -> SearchScreen(library, R.string.wish_by_title, ::back, onByHand = { title, kind -> pages = pages + "hand/wish//${kind.id}/$title" }, startKind = library.searchKind,
+                            onPickOnline = { library.wish(it); pages = pages.dropLast(1) },
                         ) { hit, _ ->
                             library.wish(hit)
                             pages = pages.dropLast(1)
@@ -194,7 +195,9 @@ class MainActivity : ComponentActivity() {
                             val item by produceState<ItemDetail?>(null, id) { if (goal == "item") value = library.item(id) }
                             val first = when (goal) {
                                 "item" -> item?.let { ItemEdit(it.title, it.kind, it.platform, it.cover, it.author, it.series) }
-                                "scan" -> scan?.let { ItemEdit(title, kind, it.title?.takeIf { kind != ItemKind.Book }?.let(ProductTitle::guesses)?.firstOrNull()?.platform?.catalogName, null) }
+                                "scan" -> scan?.let { ItemEdit(title, kind, it.title?.let { name ->
+                                    if (kind == ItemKind.Movie) MovieTitle.read(name)?.format else ProductTitle.guesses(name).firstOrNull()?.platform?.takeIf { kind != ItemKind.Book }
+                                }?.catalogName, null) }
                                 else -> ItemEdit(title, kind, null, null)
                             }
                             if (first != null) ByHandScreen(library, first, isNew = goal != "item", ::back, sample = testExtra("photo")?.let { Uri.fromFile(File(filesDir, it)) }) { edit ->
@@ -211,8 +214,8 @@ class MainActivity : ComponentActivity() {
                             settings, ::back, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
                         )
                         "backup" -> BackupScreen(backup, ::back, onRestored = library::match)
-                        "add" -> SearchScreen(library, R.string.add_by_title, ::back, startsWith = argument, onByHand = { title, kind -> pages = pages + "hand/add//${kind.id}/$title" }, isBook = library.searchesBooks,
-                            onPickBook = { book -> val item = library.pick(book, scan = null); pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" }) },
+                        "add" -> SearchScreen(library, R.string.add_by_title, ::back, startsWith = argument, onByHand = { title, kind -> pages = pages + "hand/add//${kind.id}/$title" }, startKind = library.searchKind,
+                            onPickOnline = { found -> val item = library.pick(found, scan = null); pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" }) },
                         ) { hit, _ ->
                             val item = library.pick(hit, scan = null)
                             pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" })

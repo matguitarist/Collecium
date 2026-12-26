@@ -3,8 +3,8 @@
 A free, open source app to keep track of the things you collect: video games first, then books, movies and coins.
 Native on Android, Mac and iPhone, in English and French. No account, no server, works offline.
 
-**In the works, no release yet.** The Android app adds games and books by barcode, title or hand, and games from GAMEYE, and keeps a
-wishlist and backups. The Mac app shows a backup from the phone as covers or a list. Movies and coins come later.
+**In the works, no release yet.** The Android app adds games, books and movies by barcode, title or hand, and games from GAMEYE, and keeps a
+wishlist and backups. The Mac app shows a backup from the phone as covers or a list. Coins come later.
 
 ## Build the Android app
 

@@ -80,6 +80,9 @@ private struct Sidebar: View {
             if model.hasBooks {
                 Label("Books", systemImage: "book.closed").badge(model.count(.books)).tag(LibraryModel.Place.books)
             }
+            if model.hasMovies {
+                Label("Movies", systemImage: "film").badge(model.count(.movies)).tag(LibraryModel.Place.movies)
+            }
             let toReview = model.count(.review)
             if toReview > 0 || model.place == .review {
                 Label("To Review", systemImage: "questionmark.circle").badge(toReview).tag(LibraryModel.Place.review)

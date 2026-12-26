@@ -95,5 +95,6 @@ private val CollectionType.detail: String
     @Composable get() = when (this) {
         CollectionType.Games -> stringResource(R.string.type_games_detail)
         CollectionType.Books -> stringResource(R.string.type_books_detail)
+        CollectionType.Movies -> stringResource(R.string.type_movies_detail)
         else -> ""
     }

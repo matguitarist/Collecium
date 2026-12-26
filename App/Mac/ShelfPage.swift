@@ -51,6 +51,7 @@ struct ShelfPage: View {
                 Text("Consoles").tag(ItemKind?.some(.console))
                 Text("Accessories").tag(ItemKind?.some(.accessory))
                 Text("Books").tag(ItemKind?.some(.book))
+                Text("Movies").tag(ItemKind?.some(.movie))
             }
             .pickerStyle(.inline)
         } label: {
@@ -65,6 +66,7 @@ struct ShelfPage: View {
         case .wishlist: Text("Wishlist")
         case .review: Text("To Review")
         case .books: Text("Books")
+        case .movies: Text("Movies")
         case .platform(let name): Text(platformLabel(name))
         }
     }
@@ -183,7 +185,14 @@ private struct CopyTable: View {
     @Bindable var model: LibraryModel
     let copies: [ShelfCopy]
 
-    private var origins: LocalizedStringKey { model.place == .books ? "Author" : model.hasBooks ? "Platform or Author" : "Platform" }
+    private var origins: LocalizedStringKey {
+        switch model.place {
+        case .books: "Author"
+        case .movies: "Format"
+        case .platform: "Platform"
+        default: model.hasMovies ? "Details" : model.hasBooks ? "Platform or Author" : "Platform"
+        }
+    }
 
     var body: some View {
         Table(copies, selection: $model.selected, sortOrder: $model.tableOrder) {

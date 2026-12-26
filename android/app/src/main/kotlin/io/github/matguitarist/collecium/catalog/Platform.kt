@@ -1,9 +1,9 @@
 package io.github.matguitarist.collecium.catalog
 
-enum class Maker(val label: String?) { Nintendo("Nintendo"), Sony("Sony"), Microsoft("Microsoft"), Sega("Sega"), Atari("Atari"), Other(null) }
+enum class Maker(val label: String?) { Nintendo("Nintendo"), Sony("Sony"), Microsoft("Microsoft"), Sega("Sega"), Atari("Atari"), Other(null), Film(null) }
 
 /**
- * What a game runs on. [catalogName] is LaunchBox's name and the id kept in the database: it never changes.
+ * What a game runs on, or the disc or tape a movie is on. [catalogName] is LaunchBox's name and the id kept in the database: it never changes.
  * [symbol] and [color] make its tile.
  */
 enum class Platform(val catalogName: String, val label: String, val symbol: String, val color: Long, val maker: Maker) {
@@ -51,12 +51,20 @@ enum class Platform(val catalogName: String, val label: String, val symbol: Stri
     ColecoVision("ColecoVision", "ColecoVision", "Cv", 0xFF37474F, Maker.Other),
     Intellivision("Mattel Intellivision", "Intellivision", "Iv", 0xFF6D4C2F, Maker.Other),
     Windows("Windows", "PC", "Pc", 0xFF2F6FB5, Maker.Other),
+    UltraHd("4K Ultra HD", "4K Ultra HD", "4K", 0xFF3B2A6B, Maker.Film),
+    BluRay("Blu-ray", "Blu-ray", "Bl", 0xFF0B5FA5, Maker.Film),
+    Dvd("DVD", "DVD", "Dv", 0xFF9A9DA3, Maker.Film),
+    Vhs("VHS", "VHS", "Vh", 0xFF4A3528, Maker.Film),
+    LaserDisc("LaserDisc", "LaserDisc", "Ld", 0xFFD9B44A, Maker.Film),
     ;
 
     /** White on a dark [color], black on a light one: the one that reads better, always past 4.5:1. */
     val inkIsWhite: Boolean get() = luminance(color) < 0.179
 
     companion object {
+        val games = entries.filter { it.maker != Maker.Film }
+        val formats = entries.filter { it.maker == Maker.Film }
+
         private val byCatalogName = entries.associateBy { it.catalogName }
         fun named(catalogName: String): Platform? = byCatalogName[catalogName]
 

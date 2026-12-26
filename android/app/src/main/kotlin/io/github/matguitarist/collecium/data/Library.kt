@@ -324,8 +324,8 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     /** What the service said of [code], kept so it's never asked again, and the game that is, when the catalog has it. */
     fun answer(code: String, name: String?, match: FoundGame?) = answer(code, name) { database -> match?.let { itemFor(database, it) } }
 
-    /** The book a number is, or null when nobody knows it. */
-    fun answer(isbn: String, book: FoundBook?) = answer(isbn, book?.title) { database -> book?.let { itemFor(database, it, isbn) } }
+    /** The same, for what was found online. Null when nobody knows it. */
+    fun answer(code: String, name: String?, found: Found?) = answer(code, name) { database -> found?.let { itemFor(database, it, code) } }
 
     private fun answer(code: String, name: String?, itemOf: (SQLiteDatabase) -> String?) = writing { database ->
         val item = itemOf(database)
@@ -342,7 +342,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     /** The person says which game a scan is. */
     fun choose(scan: String, match: FoundGame) = choose(scan) { database -> itemFor(database, match) }
 
-    fun choose(scan: String, book: FoundBook) = choose(scan) { database -> itemFor(database, book, null) }
+    fun choose(scan: String, found: Found) = choose(scan) { database -> itemFor(database, found, null) }
 
     private fun choose(scan: String, itemOf: (SQLiteDatabase) -> String) {
         val (code, name) = readableDatabase.rawQuery(
@@ -410,7 +410,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     /** Adds a game picked by its title, or gives the item when it's already here. */
     fun add(match: FoundGame): String = add { itemFor(it, match) }
-    fun add(book: FoundBook): String = add { itemFor(it, book, null) }
+    fun add(found: Found): String = add { itemFor(it, found, null) }
 
     private fun add(itemOf: (SQLiteDatabase) -> String): String = writing { database ->
         val item = itemOf(database)
@@ -423,8 +423,8 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         take(writing { itemFor(it, match) }, CopyStatus.Wanted)
     }
 
-    fun wish(book: FoundBook) {
-        take(writing { itemFor(it, book, null) }, CopyStatus.Wanted)
+    fun wish(found: Found) {
+        take(writing { itemFor(it, found, null) }, CopyStatus.Wanted)
     }
 
     /** One more of a game that was already there, or that was wanted. */
@@ -536,6 +536,31 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
                 put("catalogId", match.id)
                 put("cover", match.cover(found.country))
             }
+        }
+        database.insertOrThrow("item", null, item)
+        return item.getAsString("id")
+    }
+
+    private fun itemFor(database: SQLiteDatabase, found: Found, code: String?): String = when (found) {
+        is FoundBook -> itemFor(database, found, code)
+        is FoundMovie -> itemFor(database, found)
+    }
+
+    /** The item for a movie in its format: one already here, of the same year when both are known. */
+    private fun itemFor(database: SQLiteDatabase, movie: FoundMovie): String {
+        val known = database.rawQuery(
+            """SELECT item.id FROM item LEFT JOIN copy ON copy.itemId = item.id AND copy.deletedAt IS NULL
+               WHERE kind = 'movie' AND title = ? COLLATE NOCASE AND platform = ? AND (year IS NULL OR ? IN ('', CAST(year AS TEXT))) AND item.deletedAt IS NULL
+               ORDER BY copy.id IS NULL, copy.status, item.createdAt LIMIT 1""", arrayOf(movie.title, movie.format.catalogName, movie.year?.toString().orEmpty()),
+        ).map { it.getString(0) }.firstOrNull()
+        if (known != null) return known
+        val item = record(null).apply {
+            put("kind", ItemKind.Movie.id)
+            put("title", movie.title)
+            put("platform", movie.format.catalogName)
+            put("author", movie.director)
+            put("year", movie.year)
+            put("cover", movie.cover)
         }
         database.insertOrThrow("item", null, item)
         return item.getAsString("id")

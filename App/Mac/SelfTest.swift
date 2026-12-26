@@ -17,6 +17,8 @@ extension SelfTest {
             model.text = ""
             model.place = .books
             check("the books have their own page", model.shown.map(\.title) == ["Ochre Citadel"], "\(model.shown.map(\.title))")
+            model.place = .movies
+            check("and the movies theirs", model.shown.map(\.title) == ["Umber Quarry"], "\(model.shown.map(\.title))")
             model.place = .collection
 
             // Each way of each column, with what isn't known last.

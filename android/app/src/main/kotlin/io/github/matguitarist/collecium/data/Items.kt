@@ -2,13 +2,33 @@ package io.github.matguitarist.collecium.data
 
 import io.github.matguitarist.collecium.books.Isbn
 import io.github.matguitarist.collecium.catalog.CatalogMatch
+import io.github.matguitarist.collecium.catalog.Platform
+import io.github.matguitarist.collecium.movies.MovieTitle
+import io.github.matguitarist.collecium.scanning.ProductTitle
 import java.time.LocalDate
 
 /** What the app can hold, each with its own pages, catalog and imports. A type that isn't ready is shown, not offered. */
-enum class CollectionType(val isReady: Boolean) { Games(true), Books(true), Movies(false), Coins(false) }
+enum class CollectionType(val isReady: Boolean) { Games(true), Books(true), Movies(true), Coins(false) }
 
 /** [id] is what the database keeps: it never changes. */
-enum class ItemKind(val id: String) { Game("game"), Console("console"), Accessory("accessory"), Book("book") }
+enum class ItemKind(val id: String) { Game("game"), Console("console"), Accessory("accessory"), Book("book"), Movie("movie");
+
+    /** Consoles and accessories are games' own: a game is never another version of a movie. */
+    val type: CollectionType get() = when (this) {
+        Book -> CollectionType.Books
+        Movie -> CollectionType.Movies
+        else -> CollectionType.Games
+    }
+
+    companion object {
+        /** By its number, then by what a shop calls it. */
+        fun of(code: String, name: String?): ItemKind = when {
+            Isbn.isBook(code) -> Book
+            name != null && ProductTitle.guesses(name).isEmpty() && MovieTitle.read(name) != null -> Movie
+            else -> Game
+        }
+    }
+}
 
 enum class CopyStatus(val id: String) { Owned("owned"), Wanted("wanted") }
 
@@ -48,7 +68,7 @@ enum class Part {
     companion object {
         /** What comes with a copy: a new one is judged by its box, a digital one has nothing to wear out. */
         fun of(completeness: Completeness?, kind: ItemKind = ItemKind.Game): Set<Part> = if (kind == ItemKind.Book && completeness != Completeness.Digital) setOf(Item) else when (completeness) {
-            Completeness.Complete -> entries.toSet()
+            Completeness.Complete -> if (kind == ItemKind.Movie) setOf(Item, Box, Other) else entries.toSet()
             Completeness.New -> setOf(Box)
             Completeness.Digital -> emptySet()
             Completeness.Loose, null -> setOf(Item)
@@ -76,7 +96,7 @@ data class ShelfCopy(
     val codes: List<String> = emptyList(),
     /** The person said the catalog doesn't have it: it's still tried with each new one, and no longer to review. */
     val isLeft: Boolean = false,
-    /** A book's, as its platform is a game's. */
+    /** Who wrote a book, or directed a movie. */
     val author: String? = null,
 )
 
@@ -109,10 +129,20 @@ data class ItemDetail(
  */
 data class FoundGame(val match: CatalogMatch, val platform: String, val country: String?, val isElsewhere: Boolean = false)
 
+/** What's found online rather than in the games' catalog. */
+sealed interface Found {
+    val title: String
+}
+
 /** A book as a library knows it. Its cover is Open Library's. */
 data class FoundBook(
-    val title: String, val author: String? = null, val series: String? = null, val publisher: String? = null, val year: Int? = null, val cover: String? = null,
-)
+    override val title: String, val author: String? = null, val series: String? = null, val publisher: String? = null, val year: Int? = null, val cover: String? = null,
+) : Found
+
+/** A movie or a series, as Wikipedia knows it. [format] is the disc's or the tape's, which only the box or the person tells. */
+data class FoundMovie(
+    override val title: String, val director: String? = null, val year: Int? = null, val cover: String? = null, val format: Platform = Platform.Dvd,
+) : Found
 
 /** What became of a scan. [id] is what the database keeps. */
 enum class ScanState(val id: String) {
@@ -135,7 +165,8 @@ data class Scan(
     val id: String, val code: String, val state: ScanState, val itemId: String?, val title: String?, val platform: String?, val cover: String?,
     val kind: ItemKind? = null, val author: String? = null,
 ) {
-    val isBook: Boolean get() = kind?.let { it == ItemKind.Book } ?: Isbn.isBook(code)
+    /** What it is, or looks like until it's found. */
+    val type: ItemKind get() = kind ?: ItemKind.of(code, title)
 }
 
 data class KnownCode(val name: String?, val itemId: String?, val isRefused: Boolean)

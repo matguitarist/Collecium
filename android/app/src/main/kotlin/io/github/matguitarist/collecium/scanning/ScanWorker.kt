@@ -13,11 +13,8 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import io.github.matguitarist.collecium.books.BookService
 import io.github.matguitarist.collecium.books.Isbn
-import io.github.matguitarist.collecium.catalog.CatalogLookup
-import io.github.matguitarist.collecium.catalog.CatalogWorker
 import io.github.matguitarist.collecium.data.FoundGame
 import io.github.matguitarist.collecium.data.Library
-import io.github.matguitarist.collecium.data.Region
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -34,7 +31,8 @@ class ScanWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
             val code = library.waitingCodes().filter { it !in failed }.minByOrNull { !Isbn.isBook(it) } ?: break
             if (Isbn.isBook(code)) {
                 try {
-                    library.answer(code, BookService.find(code))
+                    val book = BookService.find(code)
+                    library.answer(code, book?.title, book)
                 } catch (error: IOException) {
                     Log.w("Scan", error)
                     failed += code
@@ -48,8 +46,8 @@ class ScanWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
                 return@withContext Result.retry()
             }
             when (answer) {
-                is BarcodeAnswer.Found -> library.answer(code, answer.name, found(answer.name))
-                BarcodeAnswer.Unknown -> library.answer(code, null, null)
+                is BarcodeAnswer.Found -> Products.answer(applicationContext, library, code, answer.name)
+                BarcodeAnswer.Unknown -> library.answer(code, null, null as FoundGame?)
                 BarcodeAnswer.TooFast -> Unit
                 is BarcodeAnswer.LimitReached -> {
                     start(applicationContext, store, answer.until - System.currentTimeMillis())
@@ -58,10 +56,6 @@ class ScanWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
             }
         }
         if (failed.isEmpty()) Result.success() else Result.retry()
-    }
-
-    private fun found(name: String): FoundGame? = CatalogLookup.open(CatalogWorker.file(applicationContext))?.use { catalog ->
-        catalog.product(name, Region.country)
     }
 
     companion object {
