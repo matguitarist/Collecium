@@ -3,6 +3,7 @@ package io.github.matguitarist.collecium.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -17,6 +18,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -46,6 +48,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.matguitarist.collecium.R
+import io.github.matguitarist.collecium.data.Completeness
 import io.github.matguitarist.collecium.data.Conditions
 import io.github.matguitarist.collecium.data.Part
 import io.github.matguitarist.collecium.data.Region
@@ -53,6 +56,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.math.roundToInt
+
+/** Those offered first. */
+val CURRENCIES = listOf("CAD", "USD", "EUR", "GBP", "JPY")
 
 val ConditionsSaver = Saver<Conditions, List<Int>>(
     save = { all -> Part.entries.map { all[it] ?: 0 } },
@@ -66,6 +72,14 @@ private val Part.label: Int
         Part.Manual -> R.string.part_manual
         Part.Other -> R.string.part_other
     }
+
+/** Tapping the one chosen takes it off: what came with a copy may not be known. */
+@Composable
+fun CompletenessChips(chosen: Completeness?, onChoose: (Completeness?) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    for (kind in Completeness.entries) {
+        FilterChip(kind == chosen, { onChoose(if (kind == chosen) null else kind) }, { Text(stringResource(kind.label)) })
+    }
+}
 
 /** One part's condition, from 1 to 5. All the way to the left it isn't graded. */
 @Composable
@@ -112,7 +126,7 @@ private fun Currency(code: String, onCurrency: (String) -> Unit) {
     Box {
         TextButton({ isOpen = true }, Modifier.semantics { contentDescription = name; stateDescription = code }) { Text(code) }
         DropdownMenu(isOpen, { isOpen = false }) {
-            for (other in listOf(code, Region.currency, "CAD", "USD", "EUR", "GBP", "JPY").distinct()) {
+            for (other in (listOf(code, Region.currency) + CURRENCIES).distinct()) {
                 DropdownMenuItem({ Text(other) }, { isOpen = false; onCurrency(other) })
             }
         }

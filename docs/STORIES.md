@@ -65,7 +65,8 @@ UX:
 - Access: counts read as one sentence; the review list works with TalkBack actions
 Notes: test files in `shared/import/` are made up, with the same quirks as a real export. No real collection goes in a public repo.
 Done 2026-12-25 on the owner's export, on the Pixel: 71 rows read, 60 games (62 copies) all found, 58 with a cover, covers 8.5 MB in WebP; a second import added nothing.
-Status: in progress. Left: the review list for games not found, opening the .csv from the Files app, and Undo by real taps (its queries were checked on a copy of the database).
+The review list (2026-12-25): the collection says how many are to review, barcodes and games together. A tap searches the catalog, games on the same platform first; "Leave as is" takes a game off the list until a newer catalog finds it. Both have Undo. Tried on the Pixel on sample data.
+Status: in progress. Left: opening the .csv from the Files app, and Undo by real taps (its queries were checked on a copy of the database).
 
 ### S-003 Browse the covers
 As the user, I open the app and see my collection as covers, by platform, and find anything by typing a few letters.
@@ -90,7 +91,7 @@ UX:
 - Access: a cell reads "title, platform, completeness"; a tile reads "Nintendo Switch, 58 copies"; the grid follows the font size with fewer columns
 Result (2026-12-25): search, sort and filters are built, with 4 unit tests for the first two. By taps on the Pixel, on sample data: "lant" found a wished and an owned game, "zelad" offered to add it, sorting by value showed the values with the unknown ones last. The order is remembered; filters aren't.
 Filters by taps, and back to the same list from an item: checked.
-Not yet: the sealed shine, 2,000 items, contrast tests, a cell reading its completeness.
+Not yet: the sealed shine, 2,000 items, a cell reading its completeness.
 Status: in progress
 
 ### S-004 Open an item
@@ -202,7 +203,9 @@ UX:
 - States: empty "Nothing on your wishlist" with "Add"
 - Words: "Wishlist" / « Liste de souhaits », "I bought it" / « Je l'ai acheté »
 - Access: the action is a button, not only a swipe
-Status: todo
+Result (2026-12-25): built, 2 unit tests. The bar at the bottom has Collection, Scan and Wishlist, as the brief says. On the Pixel, on sample data, by taps: empty, a wish added by its title, "I bought it" with a price, a wrong price and what came with it, Undo bringing the wish back as it was, "You own this" on a wish.
+Not yet: "You have another version" on the page itself (unit test only), buying from the item's page, TalkBack.
+Status: in progress
 
 ### S-010 Back up and leave
 As the user, my collection is saved to a folder I choose, and I can export it to a file any spreadsheet opens.
@@ -221,6 +224,23 @@ UX:
 - Access: the last backup reads as a full sentence
 Result (2026-12-25): backup, restore and the CSV are built, 4 unit tests. On the Pixel, on sample data, by taps: a folder chosen, the day's file written with every row equal to the database's, Restore bringing back a deleted and a changed copy, its Undo, a damaged and a newer file refused with nothing changed, the CSV saved, and the message on the Backup page when the folder is gone.
 Not yet: the daily run by itself and the collection page's warning when it fails, Save a copy and Choose a backup file through the file picker, restoring on a second phone.
+Status: in progress
+
+### S-032 Make it mine
+As the user, I choose the theme, the color and the language, and find backups, imports and the catalog in one place.
+Screens: settings
+Depends: S-003
+Acceptance:
+- [unit] Text in every color reads at 4.5 to 1 or better, in light and dark, on pages, cards, sheets and buttons.
+- [self] Theme, color, language and currency apply at once and are still there after a restart.
+- [snap] The price sticker stays orange whatever the color.
+UX:
+- Flow: More options › Settings → a tap changes it
+- Surface: one page, grouped
+- Words: "Settings" / « Paramètres », "Theme" / « Thème », "Color" / « Couleur », "Your wallpaper's colors" / « Couleurs de votre fond d'écran »
+- Access: the color chosen is also written; each one has its name for TalkBack
+Result (2026-12-25): built, with 7 colors and the wallpaper's, contrast tested for the 7. On the Pixel, by taps: colors, light and dark, English and back, the currency, kept after a restart.
+Not yet: the sticker beside another color, a price typed after changing the currency, larger text, TalkBack.
 Status: in progress
 
 ## M2 The Mac and the iPhone (0.2.0)

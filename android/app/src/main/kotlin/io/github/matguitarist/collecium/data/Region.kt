@@ -18,8 +18,12 @@ object Region {
     /** In English, as the catalog and exports write it: "Canada". */
     val country: String? get() = phone.getDisplayCountry(Locale.ENGLISH).ifEmpty { null }
 
+    /** The one chosen in the settings. Null follows the phone. */
+    @Volatile var chosenCurrency: String? = null
+
+    /** What a new price is in. */
     val currency: String
-        get() = try {
+        get() = chosenCurrency ?: try {
             Currency.getInstance(phone)?.currencyCode ?: "USD"
         } catch (_: IllegalArgumentException) {
             "USD"

@@ -37,9 +37,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -47,7 +45,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -92,7 +89,6 @@ import io.github.matguitarist.collecium.catalog.CatalogModel
 import io.github.matguitarist.collecium.catalog.CatalogState
 import io.github.matguitarist.collecium.data.CopyStatus
 import io.github.matguitarist.collecium.data.Covers
-import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Region
 import io.github.matguitarist.collecium.data.ScanState
@@ -100,15 +96,12 @@ import io.github.matguitarist.collecium.data.ShelfCopy
 import io.github.matguitarist.collecium.data.ShelfSearch
 import io.github.matguitarist.collecium.data.ShelfSort
 
-/** The key of the wishlist among the filters, where the others are platforms. */
-private const val WISHLIST = "*wishlist"
-
 /** The collection as covers, with a tile per platform to filter it. [sample] stands in for the catalog's state in snapshots. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     catalog: CatalogModel, library: LibraryModel, sample: CatalogState?, onCatalog: () -> Unit, onImport: () -> Unit,
-    onScan: () -> Unit, onAdd: (String) -> Unit, onBackup: () -> Unit, onItem: (String) -> Unit,
+    onTab: (Tab) -> Unit, onAdd: (String) -> Unit, onBackup: () -> Unit, onReview: () -> Unit, onSettings: () -> Unit, onItem: (String) -> Unit,
     /** Opens on the search, once: from a check, for a box whose barcode isn't known. */
     searchesAtOnce: Boolean, onSearchOpened: () -> Unit,
 ) {
@@ -150,31 +143,26 @@ fun HomeScreen(
                         }
                     }
                 }
-                More(onCatalog, onImport, onBackup) { onAdd("") }
+                More(onSettings) { onAdd("") }
             })
         },
-        floatingActionButton = {
-            if (!isSearching) ExtendedFloatingActionButton(
-                { Text(stringResource(R.string.scan)) }, { Icon(Icons.Rounded.QrCodeScanner, null) }, onScan, Modifier.testTag("scan"),
-            )
-        },
+        bottomBar = { if (!isSearching) Tabs(Tab.Collection, onTab) },
     ) { padding ->
         val copies = shelf ?: return@Scaffold
         val status: @Composable () -> Unit = {
             CatalogStatus(state, info.takeIf { copies.isEmpty() }, catalog::cancel, onRetry = onCatalog)
         }
-        if (copies.isEmpty()) {
+        val owned = copies.filter { it.status == CopyStatus.Owned }
+        if (owned.isEmpty() && !isSearching) {
             Column(Modifier.padding(padding).padding(horizontal = 16.dp).fillMaxSize()) {
                 status()
                 Empty(Modifier.weight(1f).fillMaxWidth(), onCatalog, onImport, onBackup)
             }
             return@Scaffold
         }
-        val owned = copies.filter { it.status == CopyStatus.Owned }
-        val wanted = copies.filter { it.status == CopyStatus.Wanted }
         val platforms = owned.groupingBy { it.platform.orEmpty() }.eachCount().entries.sortedByDescending { it.value }
         // A filter whose last copy is gone shows everything.
-        val current = filter?.takeIf { (it == WISHLIST && wanted.isNotEmpty()) || platforms.any { entry -> entry.key == it } }
+        val current = filter?.takeIf { platforms.any { entry -> entry.key == it } }
         val search = remember(copies) { ShelfSearch(copies) }
         // A search looks everywhere, the wishlist too, whatever is filtered.
         val shown = remember(copies, typed, current, only, sort) {
@@ -182,7 +170,6 @@ fun HomeScreen(
                 if (typed.isNotEmpty()) search.find(typed)
                 else when (current) {
                     null -> owned
-                    WISHLIST -> wanted
                     else -> owned.filter { it.platform.orEmpty() == current }
                 }.filter { (only.kinds.isEmpty() || it.kind in only.kinds) && (only.completeness.isEmpty() || it.completeness in only.completeness) }
             )
@@ -201,7 +188,7 @@ fun HomeScreen(
         LazyVerticalGrid(
             GridCells.Adaptive(92.dp), Modifier.consumeWindowInsets(padding).imePadding().testTag("covers"), grid,
             contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 88.dp,
+                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
@@ -215,16 +202,13 @@ fun HomeScreen(
                     items(platforms, key = { it.key }) { (platform, count) ->
                         FilterTile(platformLabel(platform), count, current == platform, { filter = platform }) { PlatformTile(platform) }
                     }
-                    if (wanted.isNotEmpty()) item(WISHLIST) {
-                        FilterTile(stringResource(R.string.wishlist), wanted.size, current == WISHLIST, { filter = WISHLIST }) {
-                            Icon(Icons.Rounded.Favorite, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
                 }
             }
-            val toReview = scans.count { it.state == ScanState.Review }
+            // Games are only missing once there's a whole catalog to look in.
+            val games = if (info != null && state == CatalogState.Idle) copies.toReview().size else 0
+            val toReview = games + scans.count { it.state == ScanState.Review }
             if (toReview > 0 && !isSearching) item("review", span = whole) {
-                Surface(onScan, Modifier.testTag("review"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Surface(onReview, Modifier.testTag("review"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                     Text(pluralStringResource(R.plurals.to_review, toReview, toReview), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
                 }
             }
@@ -234,13 +218,6 @@ fun HomeScreen(
                 }
             }
             if (state != CatalogState.Idle) item("status", span = whole) { status() }
-            val lost = copies.filter { it.kind == ItemKind.Game && !it.isMatched }.distinctBy { it.itemId }.size
-            if (lost > 0 && !isSearching && info != null && state == CatalogState.Idle) item("lost", span = whole) {
-                Text(
-                    pluralStringResource(R.plurals.not_found, lost, lost),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             if (shown.isEmpty()) item("none", span = whole) {
                 if (typed.isNotEmpty()) Nothing(stringResource(R.string.no_match, typed), R.string.add_it) { onAdd(typed) }
                 else Nothing(stringResource(R.string.no_filter_match), R.string.clear_filters) { only = ShelfFilter() }
@@ -299,14 +276,12 @@ private fun Nothing(text: String, action: Int, onAction: () -> Unit) {
 }
 
 @Composable
-private fun More(onCatalog: () -> Unit, onImport: () -> Unit, onBackup: () -> Unit, onSearch: () -> Unit) {
+private fun More(onSettings: () -> Unit, onAdd: () -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     IconButton({ isOpen = true }, Modifier.testTag("more")) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
     DropdownMenu(isOpen, { isOpen = false }) {
-        DropdownMenuItem({ Text(stringResource(R.string.add_by_title)) }, { isOpen = false; onSearch() })
-        DropdownMenuItem({ Text(stringResource(R.string.import_title)) }, { isOpen = false; onImport() })
-        DropdownMenuItem({ Text(stringResource(R.string.backup)) }, { isOpen = false; onBackup() })
-        DropdownMenuItem({ Text(stringResource(R.string.catalog_title)) }, { isOpen = false; onCatalog() })
+        DropdownMenuItem({ Text(stringResource(R.string.add_by_title)) }, { isOpen = false; onAdd() })
+        DropdownMenuItem({ Text(stringResource(R.string.settings)) }, { isOpen = false; onSettings() }, Modifier.testTag("to-settings"))
     }
 }
 

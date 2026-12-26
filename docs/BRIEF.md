@@ -61,7 +61,7 @@ The same everywhere, and what makes it Collecium:
 - **Spines**: the collection as a shelf, each spine in its platform's color and its cover's color.
 - **The price sticker**: the value on a copy's page, dark text on orange (`#FF5B1F`, dark `#FF6A2E`). Nowhere else.
 - **Sealed copies** have a light plastic shine; it goes when the copy is opened.
-- **Accent**: orange, as text and icons `#B83A00` in light, `#FF9366` (Apple) and `#FFB59A` (Android) in dark.
+- **Accent**: orange, as text and icons `#B83A00` in light, `#FF9366` (Apple) and `#FFB59A` (Android) in dark. The person can choose another: Slipway's blue, teal, green, plum, rose and graphite, with the same values, or Android's own from the wallpaper. The price sticker stays orange.
 - **Logo**: an orange tile, "Co", 27 (cobalt's number) and a barcode along the bottom.
 - English and French from the first screen.
 ## Accepted gaps

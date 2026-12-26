@@ -17,6 +17,7 @@ Money is whole cents with an ISO 4217 currency. Empty means not known, never 0 o
 | year, developer, publisher, genres | facts; the catalog fills the empty ones |
 | catalogId | LaunchBox's DatabaseID, empty until the game is found |
 | cover | LaunchBox's file name for the front cover. The picture is kept beside the library, never synced |
+| isLeft | 1 when the person said the catalog doesn't have it: still tried with each new catalog, no longer to review (since version 3) |
 
 ## copy: one you own or want
 | Column | Holds |

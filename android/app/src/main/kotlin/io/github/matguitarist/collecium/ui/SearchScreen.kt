@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import io.github.matguitarist.collecium.R
 import io.github.matguitarist.collecium.catalog.CatalogHit
 import io.github.matguitarist.collecium.data.LibraryModel
-import io.github.matguitarist.collecium.data.Scan
 import io.github.matguitarist.collecium.scanning.ProductTitle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -55,10 +54,17 @@ import kotlinx.coroutines.launch
 /** What a search gave. [hits] is null without a catalog. */
 private class Results(val hits: List<CatalogHit>?)
 
-/** Pick a game of the catalog by its title: for [scan] when it has one, else to add it. [onPicked] gets the item added. */
+/**
+ * Pick a game of the catalog by its title. The search starts from [startsWith], or from [name], as a shop or another app
+ * wrote it. Games on [platform] come first. With [isBox], the platform is read from the name, and a game the catalog only
+ * has on others is offered for it: [onPick] then gets that platform.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(model: LibraryModel, scan: Scan?, onBack: () -> Unit, startsWith: String = "", onPicked: (String?) -> Unit) {
+fun SearchScreen(
+    model: LibraryModel, title: Int, onBack: () -> Unit, startsWith: String = "", name: String? = null, platform: String? = null, isBox: Boolean = false,
+    onPick: suspend (CatalogHit, String?) -> Unit,
+) {
     val text = rememberTextFieldState()
     var isStarted by rememberSaveable { mutableStateOf(false) }
     var isPicking by remember { mutableStateOf(false) }
@@ -66,7 +72,7 @@ fun SearchScreen(model: LibraryModel, scan: Scan?, onBack: () -> Unit, startsWit
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         focus.requestFocus()
-        if (!isStarted) text.setTextAndPlaceCursorAtEnd(scan?.title?.let { model.startOfSearch(it) } ?: startsWith)
+        if (!isStarted) text.setTextAndPlaceCursorAtEnd(name?.let { model.startOfSearch(it) } ?: startsWith)
         isStarted = true
     }
     val typed = text.text.toString()
@@ -76,7 +82,7 @@ fun SearchScreen(model: LibraryModel, scan: Scan?, onBack: () -> Unit, startsWit
     }
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(stringResource(if (scan == null) R.string.add_by_title else R.string.choose_game)) },
+            title = { Text(stringResource(title)) },
             navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
         )
     }) { padding ->
@@ -85,23 +91,23 @@ fun SearchScreen(model: LibraryModel, scan: Scan?, onBack: () -> Unit, startsWit
                 text, Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus).testTag("title"),
                 label = { Text(stringResource(R.string.game_title)) }, lineLimits = TextFieldLineLimits.SingleLine,
             )
-            val hits = results?.hits
+            // The box's platform, which the catalog may not have the game for yet.
+            val boxed = remember(name) { if (isBox) name?.let(ProductTitle::guesses)?.firstOrNull()?.platform?.catalogName else null }
+            val hits = results?.hits?.sortedByDescending { it.platform == platform }
             if (results != null && hits.isNullOrEmpty()) Text(
                 stringResource(if (hits == null) R.string.search_needs_catalog else R.string.no_results),
                 Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            fun pick(hit: CatalogHit, platform: String?) {
+            fun pick(hit: CatalogHit, forPlatform: String?) {
                 if (isPicking) return
                 isPicking = true
-                scope.launch { onPicked(model.pick(hit, scan?.id, platform)) }
+                scope.launch { onPick(hit, forPlatform) }
             }
-            // The box's platform, which the catalog may not have the game for yet.
-            val platform = remember(scan?.title) { scan?.title?.let(ProductTitle::guesses)?.firstOrNull()?.platform?.catalogName }
-            val offer = platform?.let { CatalogHit.toOffer(hits.orEmpty(), typed, it) }
+            val offer = boxed?.let { CatalogHit.toOffer(hits.orEmpty(), typed, it) }
             LazyColumn(Modifier.testTag("hits")) {
                 if (offer != null) item("offer") {
-                    Hit(offer.title, platform, stringResource(R.string.not_in_catalog_yet)) { pick(offer, platform) }
+                    Hit(offer.title, boxed, stringResource(R.string.not_in_catalog_yet)) { pick(offer, boxed) }
                 }
                 items(hits.orEmpty(), key = { it.id }) { hit ->
                     Hit(hit.title, hit.platform, hit.year?.toString()) { pick(hit, null) }

@@ -32,11 +32,12 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     override fun onConfigure(database: SQLiteDatabase) = database.setForeignKeyConstraintsEnabled(true)
 
-    override fun onCreate(database: SQLiteDatabase) = (SCHEMA + SCANNING).forEach(database::execSQL)
+    override fun onCreate(database: SQLiteDatabase) = (SCHEMA + SCANNING + REVIEWING).forEach(database::execSQL)
 
     /** Only ever adds. Each step stays as it was released. */
     override fun onUpgrade(database: SQLiteDatabase, from: Int, to: Int) {
         if (from < 2) SCANNING.forEach(database::execSQL)
+        if (from < 3) database.execSQL(REVIEWING)
     }
 
     /** Every copy, by title. */
@@ -45,7 +46,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
            copy.completeness, copy.addedOn, copy.paidCents, copy.currency,
            (SELECT cents || ' ' || currency FROM value WHERE value.itemId = item.id AND value.completeness = copy.completeness
             AND value.deletedAt IS NULL ORDER BY value.asOf DESC, value.createdAt DESC LIMIT 1),
-           copy.tags, copy.place, (SELECT GROUP_CONCAT(code, ' ') FROM barcode WHERE barcode.itemId = item.id)
+           copy.tags, copy.place, (SELECT GROUP_CONCAT(code, ' ') FROM barcode WHERE barcode.itemId = item.id), item.isLeft
            FROM copy JOIN item ON item.id = copy.itemId WHERE copy.deletedAt IS NULL AND item.deletedAt IS NULL
            ORDER BY item.title COLLATE LOCALIZED, item.id, copy.createdAt""", null,
     ).map { row ->
@@ -59,6 +60,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             paid = if (row.isNull(10)) null else Money(row.getLong(10), row.getString(11) ?: "USD"),
             value = row.getString(12)?.split(' ')?.let { (cents, currency) -> Money(cents.toLong(), currency) },
             tags = row.getString(13), place = row.getString(14), codes = row.getString(15)?.split(' ').orEmpty(),
+            isLeft = row.getInt(16) == 1,
         )
     }
 
@@ -218,6 +220,58 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         database.execSQL("UPDATE copy SET deletedAt = ?, updatedAt = ? WHERE id = ?", arrayOf<Any?>(if (isDeleted) now() else null, now(), copy))
     }
 
+    // What can be taken back
+
+    /** What a row was before a change to it. */
+    class Before internal constructor(internal val table: String, internal val id: String, internal val values: ContentValues)
+
+    private fun before(database: SQLiteDatabase, table: String, id: String, vararg columns: String): Before? =
+        database.query(table, columns, "id = ?", arrayOf(id), null, null, null).map { row ->
+            Before(table, id, ContentValues().apply {
+                for ((index, column) in columns.withIndex()) when (row.getType(index)) {
+                    Cursor.FIELD_TYPE_NULL -> putNull(column)
+                    Cursor.FIELD_TYPE_INTEGER -> put(column, row.getLong(index))
+                    else -> put(column, row.getString(index))
+                }
+            })
+        }.firstOrNull()
+
+    fun putBack(before: Before) = writing { database ->
+        database.update(before.table, ContentValues(before.values).apply { put("updatedAt", now()) }, "id = ?", arrayOf(before.id))
+        Unit
+    }
+
+    /** A wanted copy was bought today: it moves to the collection. */
+    fun buy(copy: String, completeness: Completeness?, paid: Money?): Before? = writing { database ->
+        before(database, "copy", copy, "status", "completeness", "paidCents", "currency", "addedOn")?.also {
+            database.update("copy", ContentValues().apply {
+                put("status", CopyStatus.Owned.id)
+                put("completeness", completeness?.id)
+                put("paidCents", paid?.cents)
+                paid?.let { put("currency", it.currency) }
+                put("addedOn", LocalDate.now().toString())
+                put("updatedAt", now())
+            }, "id = ?", arrayOf(copy))
+        }
+    }
+
+    /** The person says which of the catalog's games an item is. */
+    fun link(item: String, match: CatalogMatch): Before? {
+        val (was, country) = writing { database ->
+            before(database, "item", item, "catalogId", "cover", "year", "developer", "publisher", "genres") to
+                database.rawQuery("SELECT country FROM item WHERE id = ?", arrayOf(item)).map { it.getString(0) }.firstOrNull()
+        }
+        match(listOf(UnmatchedItem(item, match.title, "", country) to match))
+        return was
+    }
+
+    /** The catalog doesn't have it: the item stays as it is, and isn't to review anymore. */
+    fun leave(item: String): Before? = writing { database ->
+        before(database, "item", item, "isLeft")?.also {
+            database.execSQL("UPDATE item SET isLeft = 1, updatedAt = ? WHERE id = ?", arrayOf(now(), item))
+        }
+    }
+
     // Scanning
 
     /** A box in front of the camera. One already known is settled now; the others wait for a lookup. */
@@ -291,6 +345,11 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         val item = itemFor(database, match)
         if (copyOf(database, item, null) == null) addCopy(database, item)
         item
+    }
+
+    /** Puts a game picked by its title on the wishlist, once. One that's owned can be wanted again. */
+    fun wish(match: FoundGame) {
+        take(writing { itemFor(it, match) }, CopyStatus.Wanted)
     }
 
     /** One more of a game that was already there, or that was wanted. */
@@ -464,7 +523,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     }
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
 
         /** In the order they refer to each other. */
         private val KEPT = listOf("item", "copy", "value", "barcode")
@@ -479,6 +538,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             "CREATE TABLE barcode($RECORD, code TEXT NOT NULL UNIQUE, name TEXT, itemId TEXT REFERENCES item(id), isRefused INTEGER NOT NULL DEFAULT 0)",
             "CREATE TABLE scan($RECORD, code TEXT NOT NULL, state TEXT NOT NULL, itemId TEXT, copyId TEXT)",
         )
+        private const val REVIEWING = "ALTER TABLE item ADD COLUMN isLeft INTEGER NOT NULL DEFAULT 0"
         private val SCHEMA = listOf(
             """CREATE TABLE item($RECORD, kind TEXT NOT NULL, title TEXT NOT NULL, platform TEXT, country TEXT, year INTEGER,
                 developer TEXT, publisher TEXT, genres TEXT, catalogId INTEGER, cover TEXT)""",

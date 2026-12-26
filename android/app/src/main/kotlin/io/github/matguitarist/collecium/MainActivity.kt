@@ -31,7 +31,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -41,7 +40,10 @@ import io.github.matguitarist.androidlib.barcode.Barcodes
 import io.github.matguitarist.collecium.backup.BackupModel
 import io.github.matguitarist.collecium.catalog.CatalogModel
 import io.github.matguitarist.collecium.catalog.CatalogState
+import io.github.matguitarist.collecium.data.Completeness
 import io.github.matguitarist.collecium.data.LibraryModel
+import io.github.matguitarist.collecium.data.Money
+import io.github.matguitarist.collecium.settings.AppSettings
 import io.github.matguitarist.collecium.ui.BackupScreen
 import io.github.matguitarist.collecium.ui.CatalogScreen
 import io.github.matguitarist.collecium.ui.ColleciumTheme
@@ -49,9 +51,13 @@ import io.github.matguitarist.collecium.ui.EditCopyScreen
 import io.github.matguitarist.collecium.ui.HomeScreen
 import io.github.matguitarist.collecium.ui.ImportScreen
 import io.github.matguitarist.collecium.ui.ItemScreen
+import io.github.matguitarist.collecium.ui.ReviewScreen
 import io.github.matguitarist.collecium.ui.ScanScreen
 import io.github.matguitarist.collecium.ui.SearchScreen
+import io.github.matguitarist.collecium.ui.SettingsScreen
 import io.github.matguitarist.collecium.ui.Setup
+import io.github.matguitarist.collecium.ui.Tab
+import io.github.matguitarist.collecium.ui.WishlistScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
@@ -65,14 +71,18 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { LibraryModel(application, testExtra("store") ?: "library.db") } }
     }
 
+    private val settings by lazy { AppSettings(applicationContext, testExtra("store") ?: "library.db") }
+
     @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val snapshot = testExtra("page")
+        settings.accent
         if (savedInstanceState == null) prepareTest()
         setContent {
-            ColleciumTheme {
+            val accent by settings.accent.collectAsStateWithLifecycle()
+            ColleciumTheme(accent) {
                 Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                     val isSetUp by catalog.isSetUp.collectAsStateWithLifecycle()
                     val info by catalog.info.collectAsStateWithLifecycle()
@@ -82,8 +92,16 @@ class MainActivity : ComponentActivity() {
                     var searches by rememberSaveable { mutableStateOf(false) }
                     val messages = remember { SnackbarHostState() }
                     val scope = rememberCoroutineScope()
-                    val deleted = stringResource(R.string.copy_deleted)
-                    val undo = stringResource(R.string.undo)
+                    /** What was just done, with Undo. The last one is the one that counts. */
+                    fun say(text: Int, onUndo: () -> Unit) {
+                        messages.currentSnackbarData?.dismiss()
+                        scope.launch {
+                            if (messages.showSnackbar(getString(text), getString(R.string.undo), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) onUndo()
+                        }
+                    }
+                    fun buy(copy: String, completeness: Completeness?, paid: Money?) {
+                        scope.launch { library.buy(copy, completeness, paid)?.let { before -> say(R.string.scan_bought) { library.putBack(before) } } }
+                    }
                     fun back() {
                         library.closeImport()
                         pages = pages.dropLast(1)
@@ -97,12 +115,12 @@ class MainActivity : ComponentActivity() {
                         Setup(catalog, library, startsAt = snapshot?.removePrefix("setup")?.toIntOrNull() ?: 0, onDone = catalog::finishSetup)
                     } else when (page.substringBefore('/')) {
                         "catalog" -> CatalogScreen(catalog, step = null, onBack = ::back, onNext = {})
-                        "import" -> ImportScreen(library, step = null, onBack = ::back, onDone = ::back)
+                        "import" -> ImportScreen(library, step = null, onBack = ::back, onDone = { library.closeImport(); pages = emptyList() })
                         "item" -> {
                             val shelf by library.shelf.collectAsStateWithLifecycle()
                             // Without an id: the snapshot of the first copy.
                             val id = argument.ifEmpty { shelf?.firstOrNull { it.title == testExtra("title") }?.itemId ?: shelf?.firstOrNull()?.itemId }
-                            if (id != null) ItemScreen(library, id, ::back) { copy -> pages = pages + "edit/$id/${copy.orEmpty()}" }
+                            if (id != null) ItemScreen(library, id, ::back, ::buy) { copy -> pages = pages + "edit/$id/${copy.orEmpty()}" }
                         }
                         "edit" -> {
                             val item = argument.substringBefore('/')
@@ -110,7 +128,7 @@ class MainActivity : ComponentActivity() {
                                 scope.launch {
                                     // The item's page goes with its last copy.
                                     pages = pages.dropLast(if (library.delete(item, copy)) 2 else 1)
-                                    if (messages.showSnackbar(deleted, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) library.restore(copy)
+                                    say(R.string.copy_deleted) { library.restore(copy) }
                                 }
                             }
                         }
@@ -121,12 +139,41 @@ class MainActivity : ComponentActivity() {
                         )
                         "search" -> {
                             val scans by library.scans.collectAsStateWithLifecycle()
-                            SearchScreen(library, scans.firstOrNull { it.id == argument }, ::back) { item ->
-                                pages = if (item == null) pages.dropLast(1) else pages.dropLast(1) + "item/$item"
+                            val scan = scans.firstOrNull { it.id == argument }
+                            SearchScreen(library, R.string.choose_game, ::back, name = scan?.title, isBox = true) { hit, platform ->
+                                library.pick(hit, scan?.id, platform)
+                                pages = pages.dropLast(1)
                             }
                         }
+                        "review" -> ReviewScreen(
+                            library, ::back, onScan = { pages = pages + "search/${it.id}" }, onGame = { pages = pages + "find/${it.itemId}" },
+                            onLeave = { game -> scope.launch { library.leave(game.itemId)?.let { before -> say(R.string.left) { library.putBack(before) } } } },
+                        )
+                        "find" -> {
+                            val shelf by library.shelf.collectAsStateWithLifecycle()
+                            val game = shelf?.firstOrNull { it.itemId == argument }
+                            if (game != null) SearchScreen(library, R.string.choose_game, ::back, name = game.title, platform = game.platform) { hit, _ ->
+                                val before = library.link(game.itemId, hit)
+                                pages = pages.dropLast(1)
+                                before?.let { say(R.string.linked) { library.putBack(it) } }
+                            }
+                        }
+                        "wishlist" -> saved.SaveableStateProvider("wishlist") {
+                            WishlistScreen(
+                                library, onTab = { if (it == Tab.Scan) { library.startScanning(); pages = pages + "scan" } else pages = emptyList() },
+                                onAdd = { pages = pages + "wish" }, onItem = { pages = pages + "item/$it" }, onBuy = ::buy,
+                            )
+                        }
+                        "wish" -> SearchScreen(library, R.string.wish_by_title, ::back) { hit, _ ->
+                            library.wish(hit)
+                            pages = pages.dropLast(1)
+                        }
+                        "settings" -> SettingsScreen(
+                            settings, ::back, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
+                        )
                         "backup" -> BackupScreen(backup, ::back, onRestored = library::match)
-                        "add" -> SearchScreen(library, null, ::back, startsWith = argument) { item ->
+                        "add" -> SearchScreen(library, R.string.add_by_title, ::back, startsWith = argument) { hit, _ ->
+                            val item = library.pick(hit, scan = null)
                             pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" })
                         }
                         // Back to the same place in the covers.
@@ -134,14 +181,15 @@ class MainActivity : ComponentActivity() {
                             HomeScreen(
                                 catalog, library, sample = if (snapshot == "building") CatalogState.Reading(0.42f) else null,
                                 onCatalog = { pages = listOf("catalog") }, onImport = { pages = listOf("import") },
-                                onScan = { library.startScanning(); pages = listOf("scan") }, onAdd = { pages = listOf("add/$it") },
+                                onTab = { if (it == Tab.Scan) { library.startScanning(); pages = listOf("scan") } else pages = listOf("wishlist") },
+                                onAdd = { pages = listOf("add/$it") }, onReview = { pages = listOf("review") }, onSettings = { pages = listOf("settings") },
                                 onItem = { pages = listOf("item/$it") }, onBackup = { pages = listOf("backup") },
                                 searchesAtOnce = searches, onSearchOpened = { searches = false },
                             )
                         }
                     }
-                    // Above the pages, so it stays when one closes. Clear of the Scan button.
-                    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = if (pages.isEmpty()) 80.dp else 0.dp), Alignment.BottomCenter) {
+                    // Above the pages, so it stays when one closes. Clear of the bar at the bottom.
+                    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = if (pages.isEmpty() || page == "wishlist") 80.dp else 0.dp), Alignment.BottomCenter) {
                         SnackbarHost(messages)
                     }
                 }
@@ -153,12 +201,12 @@ class MainActivity : ComponentActivity() {
     private fun testExtra(name: String): String? = if (BuildConfig.BUILD_TYPE == "debug") intent.getStringExtra(name) else null
 
     private fun prepareTest() {
-        // Android remembers this for the app: a normal launch follows the phone again.
+        // Android remembers this for the app: a normal launch goes back to the theme chosen.
         if (BuildConfig.BUILD_TYPE == "debug") getSystemService(UiModeManager::class.java).setApplicationNightMode(
             when (testExtra("night")) {
                 "yes" -> UiModeManager.MODE_NIGHT_YES
                 "no" -> UiModeManager.MODE_NIGHT_NO
-                else -> UiModeManager.MODE_NIGHT_AUTO
+                else -> settings.theme.value.mode
             }
         )
         testExtra("open")?.let { library.open(Uri.fromFile(File(filesDir, it)), importsAtOnce = testExtra("import") != null) }
@@ -174,6 +222,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        val PAGES = setOf("catalog", "import", "item", "scan", "search", "backup")
+        val PAGES = setOf("catalog", "import", "item", "scan", "search", "backup", "wishlist", "review", "settings")
     }
 }

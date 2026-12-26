@@ -3,7 +3,6 @@ package io.github.matguitarist.collecium.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -19,7 +18,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -142,11 +140,7 @@ private fun Form(model: LibraryModel, item: ItemDetail, copy: CopyDetail?, onDon
             }
             Column {
                 Title(R.string.completeness)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (kind in Completeness.entries) {
-                        FilterChip(kind == completeness, { choose(if (kind == completeness) null else kind) }, { Text(stringResource(kind.label)) })
-                    }
-                }
+                CompletenessChips(completeness, ::choose)
             }
             // Only what comes with it, and what was graded before.
             val parts = Part.entries.filter { it in Part.of(completeness) || conditions[it] != null }

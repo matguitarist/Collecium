@@ -1,11 +1,16 @@
 package io.github.matguitarist.collecium.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import io.github.matguitarist.collecium.settings.Accent
 
 /** The price sticker: the one orange thing on a page, for what a copy is worth. The same in light and dark. */
 val Sticker = Color(0xFFFF6A2E)
@@ -20,8 +25,8 @@ private val Light = lightColorScheme(
     background = Color(0xFFFBF9F8), onBackground = Color(0xFF1C1B1A),
     surface = Color(0xFFFBF9F8), onSurface = Color(0xFF1C1B1A),
     surfaceVariant = Color(0xFFE8E4E1), onSurfaceVariant = Color(0xFF5A5653),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF6F3F1),
-    surfaceContainer = Color(0xFFF1EEEC), surfaceContainerHigh = Color(0xFFECE9E6),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF8F6F4),
+    surfaceContainer = Color(0xFFF5F3F1), surfaceContainerHigh = Color(0xFFECE9E6),
     surfaceContainerHighest = Color(0xFFE8E4E1),
     outline = Color(0xFF85807C), outlineVariant = Color(0xFFD8D3CF),
     inverseSurface = Color(0xFF31302F), inverseOnSurface = Color(0xFFF4F0ED), inversePrimary = Color(0xFFFFB59A),
@@ -40,10 +45,32 @@ private val Dark = darkColorScheme(
     surfaceContainer = Color(0xFF211F1E), surfaceContainerHigh = Color(0xFF282625),
     surfaceContainerHighest = Color(0xFF2F2C2B),
     outline = Color(0xFF8F8985), outlineVariant = Color(0xFF45413F),
-    inverseSurface = Color(0xFFE8E3E0), inverseOnSurface = Color(0xFF31302F), inversePrimary = Color(0xFFB83A00),
+    inverseSurface = Color(0xFFF6F3F1), inverseOnSurface = Color(0xFF31302F), inversePrimary = Color(0xFFB83A00),
 )
 
+internal fun colors(accent: Accent, isDark: Boolean): ColorScheme {
+    val base = if (isDark) Dark else Light
+    if (accent == Accent.Orange) return base
+    val ink = Color(if (isDark) accent.dark else accent.light)
+    val wash = Color(if (isDark) accent.washDark else accent.wash)
+    val onWash = if (isDark) Color(accent.wash) else base.onBackground
+    return base.copy(
+        primary = ink, onPrimary = if (isDark) base.background else Color.White, primaryContainer = wash, onPrimaryContainer = onWash,
+        secondaryContainer = wash, onSecondaryContainer = onWash, surfaceTint = ink, inversePrimary = Color(if (isDark) accent.light else accent.dark),
+    )
+}
+
+/** An accent as it would look now, to show the choice. */
 @Composable
-fun ColleciumTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+fun accentColors(accent: Accent): ColorScheme = colors(accent, isSystemInDarkTheme())
+
+@Composable
+fun ColleciumTheme(accent: Accent, content: @Composable () -> Unit) {
+    val isDark = isSystemInDarkTheme()
+    val scheme = when {
+        accent != Accent.Wallpaper -> colors(accent, isDark)
+        isDark -> dynamicDarkColorScheme(LocalContext.current)
+        else -> dynamicLightColorScheme(LocalContext.current)
+    }
+    MaterialTheme(scheme, content = content)
 }

@@ -5,12 +5,10 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,8 +35,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -78,15 +74,15 @@ fun BackupScreen(model: BackupModel, onBack: () -> Unit, onRestored: () -> Unit)
             state.news?.let { news -> item("news") { News(news, model::undoRestore) } }
             item("folder") { FolderCard(state, folder, model::backUp) }
             item("elsewhere") {
-                Heading(R.string.backup_elsewhere)
-                Row(stringResource(R.string.backup_save), stringResource(R.string.backup_save_detail), "save-copy") { save.launch("Collecium Backup ${LocalDate.now()}.json") }
-                Row(stringResource(R.string.backup_csv), stringResource(R.string.backup_csv_detail), "csv") { export.launch("Collecium ${LocalDate.now()}.csv") }
+                SettingsHeading(R.string.backup_elsewhere)
+                SettingsRow(stringResource(R.string.backup_save), stringResource(R.string.backup_save_detail), "save-copy") { save.launch("Collecium Backup ${LocalDate.now()}.json") }
+                SettingsRow(stringResource(R.string.backup_csv), stringResource(R.string.backup_csv_detail), "csv") { export.launch("Collecium ${LocalDate.now()}.csv") }
             }
             item("restore") {
-                Heading(R.string.restore)
-                Row(stringResource(R.string.restore_file), null, "restore-file") { file.launch(arrayOf("*/*")) }
+                SettingsHeading(R.string.restore)
+                SettingsRow(stringResource(R.string.restore_file), null, "restore-file") { file.launch(arrayOf("*/*")) }
             }
-            items(state.copies, key = { it.uri.toString() }) { Row(Region.format(it.day, language), it.name, "restore-copy") { model.open(it.uri) } }
+            items(state.copies, key = { it.uri.toString() }) { SettingsRow(Region.format(it.day, language), it.name, "restore-copy") { model.open(it.uri) } }
         }
     }
     state.toRestore?.let { backup ->
@@ -151,22 +147,5 @@ private fun News(news: BackupNews, onUndo: () -> Unit) {
             color = if (isBad) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
         )
         if (news == BackupNews.Restored) TextButton(onUndo, Modifier.testTag("undo-restore")) { Text(stringResource(R.string.restore_undo)) }
-    }
-}
-
-@Composable
-private fun Heading(text: Int) = Text(
-    stringResource(text), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
-    style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
-)
-
-@Composable
-private fun Row(title: String, detail: String?, tag: String, onClick: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).testTag(tag).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        Arrangement.Center,
-    ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
-        detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }

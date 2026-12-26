@@ -10,7 +10,7 @@ One name per idea, on every system.
 | Type | What a collection is of: video games, books, movies, coins. Each brings its catalog, pages and imports | category | Type : Jeux vidéo, Livres, Films, Pièces et billets |
 | Kind | Game, Console, Accessory, Book, Movie, Coin | category, type | Genre d'objet : Jeu, Console, Accessoire, Livre, Film, Pièce |
 | Platform | What a game runs on | system (GAMEYE's word for a console) | Plateforme |
-| Wishlist | The copies you want | wanted list | Liste de souhaits |
+| Wishlist | The copies you want | wanted list | Liste de souhaits (« Souhaits » in the bar at the bottom) |
 | Completeness | What came with the copy: Loose, Complete, New, Digital | ownership, CIB | Contenu : Sans boîte, Complet, Neuf, Dématérialisé |
 | Condition | How worn a part is, from 1 to 5 | grade, quality | État |
 | Price paid | What you paid for this copy | cost | Prix payé |
@@ -23,3 +23,5 @@ One name per idea, on every system.
 | Barcode | The UPC or EAN on the box | UPC, code | Code-barres |
 | Scan | Read barcodes with the camera | capture | Numériser |
 | To review | Scans and imports waiting for you to pick the right item | queue, pending | À vérifier |
+| Settings | How Collecium looks and speaks, backups, imports and the catalog | preferences, options | Paramètres (Réglages on Apple) |
+| Color | The accent of buttons and links | accent, theme color | Couleur |

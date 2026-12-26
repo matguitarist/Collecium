@@ -190,6 +190,39 @@
     <string name="taken_owned">Ajouté à votre collection</string>
     <string name="taken_wanted">Ajouté à votre liste de souhaits</string>
     <string name="see_it">Voir mon exemplaire</string>
+    <string name="wishlist_empty">Votre liste de souhaits est vide</string>
+    <string name="wish_by_title">Ajouter un souhait</string>
+    <string name="add_to_collection">Ajouter à ma collection</string>
+    <string name="review">À vérifier</string>
+    <string name="review_done">Plus rien à vérifier</string>
+    <string name="review_codes">Codes-barres</string>
+    <string name="review_games">Absents du catalogue</string>
+    <string name="review_games_detail">Touchez un jeu pour le trouver sous un autre nom et obtenir son boîtier.</string>
+    <string name="leave_it">Laisser tel quel</string>
+    <string name="left">N’est plus à vérifier</string>
+    <string name="linked">Jeu trouvé</string>
+    <string name="settings">Paramètres</string>
+    <string name="theme">Thème</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="accent">Couleur</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_blue">Bleu</string>
+    <string name="accent_teal">Sarcelle</string>
+    <string name="accent_green">Vert</string>
+    <string name="accent_plum">Prune</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_graphite">Graphite</string>
+    <string name="accent_wallpaper">Couleurs de votre fond d’écran</string>
+    <string name="language">Langue</string>
+    <string name="new_prices">Nouveaux prix en</string>
+    <string name="backup_row_detail">Chaque jour, dans un dossier à vous</string>
+    <string name="import_row_detail">Depuis GAMEYE</string>
+    <string name="catalog_row_detail">Titres et boîtiers, sur ce téléphone</string>
+    <string name="version">Collecium %1$s</string>
+    <string name="credits">Jeux et boîtiers : LaunchBox Games Database. Codes-barres : UPCitemdb.</string>
+    <string name="tab_wishlist">Souhaits</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s jeu</item>
         <item quantity="many">%1$s jeux</item>
@@ -235,20 +268,15 @@
         <item quantity="many">%1$d lignes illisibles sont laissées de côté : %2$s.</item>
         <item quantity="other">%1$d lignes illisibles sont laissées de côté : %2$s.</item>
     </plurals>
-    <plurals name="not_found">
-        <item quantity="one">%1$d jeu est absent du catalogue</item>
-        <item quantity="many">%1$d jeux sont absents du catalogue</item>
-        <item quantity="other">%1$d jeux sont absents du catalogue</item>
-    </plurals>
     <plurals name="filter_copies">
         <item quantity="one">%1$s, %2$d exemplaire</item>
         <item quantity="many">%1$s, %2$d exemplaires</item>
         <item quantity="other">%1$s, %2$d exemplaires</item>
     </plurals>
     <plurals name="to_review">
-        <item quantity="one">%1$d code-barres à vérifier</item>
-        <item quantity="many">%1$d codes-barres à vérifier</item>
-        <item quantity="other">%1$d codes-barres à vérifier</item>
+        <item quantity="one">%1$d à vérifier</item>
+        <item quantity="many">%1$d à vérifier</item>
+        <item quantity="other">%1$d à vérifier</item>
     </plurals>
     <plurals name="restore_body">
         <item quantity="one">Elle a %1$d exemplaire. Elle remplace ce qui est ici.</item>

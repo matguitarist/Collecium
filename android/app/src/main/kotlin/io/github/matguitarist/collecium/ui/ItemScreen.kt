@@ -27,7 +27,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,12 +52,14 @@ import io.github.matguitarist.collecium.data.Covers
 import io.github.matguitarist.collecium.data.ItemDetail
 import io.github.matguitarist.collecium.data.ItemValue
 import io.github.matguitarist.collecium.data.LibraryModel
+import io.github.matguitarist.collecium.data.Money
 import io.github.matguitarist.collecium.data.Region
 
 /** One item: its cover, your copies, then what the catalog knows. What isn't known isn't shown. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ItemScreen(model: LibraryModel, id: String, onBack: () -> Unit, onEdit: (String?) -> Unit) {
+fun ItemScreen(model: LibraryModel, id: String, onBack: () -> Unit, onBuy: (String, Completeness?, Money?) -> Unit, onEdit: (String?) -> Unit) {
+    var buying by rememberSaveable { mutableStateOf<String?>(null) }
     val changes by model.changes.collectAsStateWithLifecycle()
     val detail by produceState<ItemDetail?>(null, id, changes) { value = model.item(id) }
     val summary by produceState<String?>(null, detail?.catalogId) { value = detail?.catalogId?.let { model.summary(it) } }
@@ -71,7 +76,7 @@ fun ItemScreen(model: LibraryModel, id: String, onBack: () -> Unit, onEdit: (Str
             if (owned.isNotEmpty()) item("owned") { Heading(if (owned.size == 1) R.string.your_copy else R.string.your_copies) }
             items(owned, key = { it.id }) { Copy(it, item.values[it.completeness]) { onEdit(it.id) } }
             if (wanted.isNotEmpty()) item("wanted") { Heading(R.string.on_wishlist) }
-            items(wanted, key = { it.id }) { Copy(it, item.values[it.completeness]) { onEdit(it.id) } }
+            items(wanted, key = { it.id }) { Copy(it, item.values[it.completeness], onBuy = { buying = it.id }) { onEdit(it.id) } }
             item("another") {
                 TextButton({ onEdit(null) }, Modifier.padding(horizontal = 8.dp).testTag("another")) { Text(stringResource(R.string.another_copy)) }
             }
@@ -86,6 +91,9 @@ fun ItemScreen(model: LibraryModel, id: String, onBack: () -> Unit, onEdit: (Str
                     summary?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge) }
                 }
             }
+        }
+        item.copies.firstOrNull { it.id == buying }?.let { copy ->
+            BoughtSheet(item.title, copy.completeness, { buying = null }) { completeness, paid -> onBuy(copy.id, completeness, paid) }
         }
     }
 }
@@ -137,7 +145,7 @@ private fun Heading(text: Int) = Text(
 )
 
 @Composable
-private fun Copy(copy: CopyDetail, value: ItemValue?, onEdit: () -> Unit) {
+private fun Copy(copy: CopyDetail, value: ItemValue?, onBuy: (() -> Unit)? = null, onEdit: () -> Unit) {
     val language = LocalConfiguration.current.locales[0]
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
@@ -157,8 +165,9 @@ private fun Copy(copy: CopyDetail, value: ItemValue?, onEdit: () -> Unit) {
             copy.tags?.takeIf { it.isNotBlank() }?.let { Fact(R.string.tags, it) }
             copy.notes?.takeIf { it.isNotBlank() }?.let { Fact(R.string.notes, it) }
             Row(Modifier.fillMaxWidth(), Arrangement.End) {
-                if (value == null) TextButton(onEdit) { Text(stringResource(R.string.add_value)) }
+                if (value == null && onBuy == null) TextButton(onEdit) { Text(stringResource(R.string.add_value)) }
                 TextButton(onEdit, Modifier.testTag("edit")) { Text(stringResource(R.string.edit)) }
+                onBuy?.let { TextButton(it, Modifier.testTag("item-bought")) { Text(stringResource(R.string.bought_it)) } }
             }
         }
     }

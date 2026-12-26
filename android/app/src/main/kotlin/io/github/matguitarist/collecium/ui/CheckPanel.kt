@@ -1,8 +1,6 @@
 package io.github.matguitarist.collecium.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -27,11 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -40,7 +36,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.matguitarist.collecium.R
 import io.github.matguitarist.collecium.data.CopyStatus
-import io.github.matguitarist.collecium.data.Covers
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.OwnCheck
 import io.github.matguitarist.collecium.data.OwnCheck.State
@@ -73,7 +68,7 @@ private fun Answer(check: OwnCheck, model: LibraryModel, onItem: (String) -> Uni
             Text(stringResource(words), style = MaterialTheme.typography.headlineSmall)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Cover(check, model.covers)
+            SmallCover(check.cover, check.platform, model.covers, 72.dp)
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Text(check.title ?: check.code, style = MaterialTheme.typography.titleMedium)
                 check.platform?.let { Detail(platformLabel(it)) }
@@ -114,11 +109,3 @@ private val State.look: Pair<ImageVector, Int>
 
 @Composable
 private fun Detail(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-@Composable
-private fun Cover(check: OwnCheck, covers: Covers) {
-    val pixels = with(LocalDensity.current) { 72.dp.roundToPx() }
-    val name = check.cover
-    val picture by produceState(name?.let { covers.cached(it, pixels) }, name) { value = name?.let { covers.load(it, pixels) } }
-    Box(Modifier.size(72.dp), Alignment.Center) { picture?.let { Image(it, null, Modifier.size(72.dp)) } ?: PlatformTile(check.platform, size = 48.dp) }
-}

@@ -35,7 +35,7 @@ data class OwnCheck(
             return OwnCheck(code, if (others.isEmpty()) State.Unknown else State.OtherVersion, title = name, others = others)
         }
 
-        private fun others(title: String, shelf: List<ShelfCopy>): List<ShelfCopy> {
+        internal fun others(title: String, shelf: List<ShelfCopy>): List<ShelfCopy> {
             val key = editionless(title).ifEmpty { return emptyList() }
             return shelf.filter { it.status == CopyStatus.Owned && editionless(it.title) == key }.distinctBy { it.itemId }
         }

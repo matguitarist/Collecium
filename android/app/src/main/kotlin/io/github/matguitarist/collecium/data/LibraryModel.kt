@@ -116,6 +116,24 @@ class LibraryModel(application: Application, private val store: String) : Androi
 
     fun restore(copy: String) = write { library.setDeleted(copy, false) }
 
+    // The wishlist, and what's to review. Each gives what to put back when it's undone.
+
+    suspend fun wish(hit: CatalogHit) {
+        val match = catalog { it.get(hit.id) } ?: return
+        withContext(Dispatchers.IO) { library.wish(FoundGame(match, hit.platform, Region.country)) }
+    }
+
+    suspend fun buy(copy: String, completeness: Completeness?, paid: Money?): Library.Before? =
+        withContext(Dispatchers.IO) { library.buy(copy, completeness, paid) }
+
+    suspend fun link(item: String, hit: CatalogHit): Library.Before? = catalog { it.get(hit.id) }?.let { match ->
+        withContext(Dispatchers.IO) { library.link(item, match) }
+    }
+
+    suspend fun leave(item: String): Library.Before? = withContext(Dispatchers.IO) { library.leave(item) }
+
+    fun putBack(before: Library.Before) = write { library.putBack(before) }
+
     // "Do I already own this?"
 
     private val isCheckingNow = MutableStateFlow(settings.getBoolean(CHECKS, false))

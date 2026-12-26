@@ -66,6 +66,8 @@ data class ShelfCopy(
     val tags: String? = null,
     val place: String? = null,
     val codes: List<String> = emptyList(),
+    /** The person said the catalog doesn't have it: it's still tried with each new one, and no longer to review. */
+    val isLeft: Boolean = false,
 )
 
 /** Whole cents, and an ISO 4217 currency. */
