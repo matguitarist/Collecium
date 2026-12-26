@@ -2,6 +2,7 @@
 import AppTestKit
 import ColleciumKit
 import FileKit
+import PictureKit
 import SwiftUI
 import SyncKit
 
@@ -60,6 +61,7 @@ extension SelfTest {
             await check("⌘F goes to the search field", within: .seconds(3)) { NSApp.windows.contains { ($0.firstResponder as? NSTextView)?.isFieldEditor == true } }
 
             await adding(model)
+            await covering(model)
             await syncing(model)
             await restoring(model)
         }
@@ -151,6 +153,28 @@ extension SelfTest {
         for _ in 0..<3 { undo.undo() }
         check("all of it can be undone", model.shelf.count == 22 && model.shelf.contains { $0.id == "copy-20" }, "\(model.shelf.count) copies")
         model.place = .games
+    }
+
+    /// The one game with no cover gets another's picture, then is as it was.
+    private static func covering(_ model: LibraryModel) async {
+        let undo = UndoManager()
+        guard let game = model.shelf.first(where: { $0.itemId == "item-5" }), let other = model.shelf.first(where: { $0.itemId == "item-0" })?.cover,
+              let image = await model.covers.image(other, maxPixels: 300), let picture = Pictures.encode(image, as: .png) else { return _ = check("there is a game with no cover", false) }
+        let board = NSPasteboard(name: .init("Collecium self-test"))
+        board.clearContents()
+        board.setData(picture, forType: .png)
+        await model.setCover(game.itemId, picture: CoverEditor.pasted(board), undo: undo)
+        let name = model.shelf.first { $0.id == game.id }?.cover ?? ""
+        let shown = await model.covers.image(name, maxPixels: 80)
+        check("a pasted picture becomes the cover", Covers.isPhoto(name) && shown != nil, name)
+        undo.undo()
+        check("⌘Z takes the picture off", model.shelf.first { $0.id == game.id }?.cover == nil)
+        await model.setCover(game.itemId, picture: Data("a page".utf8), undo: undo)
+        check("what isn't a picture is refused", model.trouble == .notAPicture && model.shelf.first { $0.id == game.id }?.cover == nil)
+        model.trouble = nil
+        board.releaseGlobally()
+        let page = (try? model.library.item(game.itemId)).flatMap { $0 }.flatMap(CoverEditor.search)?.absoluteString ?? ""
+        check("the web is searched for its title", page.hasPrefix("https://www.google.com/search?udm=2&q=Frozen%20Orchard"), page)
     }
 
     /// With the file the Android tests check too: tools/selftest.sh says where it is.

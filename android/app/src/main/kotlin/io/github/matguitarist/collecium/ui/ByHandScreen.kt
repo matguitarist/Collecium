@@ -2,7 +2,9 @@ package io.github.matguitarist.collecium.ui
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -53,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,11 +63,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import io.github.matguitarist.collecium.R
 import io.github.matguitarist.collecium.catalog.Platform
 import io.github.matguitarist.collecium.data.ItemEdit
 import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
+import io.github.matguitarist.collecium.data.Photos
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -141,7 +146,7 @@ fun ByHandScreen(model: LibraryModel, first: ItemEdit, isNew: Boolean, onBack: (
             if (isBook) {
                 OutlinedTextField(series, Modifier.fillMaxWidth().testTag("hand-series"), label = { Text(stringResource(R.string.series)) }, lineLimits = TextFieldLineLimits.SingleLine)
             }
-            PhotoField(model, cover, tileOf(kind, shown), sample, ::show)
+            PhotoField(model, cover, tileOf(kind, shown), coverSearch(typed, kind, shown), sample, ::show)
         }
     }
     if (isAsking) AlertDialog(
@@ -194,9 +199,21 @@ private fun address(context: Context): Uri {
     return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 }
 
+/** What to look for on the web. Null without a title. */
 @Composable
-private fun PhotoField(model: LibraryModel, cover: String?, platform: String?, sample: Uri?, onPhoto: (String?) -> Unit) {
+fun coverSearch(title: String, kind: ItemKind, platform: String?): String? {
+    val what = stringResource(when (kind) { ItemKind.Book -> R.string.search_book; ItemKind.Movie -> R.string.search_movie; else -> R.string.search_game })
+    return title.takeIf { it.isNotBlank() }?.let { listOfNotNull(it, platform?.let(::platformLabel), what).joinToString(" ") }
+}
+
+/** The person's own cover: taken, chosen, or found on the web and copied there. [search] opens the browser, and only when asked. */
+@Composable
+fun PhotoField(model: LibraryModel, cover: String?, platform: String?, search: String?, sample: Uri?, onPhoto: (String?) -> Unit) {
     val context = LocalContext.current
+    // Another app's copy is only seen from the front.
+    val isInFront = LocalWindowInfo.current.isWindowFocused
+    val clipboard = remember { context.getSystemService(ClipboardManager::class.java) }
+    val canPaste = remember(isInFront) { clipboard.primaryClipDescription?.hasMimeType("image/*") == true }
     val scope = rememberCoroutineScope()
     var trouble by rememberSaveable { mutableStateOf<Int?>(null) }
     fun keep(uri: Uri) {
@@ -228,8 +245,20 @@ private fun PhotoField(model: LibraryModel, cover: String?, platform: String?, s
             OutlinedButton({ choose.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.testTag("choose-photo")) {
                 Text(stringResource(R.string.photo_choose))
             }
-            if (cover != null) TextButton({ onPhoto(null) }, Modifier.testTag("remove-photo")) { Text(stringResource(R.string.photo_remove)) }
+            if (canPaste) OutlinedButton({
+                val copied = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+                if (copied == null) trouble = R.string.photo_unreadable else keep(copied)
+            }, Modifier.testTag("paste-photo")) { Text(stringResource(R.string.photo_paste)) }
+            if (search != null) TextButton({
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, "https://www.google.com/search?udm=2&q=${Uri.encode(search)}".toUri()))
+                } catch (_: ActivityNotFoundException) {
+                    trouble = R.string.no_browser
+                }
+            }, Modifier.testTag("search-photo")) { Text(stringResource(R.string.photo_search)) }
+            if (cover != null && Photos.isPhoto(cover)) TextButton({ onPhoto(null) }, Modifier.testTag("remove-photo")) { Text(stringResource(R.string.photo_remove)) }
         }
+        if (search != null) Text(stringResource(R.string.photo_search_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         trouble?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
     }
 }

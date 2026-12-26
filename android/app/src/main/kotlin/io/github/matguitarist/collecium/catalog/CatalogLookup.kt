@@ -52,6 +52,14 @@ class CatalogLookup private constructor(private val database: SQLiteDatabase) : 
             .firstNotNullOfOrNull { key -> CatalogMatch.best(key, named(key, platform)) }
             ?.let { it.copy(covers = covers(it.id)) }
 
+    /**
+     * For a game the catalog doesn't have on [platform] yet: the cover of the same title on the console before or after,
+     * whose box has the same picture. Other platforms' can be another game's.
+     */
+    fun borrowedCover(title: String, platform: String, country: String?): String? =
+        SISTERS.firstNotNullOfOrNull { pair -> if (platform in pair) (pair - platform).single() else null }
+            ?.let { find(title, it) }?.cover(country)
+
     /** Games whose title, or another of their names, starts with [text]. The closest first. */
     fun search(text: String, limit: Int = 40): List<CatalogHit> {
         val key = TitleKey.of(text)
@@ -126,6 +134,11 @@ class CatalogLookup private constructor(private val database: SQLiteDatabase) : 
     override fun close() = database.close()
 
     companion object {
+        /** The same box, but for its banner. */
+        private val SISTERS = listOf(
+            setOf(Platform.Switch2, Platform.Switch), setOf(Platform.PlayStation5, Platform.PlayStation4), setOf(Platform.XboxSeries, Platform.XboxOne),
+        ).map { pair -> pair.map { it.catalogName }.toSet() }
+
         /** Null when there's no catalog yet. */
         fun open(file: File): CatalogLookup? =
             if (CatalogDatabase.info(file) == null) null

@@ -50,7 +50,7 @@ final class LibraryModel {
     }
 
     enum Trouble: Identifiable {
-        case notABackup, tooNew, notRestored, notSaved, notDeleted
+        case notABackup, tooNew, notRestored, notSaved, notDeleted, notAPicture
         var id: Self { self }
     }
 
@@ -239,6 +239,27 @@ final class LibraryModel {
             if model.setDeleted(copy, isDeleted) { model.offerDeleted(!isDeleted, copy, name, undo) }
         }
         undo.setActionName(name)
+    }
+
+    // MARK: Covers
+
+    /// The person's own picture for an item, from a file, the pasteboard or the web.
+    func setCover(_ item: String, picture: Data?, undo: UndoManager?) async {
+        guard let picture, let name = try? await covers.keep(picture) else { return trouble = .notAPicture }
+        setCover(item, to: name, undo: undo)
+    }
+
+    func setCover(_ item: String, to name: String?, undo: UndoManager?) {
+        do {
+            let before = try library.item(item)?.cover
+            try library.setCover(item, name)
+            reload()
+            sync.changed()
+            undo?.registerUndo(withTarget: self) { $0.setCover(item, to: before, undo: undo) }
+            undo?.setActionName(String(localized: "Change Cover"))
+        } catch {
+            trouble = .notDeleted
+        }
     }
 
     // MARK: Backups

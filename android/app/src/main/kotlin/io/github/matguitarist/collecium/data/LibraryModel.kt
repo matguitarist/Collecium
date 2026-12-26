@@ -192,6 +192,12 @@ class LibraryModel(application: Application, private val store: String) : Androi
     suspend fun keepPhoto(uri: Uri): String? = photos.keep(uri)
     fun dropPhoto(name: String) = write { photos.drop(name) }
 
+    /** The person's own picture. Without one, the catalog's comes back. */
+    suspend fun setCover(item: String, photo: String?) {
+        withContext(Dispatchers.IO) { library.setCovers(mapOf(item to photo)) }
+        if (photo == null) match()
+    }
+
     suspend fun addByHand(edit: ItemEdit): String = withContext(Dispatchers.IO) { library.addByHand(edit, Region.country) }
     suspend fun wishByHand(edit: ItemEdit) = withContext(Dispatchers.IO) { library.wishByHand(edit, Region.country) }
     suspend fun chooseByHand(scan: String, edit: ItemEdit) = withContext(Dispatchers.IO) { library.chooseByHand(scan, edit, Region.country) }
@@ -321,6 +327,10 @@ class LibraryModel(application: Application, private val store: String) : Androi
                         val items = library.unmatched()
                         val found = items.mapNotNull { item -> catalog.find(item.title, item.platform)?.let { item to it } }
                         if (found.isNotEmpty()) library.match(found)
+                        val covers = library.withoutCover().mapNotNull { item -> catalog.get(item.catalogId)?.cover(item.country)?.let { item.id to it } } +
+                            // Until the catalog has the game on its own platform: matching puts the right one instead.
+                            library.unmatched(withoutCover = true).mapNotNull { item -> catalog.borrowedCover(item.title, item.platform, item.country)?.let { item.id to it } }
+                        if (covers.isNotEmpty()) library.setCovers(covers.toMap())
                         for ((code, name) in library.unmatchedNames()) catalog.product(name, Region.country)?.let { library.answer(code, name, it) }
                         if (items.isNotEmpty()) Log.i("Library", "${found.size} of ${items.size} games found")
                     }

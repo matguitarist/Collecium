@@ -149,6 +149,13 @@ public final class Library: Sendable {
         return id
     }
 
+    /// A photo's name, or a catalog's cover. Without one, the phone finds the catalog's again.
+    public func setCover(_ item: String, _ name: String?) throws {
+        try database.write { db in
+            try db.execute(sql: "UPDATE item SET cover = ?, updatedAt = ? WHERE id = ?", arguments: [name, Self.moment, item])
+        }
+    }
+
     /// A deleted copy stays in the file, so it can come back, and so other devices can know.
     public func setDeleted(_ copy: String, _ isDeleted: Bool) throws {
         try database.write { db in

@@ -325,6 +325,21 @@ Acceptance:
 - [self] A scanner that types digits and Return adds box after box.
 Status: todo
 
+### S-033 A cover for everything
+As the user, I give a cover to a game, book or movie that has none, or a better one, on the phone or the Mac.
+Screens: item, mac-inspector
+Depends: S-013
+Acceptance:
+- [unit] A game LaunchBox has no scan of the box for gets the next best picture: a rebuilt front, a fan-made one, a poster, a square one, the box in 3D, the cartridge.
+- [unit] A game LaunchBox only has on the console before or after (Switch and Switch 2, PS4 and PS5, Xbox One and Series) borrows that cover, until its own is there.
+- [unit] A game found before without a cover gets one once a newer catalog has it, and a picture of the person's own is never replaced.
+- [self] Mac: a picture is dropped on the cover, chosen, or pasted; ⌘Z takes it back; what isn't a picture is refused.
+- [unit] Where a picture was taken is never kept.
+- [live] Phone: a photo is taken or chosen, or a picture copied in the browser is pasted.
+- [live] A cover chosen on the Mac shows on Android, and the other way around.
+Notes: "Find on the web" opens an image search in the person's browser, and they pick the picture. Collecium takes nothing off the web by itself: those pictures belong to others, and search engines forbid it. On 2026-12-26, 52,526 of LaunchBox's 194,269 games had no scan of the box, and about half of those had one of the others.
+Status: doing
+
 ### S-015 Photos of a copy
 As the user, I photograph my copy and see the photos on both devices.
 Screens: copy-photos

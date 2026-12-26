@@ -59,6 +59,20 @@ class CatalogReaderTest {
         assertEquals(3, kept.covers.size)
     }
 
+    @Test
+    fun aGameWithoutAScanOfItsBoxGetsTheNextBestPicture() {
+        fun image(game: Int, file: String, type: String) = "<GameImage><DatabaseID>$game</DatabaseID><FileName>$file</FileName><Type>$type</Type></GameImage>"
+        val kept = Kept()
+        val games = (1..4).joinToString("") { "<Game><Name>Game $it</Name><Platform>P</Platform><DatabaseID>$it</DatabaseID></Game>" }
+        val images = image(1, "3d.jpg", "Box - 3D") + image(1, "fan.jpg", "Fanart - Box - Front") + image(1, "fan2.jpg", "Fanart - Box - Front") + image(1, "cart.jpg", "Cart - Front") +
+            image(2, "fan.jpg", "Fanart - Box - Front") + image(2, "scan.jpg", "Box - Front") + image(2, "made.jpg", "Box - Front - Reconstructed") +
+            image(3, "play.jpg", "Screenshot - Gameplay") + image(9, "gone.jpg", "Box - 3D")
+        CatalogReader(null, kept).read("<LaunchBox>$games$images</LaunchBox>".byteInputStream())
+        assertEquals(listOf("fan.jpg", "fan2.jpg"), kept.covers.filter { it.first == 1L }.map { it.third })
+        assertEquals("a scan is enough", listOf("scan.jpg"), kept.covers.filter { it.first == 2L }.map { it.third })
+        assertEquals(setOf(1L, 2L), kept.covers.map { it.first }.toSet())
+    }
+
     /** Makes its games as they're read, and counts them. */
     private class Endless(private val games: Int) : InputStream() {
         var made = 0

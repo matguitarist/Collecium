@@ -10,7 +10,7 @@ struct CopyInspector: View {
         if let copy = model.shelf.first(where: { $0.id == model.selected }), let item = try? model.library.item(copy.itemId) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.xl) {
-                    CoverView(name: item.cover, kind: item.kind, platform: item.platform, maxPixels: 900).frame(maxWidth: .infinity).frame(height: 280)
+                    CoverEditor(model: model, item: item)
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text(item.title).font(.title2.bold()).textSelection(.enabled)
                         Text(verbatim: [item.kind == .book ? item.author : item.platform.map(platformLabel), item.year.map(String.init), item.developer].compactMap(\.self).joined(separator: ", "))

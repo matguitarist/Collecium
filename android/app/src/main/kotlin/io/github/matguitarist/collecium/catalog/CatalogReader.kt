@@ -48,6 +48,8 @@ class CatalogReader(private val platforms: Set<String>?, private val sink: Catal
     private inner class Handler(private val onRecord: (Int) -> Unit) : DefaultHandler() {
         /** The platform of each game kept. */
         private val kept = HashMap<Long, String>()
+        private val scanned = HashSet<Long>()
+        private val spare = HashMap<Long, Spare>()
         private val fields = HashMap<String, String>()
         private val text = StringBuilder()
         private var depth = 0
@@ -114,13 +116,31 @@ class CatalogReader(private val platforms: Set<String>?, private val sink: Catal
         }
 
         private fun image() {
-            if (fields["Type"] != "Box - Front") return
+            val rank = FRONTS.indexOf(fields["Type"]).takeIf { it >= 0 } ?: return
             val id = fields["DatabaseID"]?.toLongOrNull()?.takeIf { it in kept } ?: return
-            sink.cover(id, fields["Region"].orEmpty(), fields["FileName"] ?: return)
+            val file = fields["FileName"] ?: return
+            if (rank == 0) {
+                scanned += id
+                spare -= id
+                sink.cover(id, fields["Region"].orEmpty(), file)
+            } else if (id !in scanned && rank <= (spare[id]?.rank ?: rank)) {
+                val others = spare[id]?.takeIf { it.rank == rank }?.covers.orEmpty()
+                spare[id] = Spare(rank, others + (fields["Region"].orEmpty() to file))
+            }
+        }
+
+        /** A game's pictures come in any order, so the others wait until all are read. */
+        override fun endDocument() {
+            for ((id, others) in spare) for ((region, file) in others.covers) sink.cover(id, region, file)
         }
     }
 
+    /** The best kind of picture found for a game with no scan of its box, by region. */
+    private class Spare(val rank: Int, val covers: List<Pair<String, String>>)
+
     private companion object {
+        /** The box's front, then what stands for it. A quarter of LaunchBox's games have no scan; half of those have one of these. */
+        val FRONTS = listOf("Box - Front", "Box - Front - Reconstructed", "Fanart - Box - Front", "Poster", "Square", "Box - 3D", "Cart - Front")
         val GAME = setOf("DatabaseID", "Name", "Platform", "ReleaseDate", "ReleaseYear", "Developer", "Publisher", "Genres", "Overview")
         val NAME = setOf("DatabaseID", "AlternateName")
         val IMAGE = setOf("DatabaseID", "Type", "Region", "FileName")

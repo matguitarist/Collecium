@@ -25,6 +25,8 @@ data class ImportResult(val batch: String, val added: Int, val already: Int)
 /** A game the catalog hasn't been asked about, or didn't know. */
 data class UnmatchedItem(val id: String, val title: String, val platform: String, val country: String?)
 
+data class Coverless(val id: String, val catalogId: Long, val country: String?)
+
 /** The person's collection. docs/SCHEMA.md says what each column holds; a change here is a change there. */
 class Library private constructor(context: Context, name: String) : SQLiteOpenHelper(context, name, null, VERSION) {
     private val changesNow = MutableStateFlow(0)
@@ -67,13 +69,13 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         )
     }
 
-    fun unmatched(): List<UnmatchedItem> = readableDatabase.rawQuery(
+    fun unmatched(withoutCover: Boolean = false): List<UnmatchedItem> = readableDatabase.rawQuery(
         """SELECT id, title, platform, country FROM item
-           WHERE kind = 'game' AND catalogId IS NULL AND platform IS NOT NULL AND deletedAt IS NULL""", null,
+           WHERE kind = 'game' AND catalogId IS NULL AND platform IS NOT NULL AND deletedAt IS NULL${if (withoutCover) " AND cover IS NULL" else ""}""", null,
     ).map { UnmatchedItem(it.getString(0), it.getString(1), it.getString(2), it.getString(3)) }
 
     /** What the catalog knows fills what the item doesn't: a title or a publisher already there stays. */
-    fun match(found: List<Pair<UnmatchedItem, CatalogMatch>>) = match(found, "COALESCE(CASE WHEN cover LIKE '${Photos.PREFIX}%' THEN cover END, ?)")
+    fun match(found: List<Pair<UnmatchedItem, CatalogMatch>>) = match(found, "COALESCE(CASE WHEN cover LIKE '${Photos.PREFIX}%' THEN cover END, ?, cover)")
 
     /** [cover]: what becomes of the cover, with a ? for the catalog's. A photo of the person's own stays, unless they picked the game. */
     private fun match(found: List<Pair<UnmatchedItem, CatalogMatch>>, cover: String) = writing { database ->
@@ -82,6 +84,16 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
                publisher = COALESCE(publisher, ?), genres = COALESCE(genres, ?), updatedAt = ? WHERE id = ?""",
             arrayOf<Any?>(match.id, match.cover(item.country), match.year, match.developer, match.publisher, match.genres, now(), item.id),
         )
+    }
+
+    /** Games the catalog knows and had no picture of. A newer one may. */
+    fun withoutCover(): List<Coverless> = readableDatabase.rawQuery(
+        "SELECT id, catalogId, country FROM item WHERE kind = 'game' AND catalogId IS NOT NULL AND cover IS NULL AND deletedAt IS NULL", null,
+    ).map { Coverless(it.getString(0), it.getLong(1), it.getString(2)) }
+
+    /** By item. A photo of the person's own, or the catalog's. Null for none. */
+    fun setCovers(covers: Map<String, String?>) = writing { database ->
+        for ((item, cover) in covers) database.execSQL("UPDATE item SET cover = ?, updatedAt = ? WHERE id = ?", arrayOf<Any?>(cover, now(), item))
     }
 
     /** All of it or nothing. A row already imported is left as it is. */

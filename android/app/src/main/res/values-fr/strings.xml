@@ -309,6 +309,15 @@
     <string name="sync_unexpected">Ça n’a pas fonctionné (%1$d %2$s). Réessayez plus tard.</string>
     <string name="sync_trouble">La synchronisation est arrêtée</string>
     <string name="restore_elsewhere">Vos autres appareils changent aussi.</string>
+    <string name="cover_add">Ajouter un boîtier</string>
+    <string name="cover_change">Changer le boîtier</string>
+    <string name="photo_paste">Coller l’image copiée</string>
+    <string name="photo_search">Chercher sur le Web</string>
+    <string name="photo_search_detail">Ouvre votre navigateur. Copiez-y l’image voulue, puis revenez la coller.</string>
+    <string name="no_browser">Il n’y a pas de navigateur à ouvrir.</string>
+    <string name="search_game">jaquette</string>
+    <string name="search_book">couverture livre</string>
+    <string name="search_movie">jaquette film</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s jeu</item>
         <item quantity="many">%1$s jeux</item>

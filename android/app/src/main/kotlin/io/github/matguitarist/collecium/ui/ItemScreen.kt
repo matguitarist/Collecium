@@ -14,22 +14,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +61,7 @@ import io.github.matguitarist.collecium.data.ItemValue
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Money
 import io.github.matguitarist.collecium.data.Region
+import kotlinx.coroutines.launch
 
 /** One item: its cover, your copies, then what the catalog knows. What isn't known isn't shown. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +71,8 @@ fun ItemScreen(
     onFind: () -> Unit, onEditItem: () -> Unit, onEdit: (String?) -> Unit,
 ) {
     var buying by rememberSaveable { mutableStateOf<String?>(null) }
+    var isCovering by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val changes by model.changes.collectAsStateWithLifecycle()
     val detail by produceState<ItemDetail?>(null, id, changes) { value = model.item(id) }
     val summary by produceState<String?>(null, detail?.catalogId) { value = detail?.catalogId?.let { model.summary(it) } }
@@ -83,7 +91,10 @@ fun ItemScreen(
             if (wanted.isNotEmpty()) item("wanted") { Heading(R.string.on_wishlist) }
             items(wanted, key = { it.id }) { Copy(it, item.kind, item.values[it.completeness], onBuy = { buying = it.id }) { onEdit(it.id) } }
             item("another") {
-                TextButton({ onEdit(null) }, Modifier.padding(horizontal = 8.dp).testTag("another")) { Text(stringResource(R.string.another_copy)) }
+                FlowRow(Modifier.padding(horizontal = 8.dp)) {
+                    TextButton({ onEdit(null) }, Modifier.testTag("another")) { Text(stringResource(R.string.another_copy)) }
+                    TextButton({ isCovering = true }, Modifier.testTag("cover")) { Text(stringResource(if (item.cover == null) R.string.cover_add else R.string.cover_change)) }
+                }
             }
             // The catalog's facts aren't the person's to change; what they or another app wrote is.
             if (item.catalogId == null) item("item") {
@@ -101,6 +112,14 @@ fun ItemScreen(
                 Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(8.dp)) {
                     for ((name, fact) in facts) Fact(name, fact)
                     summary?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge) }
+                }
+            }
+        }
+        if (isCovering) ModalBottomSheet({ isCovering = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+                PhotoField(model, item.cover, tileOf(item.kind, item.platform), coverSearch(item.title, item.kind, item.platform), sample = null) { photo ->
+                    isCovering = false
+                    scope.launch { model.setCover(id, photo) }
                 }
             }
         }

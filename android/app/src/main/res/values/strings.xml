@@ -310,6 +310,15 @@
     <string name="sync_unexpected">It didn’t work (%1$d %2$s). Try again later.</string>
     <string name="sync_trouble">Sync has stopped</string>
     <string name="restore_elsewhere">Your other devices change too.</string>
+    <string name="cover_add">Add a cover</string>
+    <string name="cover_change">Change the cover</string>
+    <string name="photo_paste">Paste the copied picture</string>
+    <string name="photo_search">Find on the web</string>
+    <string name="photo_search_detail">Opens your browser. Copy the picture you want there, then come back to paste it.</string>
+    <string name="no_browser">There’s no browser to open.</string>
+    <string name="search_game">box art</string>
+    <string name="search_book">book cover</string>
+    <string name="search_movie">movie cover</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s game</item>
         <item quantity="other">%1$s games</item>

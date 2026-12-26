@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import GRDB
 import Testing
 @testable import ColleciumKit
@@ -69,6 +70,29 @@ struct LibraryTests {
         }
         #expect(try Library(at: file).shelf().map(\.title) == ["Kept"])
         #expect(try Library(at: file).shelf().first?.isToReview == true)
+    }
+
+    @Test func aPictureChosenIsSmallAndSaysNothingOfWhereItWasTaken() async throws {
+        let context = try #require(CGContext(data: nil, width: 2000, height: 1000, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        let image = try #require(context.makeImage()), taken = NSMutableData()
+        let file = try #require(CGImageDestinationCreateWithData(taken, "public.jpeg" as CFString, 1, nil))
+        CGImageDestinationAddImage(file, image, [kCGImagePropertyGPSDictionary: [kCGImagePropertyGPSLatitude: 12.5, kCGImagePropertyGPSLatitudeRef: "N"]] as CFDictionary)
+        #expect(CGImageDestinationFinalize(file))
+        func place(_ data: Data) -> Any? {
+            CGImageSourceCreateWithData(data as CFData, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }?[kCGImagePropertyGPSDictionary]
+        }
+        #expect(place(taken as Data) != nil)
+
+        let folder = Shared.scratch(), covers = Covers(folder: folder, fetch: nil), library = try Library(at: folder.appending(path: "library.db"))
+        let name = try await covers.keep(taken as Data), kept = try #require(covers.photo(name))
+        #expect(Covers.isPhoto(name) && place(kept) == nil)
+        #expect(await covers.image(name, maxPixels: 5000)?.width == 1200)
+        await #expect(throws: (any Error).self) { try await covers.keep(Data("not a picture".utf8)) }
+
+        _ = try library.add(NewItem(kind: .book, title: "Willow Almanac"), isByHand: true)
+        let item = try #require(try library.shelf().first?.itemId)
+        try library.setCover(item, name)
+        #expect(try library.shelf().first?.cover == name)
     }
 
     @Test func aPosterIsAskedOfItsPage() async throws {

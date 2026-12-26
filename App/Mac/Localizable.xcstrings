@@ -171,6 +171,16 @@
         }
       }
     },
+    "Add a Cover": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un boîtier"
+          }
+        }
+      }
+    },
     "Add by Hand": {
       "localizations": {
         "fr": {
@@ -381,12 +391,42 @@
         }
       }
     },
+    "Change Cover": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changer le boîtier"
+          }
+        }
+      }
+    },
     "Check the connection, or add it by hand.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Vérifiez la connexion, ou ajoutez-le à la main."
+          }
+        }
+      }
+    },
+    "Choose a File…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un fichier…"
+          }
+        }
+      }
+    },
+    "Choose another, or copy the picture itself rather than its page.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez-en une autre, ou copiez l’image elle-même plutôt que sa page."
           }
         }
       }
@@ -564,6 +604,16 @@
         }
       }
     },
+    "Drop a picture here to use it as the cover": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déposez une image ici pour en faire le boîtier"
+          }
+        }
+      }
+    },
     "E-Book": {
       "localizations": {
         "fr": {
@@ -580,6 +630,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rechercher"
+          }
+        }
+      }
+    },
+    "Find on the Web": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher sur le Web"
           }
         }
       }
@@ -1074,6 +1134,16 @@
         }
       }
     },
+    "Paste Picture": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coller l’image"
+          }
+        }
+      }
+    },
     "Paste it on your other device. Whoever has it can delete your files there, but not read them.": {
       "localizations": {
         "fr": {
@@ -1140,6 +1210,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retirer la collection"
+          }
+        }
+      }
+    },
+    "Remove Picture": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer l’image"
           }
         }
       }
@@ -1554,6 +1634,16 @@
         }
       }
     },
+    "This Picture Can’t Be Read": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette image est illisible"
+          }
+        }
+      }
+    },
     "This key or account isn’t allowed to keep files there.": {
       "localizations": {
         "fr": {
@@ -1870,6 +1960,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos autres appareils changent aussi."
+          }
+        }
+      }
+    },
+    "book cover": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couverture livre"
+          }
+        }
+      }
+    },
+    "box art": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jaquette"
+          }
+        }
+      }
+    },
+    "movie cover": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jaquette film"
           }
         }
       }

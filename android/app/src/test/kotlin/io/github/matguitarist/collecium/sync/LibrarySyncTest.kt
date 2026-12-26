@@ -99,6 +99,21 @@ class LibrarySyncTest {
         assertTrue("Willow Station" !in a.titles && b.library.shelf().any { it.id == gone.id })
     }
 
+    @Test fun aCoverChosenOnOneShowsOnTheOther() {
+        val a = Device("A")
+        val b = Device("B")
+        val book = a.library.add(FoundBook("Willow Almanac", "Tom Quai"))
+        a.sync()
+        b.sync()
+        val photo = "photo-0f0f0f0f-0000-4000-8000-000000000001.heic"
+        Photos(context).write(photo, byteArrayOf(1, 2, 3))
+        b.library.setCovers(mapOf(b.library.shelf().single().itemId to photo))
+        b.sync()
+        a.sync()
+        assertEquals(photo, a.library.item(book)!!.cover)
+        assertEquals(a.store.records(), b.store.records())
+    }
+
     @Test fun theSameThingAddedOnEachBeforeSyncIsNotDoubled() {
         val a = Device("A")
         val b = Device("B")

@@ -68,6 +68,7 @@ struct RootView: View {
         case .notRestored: Text("The Backup Couldn’t Be Restored")
         case .notSaved: Text("The Backup Couldn’t Be Saved")
         case .notDeleted: Text("Your Collection Couldn’t Be Changed")
+        case .notAPicture: Text("This Picture Can’t Be Read")
         default: Text("This Isn’t a Collecium Backup")
         }
     }
@@ -77,6 +78,7 @@ struct RootView: View {
         case .tooNew: "Update the app first."
         case .notRestored, .notDeleted: "Nothing was changed."
         case .notSaved: "Try again, or choose another folder."
+        case .notAPicture: "Choose another, or copy the picture itself rather than its page."
         default: "Or it’s damaged. Choose a file named “Collecium Backup” with a date."
         }
     }

@@ -3,7 +3,7 @@ import Foundation
 import PictureKit
 
 /// The covers beside the library. A game's is fetched from LaunchBox a book's from Open Library and a movie's from Wikipedia, once, and kept as HEIC, 1200 px at most. The
-/// person's own photos came with a backup, and can't be fetched again.
+/// person's own photos can't be fetched again.
 public actor Covers {
     private let covers: URL
     private let photos: URL
@@ -96,6 +96,18 @@ public actor Covers {
     // MARK: The person's own
 
     public static func isPhoto(_ name: String) -> Bool { name.wholeMatch(of: /photo-[0-9a-f-]{36}\.(webp|heic)/) != nil }
+
+    /// A picture the person chose, small and upright. Always drawn again: where and when it was taken stay out of it. Gives its name.
+    public func keep(_ picture: Data) async throws -> String {
+        let style = PictureStyle(format: .heic, longSide: 1200, quality: 0.8, onlyWhenSmaller: false)
+        let small = try await Task.detached {
+            guard let image = Pictures.thumbnail(of: picture, maxPixels: 1200) else { throw CocoaError(.fileReadCorruptFile) }
+            return try Pictures.convert(image, to: style).data
+        }.value
+        let name = "photo-\(UUID().uuidString.lowercased()).heic"
+        try keepPhoto(name, small)
+        return name
+    }
 
     /// The ones `backup` shows, to go with it.
     public func withPhotos(_ backup: Backup) -> Backup {
