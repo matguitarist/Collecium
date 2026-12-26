@@ -184,7 +184,8 @@ UX:
 - States: offline and unknown barcode "Not one you've scanned. Search by title?"; many imported copies have no barcode yet, so search by title is always one tap away
 - Words: "Check" / « Vérifier », "You own this" / « Vous l'avez déjà », "Not in your collection" / « Pas dans votre collection »
 - Access: the answer is a word and an icon, not only a color, and is spoken
-Result (2026-12-25): Check mode is built, 4 unit tests of its answers. Not looked at on the phone yet: it was locked.
+Result (2026-12-25): Check mode is built, 4 unit tests of its answers. On the Pixel, on sample data: not owned, owned, another version and unknown, nothing added by asking, wishlist and bought with their Undo, a wished game moved when it's bought, the mode remembered, search by title.
+Not yet: airplane mode and the one second, an answer with completeness and place, a box through the camera, TalkBack, English, a look at "On your wishlist" under another version.
 Status: in progress
 
 ### S-009 Keep a wishlist
@@ -218,8 +219,8 @@ UX:
 - States: folder gone "Collecium can't reach the backup folder. Choose it again."
 - Words: "Back up to a folder" / « Sauvegarder dans un dossier », "Export as CSV" / « Exporter en CSV »
 - Access: the last backup reads as a full sentence
-Result (2026-12-25): backup, restore and the CSV are built, 4 unit tests. On the Pixel, on sample data: a folder chosen by taps, and the day's file written (7 KB).
-Not yet: comparing that file with the database, Restore and its Undo by taps, a damaged file, a folder that's gone, the daily run, Save a copy and the CSV through the file picker.
+Result (2026-12-25): backup, restore and the CSV are built, 4 unit tests. On the Pixel, on sample data, by taps: a folder chosen, the day's file written with every row equal to the database's, Restore bringing back a deleted and a changed copy, its Undo, a damaged and a newer file refused with nothing changed, the CSV saved, and the message on the Backup page when the folder is gone.
+Not yet: the daily run by itself and the collection page's warning when it fails, Save a copy and Choose a backup file through the file picker, restoring on a second phone.
 Status: in progress
 
 ## M2 The Mac and the iPhone (0.2.0)

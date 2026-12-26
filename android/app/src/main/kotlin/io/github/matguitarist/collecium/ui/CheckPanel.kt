@@ -77,6 +77,7 @@ private fun Answer(check: OwnCheck, model: LibraryModel, onItem: (String) -> Uni
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Text(check.title ?: check.code, style = MaterialTheme.typography.titleMedium)
                 check.platform?.let { Detail(platformLabel(it)) }
+                if (check.isWanted && check.state != State.Wanted && taken == null) Detail(stringResource(R.string.check_wanted))
                 for (copy in check.copies) listOfNotNull(copy.completeness?.let { stringResource(it.label) }, copy.place).joinToString(", ")
                     .takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                 for (other in check.others) Text(

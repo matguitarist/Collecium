@@ -32,8 +32,13 @@ object Region {
     fun format(money: Money, language: Locale): String =
         NumberFormat.getCurrencyInstance(here(language)).apply { currency = Currency.getInstance(money.currency) }.format(BigDecimal.valueOf(money.cents, 2))
 
-    fun format(moment: Instant, language: Locale): String =
-        moment.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(here(language)))
+    fun format(moment: Instant, language: Locale): String {
+        val local = moment.atZone(ZoneId.systemDefault())
+        val time = local.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(here(language)))
+        // "19 h 17" stays on one line.
+        return local.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(here(language)))
+            .replace(time, time.replace(' ', Typography.nbsp))
+    }
 
     fun format(day: LocalDate, language: Locale): String = day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(here(language)))
 }
