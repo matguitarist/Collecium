@@ -117,3 +117,5 @@ enum class ScanState(val id: String) {
 data class Scan(
     val id: String, val code: String, val state: ScanState, val itemId: String?, val title: String?, val platform: String?, val cover: String?,
 )
+
+data class KnownCode(val name: String?, val itemId: String?, val isRefused: Boolean)

@@ -38,9 +38,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.matguitarist.androidlib.barcode.Barcodes
+import io.github.matguitarist.collecium.backup.BackupModel
 import io.github.matguitarist.collecium.catalog.CatalogModel
 import io.github.matguitarist.collecium.catalog.CatalogState
 import io.github.matguitarist.collecium.data.LibraryModel
+import io.github.matguitarist.collecium.ui.BackupScreen
 import io.github.matguitarist.collecium.ui.CatalogScreen
 import io.github.matguitarist.collecium.ui.ColleciumTheme
 import io.github.matguitarist.collecium.ui.EditCopyScreen
@@ -56,6 +58,9 @@ import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val catalog: CatalogModel by viewModels()
+    private val backup: BackupModel by viewModels {
+        viewModelFactory { initializer { BackupModel(application, testExtra("store") ?: "library.db") } }
+    }
     private val library: LibraryModel by viewModels {
         viewModelFactory { initializer { LibraryModel(application, testExtra("store") ?: "library.db") } }
     }
@@ -74,6 +79,7 @@ class MainActivity : ComponentActivity() {
                     // The pages above the collection, the one on screen last: "scan", "item/<id>"…
                     var pages by rememberSaveable { mutableStateOf(if (snapshot in PAGES) listOf(snapshot!!) else emptyList()) }
                     val saved = rememberSaveableStateHolder()
+                    var searches by rememberSaveable { mutableStateOf(false) }
                     val messages = remember { SnackbarHostState() }
                     val scope = rememberCoroutineScope()
                     val deleted = stringResource(R.string.copy_deleted)
@@ -111,6 +117,7 @@ class MainActivity : ComponentActivity() {
                         "scan" -> ScanScreen(
                             library, showsCamera = snapshot == null, onBack = ::back,
                             onItem = { pages = pages + "item/$it" }, onFind = { pages = pages + "search/${it.id}" },
+                            onSearch = { searches = true; pages = emptyList() },
                         )
                         "search" -> {
                             val scans by library.scans.collectAsStateWithLifecycle()
@@ -118,6 +125,7 @@ class MainActivity : ComponentActivity() {
                                 pages = if (item == null) pages.dropLast(1) else pages.dropLast(1) + "item/$item"
                             }
                         }
+                        "backup" -> BackupScreen(backup, ::back, onRestored = library::match)
                         "add" -> SearchScreen(library, null, ::back, startsWith = argument) { item ->
                             pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" })
                         }
@@ -127,7 +135,8 @@ class MainActivity : ComponentActivity() {
                                 catalog, library, sample = if (snapshot == "building") CatalogState.Reading(0.42f) else null,
                                 onCatalog = { pages = listOf("catalog") }, onImport = { pages = listOf("import") },
                                 onScan = { library.startScanning(); pages = listOf("scan") }, onAdd = { pages = listOf("add/$it") },
-                                onItem = { pages = listOf("item/$it") },
+                                onItem = { pages = listOf("item/$it") }, onBackup = { pages = listOf("backup") },
+                                searchesAtOnce = searches, onSearchOpened = { searches = false },
                             )
                         }
                     }
@@ -153,7 +162,8 @@ class MainActivity : ComponentActivity() {
             }
         )
         testExtra("open")?.let { library.open(Uri.fromFile(File(filesDir, it)), importsAtOnce = testExtra("import") != null) }
-        testExtra("codes")?.split(',')?.forEach(library::scan)
+        testExtra("check")?.let { library.setChecking(it == "yes") }
+        testExtra("codes")?.split(',')?.forEach(if (testExtra("check") == "yes") library::check else library::scan)
         testExtra("picture")?.let { name ->
             lifecycleScope.launch(Dispatchers.IO) { Barcodes.read(BitmapFactory.decodeFile(File(filesDir, name).path)).forEach(library::scan) }
         }
@@ -164,6 +174,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        val PAGES = setOf("catalog", "import", "item", "scan", "search")
+        val PAGES = setOf("catalog", "import", "item", "scan", "search", "backup")
     }
 }

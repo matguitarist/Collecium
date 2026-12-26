@@ -3,7 +3,9 @@ package io.github.matguitarist.collecium.data
 import android.content.res.Resources
 import java.math.BigDecimal
 import java.text.NumberFormat
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Currency
@@ -29,6 +31,9 @@ object Region {
 
     fun format(money: Money, language: Locale): String =
         NumberFormat.getCurrencyInstance(here(language)).apply { currency = Currency.getInstance(money.currency) }.format(BigDecimal.valueOf(money.cents, 2))
+
+    fun format(moment: Instant, language: Locale): String =
+        moment.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(here(language)))
 
     fun format(day: LocalDate, language: Locale): String = day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(here(language)))
 }

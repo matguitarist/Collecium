@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import io.github.matguitarist.collecium.backup.Backup
 import io.github.matguitarist.collecium.catalog.CatalogMatch
 import io.github.matguitarist.collecium.importing.GameyeExport
 import io.github.matguitarist.collecium.importing.ImportedCopy
@@ -23,7 +24,7 @@ data class ImportResult(val batch: String, val added: Int, val already: Int)
 data class UnmatchedItem(val id: String, val title: String, val platform: String, val country: String?)
 
 /** The person's collection. docs/SCHEMA.md says what each column holds; a change here is a change there. */
-class Library private constructor(context: Context, name: String) : SQLiteOpenHelper(context, name, null, 2) {
+class Library private constructor(context: Context, name: String) : SQLiteOpenHelper(context, name, null, VERSION) {
     private val changesNow = MutableStateFlow(0)
 
     /** Counts the writes, so what's on screen is read again whoever wrote: a page, or the lookups in the background. */
@@ -233,6 +234,28 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         if (known.isNotEmpty()) settle(database, id, known.first())
     }
 
+    /** What's known of a barcode already asked about: its name in shops, its item, and whether that guess was refused. */
+    fun known(code: String): KnownCode? = readableDatabase.rawQuery("SELECT name, itemId, isRefused FROM barcode WHERE code = ?", arrayOf(code))
+        .map { KnownCode(it.getString(0), it.getString(1), it.getInt(2) == 1) }.firstOrNull()
+
+    /** Yours now, or on the wishlist. One that was wanted moves instead of being added. */
+    fun take(item: String, status: CopyStatus): Taken = writing { database ->
+        val wanted = copyOf(database, item, CopyStatus.Wanted)
+        if (wanted != null) {
+            database.execSQL("UPDATE copy SET status = ?, updatedAt = ? WHERE id = ?", arrayOf(status.id, now(), wanted))
+            Taken(wanted, status, wasWanted = true)
+        } else {
+            val copy = addCopy(database, item)
+            database.execSQL("UPDATE copy SET status = ? WHERE id = ?", arrayOf(status.id, copy))
+            Taken(copy, status, wasWanted = false)
+        }
+    }
+
+    fun undo(taken: Taken) {
+        if (!taken.wasWanted) return setDeleted(taken.copy, true)
+        writing { it.execSQL("UPDATE copy SET status = 'wanted', updatedAt = ? WHERE id = ?", arrayOf(now(), taken.copy)) }
+    }
+
     fun waitingCodes(): List<String> = readableDatabase.rawQuery(
         "SELECT code FROM scan WHERE state = 'waiting' GROUP BY code ORDER BY MIN(createdAt)", null,
     ).map { it.getString(0) }
@@ -407,7 +430,44 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     private fun <T> Cursor.map(read: (Cursor) -> T): List<T> = use { buildList { while (it.moveToNext()) add(read(it)) } }
 
+    // Backups
+
+    /** Everything but the scans, which are this phone's own. */
+    fun backup(): Backup {
+        val database = readableDatabase
+        // One moment for all the tables.
+        database.beginTransaction()
+        try {
+            return Backup(Instant.now(), VERSION, KEPT.associateWith { table ->
+                database.rawQuery("SELECT * FROM $table ORDER BY createdAt, id", null).map { row ->
+                    buildMap {
+                        for (column in 0 until row.columnCount) if (!row.isNull(column)) put(
+                            row.getColumnName(column), if (row.getType(column) == Cursor.FIELD_TYPE_INTEGER) row.getLong(column) else row.getString(column),
+                        )
+                    }
+                }
+            })
+        } finally {
+            database.endTransaction()
+        }
+    }
+
+    /** [backup] instead of what's here: all of it, or nothing changes. */
+    fun restore(backup: Backup) = writing { database ->
+        for (table in listOf("scan") + KEPT.reversed()) database.delete(table, null, null)
+        for (table in KEPT) {
+            val columns = database.rawQuery("PRAGMA table_info($table)", null).map { it.getString(1) }.toSet()
+            for (row in backup.rows(table)) database.insertOrThrow(table, null, ContentValues().apply {
+                for ((column, value) in row) if (column in columns) if (value is Number) put(column, value.toLong()) else put(column, value.toString())
+            })
+        }
+    }
+
     companion object {
+        const val VERSION = 2
+
+        /** In the order they refer to each other. */
+        private val KEPT = listOf("item", "copy", "value", "barcode")
         private val open = HashMap<String, Library>()
 
         /** One for each file, whoever asks: two would lock each other out. */

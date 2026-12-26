@@ -8,13 +8,17 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.matguitarist.collecium.backup.Backups
 import io.github.matguitarist.collecium.catalog.CatalogHit
 import io.github.matguitarist.collecium.catalog.CatalogLookup
 import io.github.matguitarist.collecium.catalog.CatalogWorker
 import io.github.matguitarist.collecium.importing.GameyeExport
+import io.github.matguitarist.collecium.scanning.BarcodeAnswer
+import io.github.matguitarist.collecium.scanning.Lookups
 import io.github.matguitarist.collecium.scanning.ProductTitle
 import io.github.matguitarist.collecium.scanning.ScanWorker
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,9 +45,11 @@ class LibraryModel(application: Application, private val store: String) : Androi
     private val shelfNow = MutableStateFlow<List<ShelfCopy>?>(null)
     val shelf: StateFlow<List<ShelfCopy>?> = shelfNow.asStateFlow()
 
-    private val settings = application.getSharedPreferences(if (store == "library.db") "settings" else "settings-$store", Context.MODE_PRIVATE)
+    private val settings = application.getSharedPreferences(Backups.settingsName(store), Context.MODE_PRIVATE)
     private val sortNow = MutableStateFlow(settings.getString(SORT, null).let { id -> ShelfSort.entries.firstOrNull { it.id == id } ?: ShelfSort.Title })
     val sort: StateFlow<ShelfSort> = sortNow.asStateFlow()
+
+    val hasBackupFailed: Boolean get() = Backups(getApplication(), store).hasFailed
 
     fun sortBy(sort: ShelfSort) {
         sortNow.value = sort
@@ -110,7 +116,88 @@ class LibraryModel(application: Application, private val store: String) : Androi
 
     fun restore(copy: String) = write { library.setDeleted(copy, false) }
 
-    fun startScanning() = write { library.clearSettledScans() }
+    // "Do I already own this?"
+
+    private val isCheckingNow = MutableStateFlow(settings.getBoolean(CHECKS, false))
+
+    /** Scan's second mode, remembered: it answers, and adds nothing. */
+    val isChecking: StateFlow<Boolean> = isCheckingNow.asStateFlow()
+    private val checkNow = MutableStateFlow<OwnCheck?>(null)
+    val check: StateFlow<OwnCheck?> = checkNow.asStateFlow()
+    private var checking: Job? = null
+
+    fun setChecking(isOn: Boolean) {
+        isCheckingNow.value = isOn
+        checkNow.value = null
+        settings.edit { putBoolean(CHECKS, isOn) }
+    }
+
+    /** Answers for [code], from this phone when it was seen before. The last box asked about is the one that counts. */
+    fun check(code: String) {
+        checking?.cancel()
+        checking = viewModelScope.launch {
+            checkNow.value = withContext(Dispatchers.IO) { answer(code) } ?: run {
+                checkNow.value = OwnCheck(code, OwnCheck.State.Looking)
+                withContext(Dispatchers.IO) { lookUp(code) }
+            }
+        }
+    }
+
+    /** Without the network. Null when the code was never asked about. */
+    private suspend fun answer(code: String): OwnCheck? {
+        var known = library.known(code) ?: return null
+        val name = known.name
+        if (known.itemId == null && name != null && !known.isRefused) {
+            // The catalog may be newer than the last time.
+            catalog { it.product(name, Region.country) }?.let { library.answer(code, name, it) }
+            known = library.known(code) ?: return null
+        }
+        val shelf = library.shelf()
+        return known.itemId?.let(library::item)?.let { OwnCheck.of(code, it, shelf) }
+            ?: OwnCheck.unknown(code, name, name?.let(ProductTitle::searchText), shelf)
+    }
+
+    private suspend fun lookUp(code: String): OwnCheck = try {
+        when (val found = Lookups.find(getApplication(), code)) {
+            is BarcodeAnswer.Found -> {
+                // Remembered, with its item: that's not a copy, so the collection stays as it was.
+                library.answer(code, found.name, catalog { it.product(found.name, Region.country) })
+                answer(code) ?: OwnCheck(code, OwnCheck.State.Unknown)
+            }
+            is BarcodeAnswer.LimitReached -> OwnCheck(code, OwnCheck.State.LimitReached)
+            else -> {
+                library.answer(code, null, null)
+                OwnCheck(code, OwnCheck.State.Unknown)
+            }
+        }
+    } catch (error: IOException) {
+        Log.w("Scan", error)
+        OwnCheck(code, OwnCheck.State.Offline)
+    }
+
+    /** From an answer: bought, or wanted. */
+    fun take(status: CopyStatus) {
+        val asked = checkNow.value ?: return
+        val item = asked.itemId ?: return
+        viewModelScope.launch {
+            val taken = withContext(Dispatchers.IO) { library.take(item, status) }
+            checkNow.value = asked.copy(taken = taken)
+        }
+    }
+
+    fun undoTake() {
+        val asked = checkNow.value ?: return
+        val taken = asked.taken ?: return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { library.undo(taken) }
+            checkNow.value = asked.copy(taken = null)
+        }
+    }
+
+    fun startScanning() {
+        checkNow.value = null
+        write { library.clearSettledScans() }
+    }
     fun undoScan(scan: Scan) = write { library.undoScan(scan.id) }
     /** Done once the scans are read again: the search that follows starts from the shop's name, not the wrong game's. */
     suspend fun refuse(scan: Scan) {
@@ -203,6 +290,7 @@ class LibraryModel(application: Application, private val store: String) : Androi
 
     companion object {
         private const val SORT = "shelfSort"
+        private const val CHECKS = "scanChecks"
         private const val MAX_BYTES = 20 * 1024 * 1024
 
         /** GAMEYE puts the day in the file's name: 2026_12_25_ge_collection.csv. */

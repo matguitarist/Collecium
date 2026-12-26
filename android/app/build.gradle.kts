@@ -76,5 +76,6 @@ dependencies {
     implementation(libs.androidlib.download)
     implementation(libs.androidlib.image)
     implementation(libs.androidlib.barcode)
+    implementation(libs.androidlib.shell)
     testImplementation(libs.junit)
 }

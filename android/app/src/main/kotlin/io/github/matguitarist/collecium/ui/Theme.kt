@@ -12,6 +12,7 @@ val Sticker = Color(0xFFFF6A2E)
 val OnSticker = Color(0xFF1D1712)
 
 private val Light = lightColorScheme(
+    error = Color(0xFFB3261E), onError = Color.White, errorContainer = Color(0xFFF9DEDC), onErrorContainer = Color(0xFF410E0B),
     primary = Color(0xFFB83A00), onPrimary = Color.White,
     primaryContainer = Color(0xFFFFDBCD), onPrimaryContainer = Color(0xFF3A1000),
     secondary = Color(0xFF5A5653), onSecondary = Color.White,
@@ -27,6 +28,7 @@ private val Light = lightColorScheme(
 )
 
 private val Dark = darkColorScheme(
+    error = Color(0xFFF2B8B5), onError = Color(0xFF601410), errorContainer = Color(0xFF8C1D18), onErrorContainer = Color(0xFFF9DEDC),
     primary = Color(0xFFFFB59A), onPrimary = Color(0xFF571E00),
     primaryContainer = Color(0xFF6B2A0C), onPrimaryContainer = Color(0xFFFFDBCD),
     secondary = Color(0xFFB5AFAB), onSecondary = Color(0xFF211F1E),

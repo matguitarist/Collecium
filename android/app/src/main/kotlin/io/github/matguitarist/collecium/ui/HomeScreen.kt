@@ -108,13 +108,17 @@ private const val WISHLIST = "*wishlist"
 @Composable
 fun HomeScreen(
     catalog: CatalogModel, library: LibraryModel, sample: CatalogState?, onCatalog: () -> Unit, onImport: () -> Unit,
-    onScan: () -> Unit, onAdd: (String) -> Unit, onItem: (String) -> Unit,
+    onScan: () -> Unit, onAdd: (String) -> Unit, onBackup: () -> Unit, onItem: (String) -> Unit,
+    /** Opens on the search, once: from a check, for a box whose barcode isn't known. */
+    searchesAtOnce: Boolean, onSearchOpened: () -> Unit,
 ) {
     val realState by catalog.state.collectAsStateWithLifecycle()
     val state = sample ?: realState
     val info by catalog.info.collectAsStateWithLifecycle()
     val scans by library.scans.collectAsStateWithLifecycle()
     val shelf by library.shelf.collectAsStateWithLifecycle()
+    // Read when the page opens: a backup runs once a day.
+    val backupFailed = remember { library.hasBackupFailed }
     val sort by library.sort.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var only by rememberSaveable { mutableStateOf(ShelfFilter()) }
@@ -126,6 +130,12 @@ fun HomeScreen(
     fun closeSearch() {
         text.clearText()
         isSearching = false
+    }
+    LaunchedEffect(searchesAtOnce) {
+        if (!searchesAtOnce) return@LaunchedEffect
+        text.clearText()
+        isSearching = true
+        onSearchOpened()
     }
     BackHandler(isSearching, ::closeSearch)
     Scaffold(
@@ -140,7 +150,7 @@ fun HomeScreen(
                         }
                     }
                 }
-                More(onCatalog, onImport) { onAdd("") }
+                More(onCatalog, onImport, onBackup) { onAdd("") }
             })
         },
         floatingActionButton = {
@@ -156,7 +166,7 @@ fun HomeScreen(
         if (copies.isEmpty()) {
             Column(Modifier.padding(padding).padding(horizontal = 16.dp).fillMaxSize()) {
                 status()
-                Empty(Modifier.weight(1f).fillMaxWidth(), onCatalog, onImport)
+                Empty(Modifier.weight(1f).fillMaxWidth(), onCatalog, onImport, onBackup)
             }
             return@Scaffold
         }
@@ -216,6 +226,11 @@ fun HomeScreen(
             if (toReview > 0 && !isSearching) item("review", span = whole) {
                 Surface(onScan, Modifier.testTag("review"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                     Text(pluralStringResource(R.plurals.to_review, toReview, toReview), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            if (backupFailed && !isSearching) item("backup", span = whole) {
+                Surface(onBackup, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
+                    Text(stringResource(R.string.backup_trouble), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
                 }
             }
             if (state != CatalogState.Idle) item("status", span = whole) { status() }
@@ -284,21 +299,23 @@ private fun Nothing(text: String, action: Int, onAction: () -> Unit) {
 }
 
 @Composable
-private fun More(onCatalog: () -> Unit, onImport: () -> Unit, onSearch: () -> Unit) {
+private fun More(onCatalog: () -> Unit, onImport: () -> Unit, onBackup: () -> Unit, onSearch: () -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     IconButton({ isOpen = true }, Modifier.testTag("more")) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
     DropdownMenu(isOpen, { isOpen = false }) {
         DropdownMenuItem({ Text(stringResource(R.string.add_by_title)) }, { isOpen = false; onSearch() })
         DropdownMenuItem({ Text(stringResource(R.string.import_title)) }, { isOpen = false; onImport() })
+        DropdownMenuItem({ Text(stringResource(R.string.backup)) }, { isOpen = false; onBackup() })
         DropdownMenuItem({ Text(stringResource(R.string.catalog_title)) }, { isOpen = false; onCatalog() })
     }
 }
 
 @Composable
-private fun Empty(modifier: Modifier, onCatalog: () -> Unit, onImport: () -> Unit) {
+private fun Empty(modifier: Modifier, onCatalog: () -> Unit, onImport: () -> Unit, onBackup: () -> Unit) {
     Column(modifier, Arrangement.Center, Alignment.CenterHorizontally) {
         Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleLarge)
         Button(onImport, Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.import_title)) }
+        OutlinedButton(onBackup, Modifier.padding(top = 4.dp).testTag("restore")) { Text(stringResource(R.string.restore_file)) }
         OutlinedButton(onCatalog, Modifier.padding(top = 4.dp).testTag("catalog")) { Text(stringResource(R.string.catalog_title)) }
     }
 }

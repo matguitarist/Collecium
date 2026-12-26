@@ -148,6 +148,48 @@
     <string name="add_it">L’ajouter</string>
     <string name="no_filter_match">Rien ici avec ces filtres</string>
     <string name="clear_filters">Effacer les filtres</string>
+    <string name="backup">Sauvegarde</string>
+    <string name="backup_none">Votre collection n’est que sur ce téléphone. Choisissez un dossier, et Collecium y garde une copie chaque jour.</string>
+    <string name="backup_choose">Sauvegarder dans un dossier</string>
+    <string name="backup_daily">Chaque jour dans « %1$s »</string>
+    <string name="backup_last">Dernière sauvegarde : %1$s</string>
+    <string name="backup_gone">Collecium n’a plus accès au dossier de sauvegarde. Choisissez-le de nouveau.</string>
+    <string name="backup_failed">La dernière sauvegarde a échoué. Réessayez, ou choisissez un autre dossier.</string>
+    <string name="backup_now">Sauvegarder maintenant</string>
+    <string name="backup_change">Changer de dossier</string>
+    <string name="backup_lost_phone">Si ce téléphone est perdu, ses dossiers le sont aussi. Enregistrez une copie ailleurs de temps en temps, comme sur Google Drive.</string>
+    <string name="backup_elsewhere">Enregistrer ailleurs</string>
+    <string name="backup_save">Enregistrer une copie</string>
+    <string name="backup_csv">Exporter en CSV</string>
+    <string name="backup_csv_detail">Pour un tableur</string>
+    <string name="backup_save_detail">Une sauvegarde que vous pourrez restaurer</string>
+    <string name="restore">Restaurer</string>
+    <string name="restore_file">Choisir un fichier de sauvegarde</string>
+    <string name="restore_title">Restaurer la sauvegarde du %1$s ?</string>
+    <string name="news_backed_up">Sauvegarde faite</string>
+    <string name="news_saved">Enregistré</string>
+    <string name="news_save_failed">Ce fichier n’a pas pu être écrit. Essayez un autre endroit.</string>
+    <string name="news_not_backup">Ce n’est pas une sauvegarde de Collecium, ou elle est endommagée.</string>
+    <string name="news_too_new">Cette sauvegarde vient d’une version plus récente. Mettez d’abord l’app à jour.</string>
+    <string name="news_restored">Votre collection a été restaurée</string>
+    <string name="news_restore_failed">La restauration a échoué. Rien n’a changé.</string>
+    <string name="news_undone">Votre collection est comme avant</string>
+    <string name="restore_undo">Annuler la restauration</string>
+    <string name="backup_trouble">Vos sauvegardes ne fonctionnent pas</string>
+    <string name="mode_add">Ajouter</string>
+    <string name="mode_check">Vérifier</string>
+    <string name="check_hint">Pointez la caméra vers un code-barres pour savoir si vous l’avez</string>
+    <string name="search_by_title">Chercher par titre</string>
+    <string name="check_owned">Vous l’avez déjà</string>
+    <string name="check_wanted">Sur votre liste de souhaits</string>
+    <string name="check_other">Vous avez une autre version</string>
+    <string name="check_not_owned">Pas dans votre collection</string>
+    <string name="check_offline">Pas encore numérisé, et vous êtes hors ligne. Chercher par titre ?</string>
+    <string name="check_limit">Les recherches gratuites du jour sont épuisées. Chercher par titre ?</string>
+    <string name="wish">Ajouter aux souhaits</string>
+    <string name="taken_owned">Ajouté à votre collection</string>
+    <string name="taken_wanted">Ajouté à votre liste de souhaits</string>
+    <string name="see_it">Voir mon exemplaire</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s jeu</item>
         <item quantity="many">%1$s jeux</item>
@@ -207,5 +249,15 @@
         <item quantity="one">%1$d code-barres à vérifier</item>
         <item quantity="many">%1$d codes-barres à vérifier</item>
         <item quantity="other">%1$d codes-barres à vérifier</item>
+    </plurals>
+    <plurals name="restore_body">
+        <item quantity="one">Elle a %1$d exemplaire. Elle remplace ce qui est ici.</item>
+        <item quantity="many">Elle a %1$d exemplaires. Ils remplacent ce qui est ici.</item>
+        <item quantity="other">Elle a %1$d exemplaires. Ils remplacent ce qui est ici.</item>
+    </plurals>
+    <plurals name="restore_here">
+        <item quantity="one">Vous avez %1$d exemplaire ici en ce moment.</item>
+        <item quantity="many">Vous avez %1$d exemplaires ici en ce moment.</item>
+        <item quantity="other">Vous avez %1$d exemplaires ici en ce moment.</item>
     </plurals>
 </resources>

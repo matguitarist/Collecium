@@ -89,7 +89,8 @@ UX:
 - Words: "Collection", "Search your collection" / « Rechercher dans la collection », "Sort" / « Trier », "Filter" / « Filtrer »
 - Access: a cell reads "title, platform, completeness"; a tile reads "Nintendo Switch, 58 copies"; the grid follows the font size with fewer columns
 Result (2026-12-25): search, sort and filters are built, with 4 unit tests for the first two. By taps on the Pixel, on sample data: "lant" found a wished and an owned game, "zelad" offered to add it, sorting by value showed the values with the unknown ones last. The order is remembered; filters aren't.
-Not yet: the kind and completeness filters by taps, the sealed shine, 2,000 items, contrast tests, a cell reading its completeness.
+Filters by taps, and back to the same list from an item: checked.
+Not yet: the sealed shine, 2,000 items, contrast tests, a cell reading its completeness.
 Status: in progress
 
 ### S-004 Open an item
@@ -183,7 +184,8 @@ UX:
 - States: offline and unknown barcode "Not one you've scanned. Search by title?"; many imported copies have no barcode yet, so search by title is always one tap away
 - Words: "Check" / « Vérifier », "You own this" / « Vous l'avez déjà », "Not in your collection" / « Pas dans votre collection »
 - Access: the answer is a word and an icon, not only a color, and is spoken
-Status: todo
+Result (2026-12-25): Check mode is built, 4 unit tests of its answers. Not looked at on the phone yet: it was locked.
+Status: in progress
 
 ### S-009 Keep a wishlist
 As the user, I keep what I want apart from what I own, and move it over when I buy it.
@@ -216,7 +218,9 @@ UX:
 - States: folder gone "Collecium can't reach the backup folder. Choose it again."
 - Words: "Back up to a folder" / « Sauvegarder dans un dossier », "Export as CSV" / « Exporter en CSV »
 - Access: the last backup reads as a full sentence
-Status: todo
+Result (2026-12-25): backup, restore and the CSV are built, 4 unit tests. On the Pixel, on sample data: a folder chosen by taps, the day's file written, every row in it equal to the database's, and loaded into an empty one with nothing missing.
+Not yet: Restore and its Undo by taps, a damaged file, a folder that's gone, the daily run, Save a copy and the CSV through the file picker.
+Status: in progress
 
 ## M2 The Mac and the iPhone (0.2.0)
 

@@ -149,6 +149,48 @@
     <string name="add_it">Add it</string>
     <string name="no_filter_match">Nothing here with these filters</string>
     <string name="clear_filters">Clear filters</string>
+    <string name="backup">Backup</string>
+    <string name="backup_none">Your collection is only on this phone. Choose a folder, and Collecium keeps a copy in it every day.</string>
+    <string name="backup_choose">Back up to a folder</string>
+    <string name="backup_daily">Every day in “%1$s”</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_gone">Collecium can’t reach the backup folder. Choose it again.</string>
+    <string name="backup_failed">The last backup didn’t work. Try again, or choose another folder.</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_change">Change folder</string>
+    <string name="backup_lost_phone">If this phone is lost, a folder on it is lost too. Save a copy somewhere else now and then, such as Google Drive.</string>
+    <string name="backup_elsewhere">Save elsewhere</string>
+    <string name="backup_save">Save a copy</string>
+    <string name="backup_csv">Export as CSV</string>
+    <string name="backup_csv_detail">For a spreadsheet</string>
+    <string name="backup_save_detail">A backup you can restore</string>
+    <string name="restore">Restore</string>
+    <string name="restore_file">Choose a backup file</string>
+    <string name="restore_title">Restore the backup of %1$s?</string>
+    <string name="news_backed_up">Backed up</string>
+    <string name="news_saved">Saved</string>
+    <string name="news_save_failed">That file couldn’t be written. Try another place.</string>
+    <string name="news_not_backup">This isn’t a Collecium backup, or it’s damaged.</string>
+    <string name="news_too_new">This backup is from a newer Collecium. Update the app first.</string>
+    <string name="news_restored">Your collection was restored</string>
+    <string name="news_restore_failed">It couldn’t be restored. Nothing was changed.</string>
+    <string name="news_undone">Your collection is as it was</string>
+    <string name="restore_undo">Undo restore</string>
+    <string name="backup_trouble">Your backups aren’t working</string>
+    <string name="mode_add">Add</string>
+    <string name="mode_check">Check</string>
+    <string name="check_hint">Point the camera at a barcode to see if you have it</string>
+    <string name="search_by_title">Search by title</string>
+    <string name="check_owned">You own this</string>
+    <string name="check_wanted">On your wishlist</string>
+    <string name="check_other">You have another version</string>
+    <string name="check_not_owned">Not in your collection</string>
+    <string name="check_offline">Not one you’ve scanned, and you’re offline. Search by title?</string>
+    <string name="check_limit">Today’s free lookups are used up. Search by title?</string>
+    <string name="wish">Add to wishlist</string>
+    <string name="taken_owned">Added to your collection</string>
+    <string name="taken_wanted">Added to your wishlist</string>
+    <string name="see_it">See my copy</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s game</item>
         <item quantity="other">%1$s games</item>
@@ -196,5 +238,13 @@
     <plurals name="to_review">
         <item quantity="one">%1$d scan to review</item>
         <item quantity="other">%1$d scans to review</item>
+    </plurals>
+    <plurals name="restore_body">
+        <item quantity="one">It has %1$d copy. It replaces what’s here now.</item>
+        <item quantity="other">It has %1$d copies. They replace what’s here now.</item>
+    </plurals>
+    <plurals name="restore_here">
+        <item quantity="one">You have %1$d copy here now.</item>
+        <item quantity="other">You have %1$d copies here now.</item>
     </plurals>
 </resources>

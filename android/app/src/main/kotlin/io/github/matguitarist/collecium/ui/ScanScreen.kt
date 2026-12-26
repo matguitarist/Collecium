@@ -40,6 +40,9 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,7 +72,7 @@ import io.github.matguitarist.androidlib.barcode.Gtin
 import io.github.matguitarist.collecium.R
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Scan
-import io.github.matguitarist.collecium.scanning.ScanWorker
+import io.github.matguitarist.collecium.scanning.Lookups
 import java.util.Date
 
 /**
@@ -77,7 +80,10 @@ import java.util.Date
  * false in snapshots, which never film the room.
  */
 @Composable
-fun ScanScreen(model: LibraryModel, showsCamera: Boolean, onBack: () -> Unit, onItem: (String) -> Unit, onFind: (Scan) -> Unit) {
+fun ScanScreen(model: LibraryModel, showsCamera: Boolean, onBack: () -> Unit, onItem: (String) -> Unit, onFind: (Scan) -> Unit, onSearch: (String) -> Unit) {
+    val isChecking by model.isChecking.collectAsStateWithLifecycle()
+    val check by model.check.collectAsStateWithLifecycle()
+    fun onCode(code: String) = if (isChecking) model.check(code) else model.scan(code)
     val context = LocalContext.current
     val touch = LocalHapticFeedback.current
     val scans by model.scans.collectAsStateWithLifecycle()
@@ -96,33 +102,45 @@ fun ScanScreen(model: LibraryModel, showsCamera: Boolean, onBack: () -> Unit, on
             if (!showsCamera) Unit
             else if (isCameraAllowed) BarcodeCamera({ code ->
                 touch.performHapticFeedback(HapticFeedbackType.Confirm)
-                model.scan(code)
+                onCode(code)
             }, Modifier.fillMaxSize(), isLightOn)
             else if (wasAsked) CameraNeeded { ask.launch(Manifest.permission.CAMERA) }
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp), Arrangement.spacedBy(8.dp)) {
-                FilledTonalIconButton(onBack, Modifier.testTag("back")) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
-                Box(Modifier.weight(1f))
-                if (isCameraAllowed || !showsCamera) FilledTonalIconButton({ isLightOn = !isLightOn }) {
-                    if (isLightOn) Icon(Icons.Rounded.FlashOff, stringResource(R.string.light_off))
-                    else Icon(Icons.Rounded.FlashOn, stringResource(R.string.light_on))
+            Column(Modifier.statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(Modifier.fillMaxWidth().padding(8.dp), Arrangement.spacedBy(8.dp)) {
+                    FilledTonalIconButton(onBack, Modifier.testTag("back")) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+                    Box(Modifier.weight(1f))
+                    if (isCameraAllowed || !showsCamera) FilledTonalIconButton({ isLightOn = !isLightOn }) {
+                        if (isLightOn) Icon(Icons.Rounded.FlashOff, stringResource(R.string.light_off))
+                        else Icon(Icons.Rounded.FlashOn, stringResource(R.string.light_on))
+                    }
+                    FilledTonalIconButton({ isTyping = true }, Modifier.testTag("type")) { Icon(Icons.Rounded.Keyboard, stringResource(R.string.type_barcode)) }
                 }
-                FilledTonalIconButton({ isTyping = true }, Modifier.testTag("type")) { Icon(Icons.Rounded.Keyboard, stringResource(R.string.type_barcode)) }
+                SingleChoiceSegmentedButtonRow {
+                    val colors = SegmentedButtonDefaults.colors(inactiveContainerColor = MaterialTheme.colorScheme.surface)
+                    SegmentedButton(!isChecking, { model.setChecking(false) }, SegmentedButtonDefaults.itemShape(0, 2), Modifier.testTag("mode-add"), colors = colors) {
+                        Text(stringResource(R.string.mode_add))
+                    }
+                    SegmentedButton(isChecking, { model.setChecking(true) }, SegmentedButtonDefaults.itemShape(1, 2), Modifier.testTag("mode-check"), colors = colors) {
+                        Text(stringResource(R.string.mode_check))
+                    }
+                }
             }
         }
-        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth().then(if (scans.isEmpty()) Modifier else Modifier.weight(1f))) {
-            if (scans.isEmpty()) Text(
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth().then(if (if (isChecking) check == null else scans.isEmpty()) Modifier else Modifier.weight(1f))) {
+            if (isChecking) CheckPanel(check, model, onItem, onSearch)
+            else if (scans.isEmpty()) Text(
                 stringResource(R.string.scan_hint), Modifier.navigationBarsPadding().padding(24.dp), style = MaterialTheme.typography.titleMedium,
             ) else Scans(model, scans, onItem, onFind)
         }
     }
-    if (isTyping) TypeBarcode({ isTyping = false }) { isTyping = false; model.scan(it) }
+    if (isTyping) TypeBarcode({ isTyping = false }) { isTyping = false; onCode(it) }
 }
 
 @Composable
 private fun Scans(model: LibraryModel, scans: List<Scan>, onItem: (String) -> Unit, onFind: (Scan) -> Unit) {
     val context = LocalContext.current
     val isOnline = isOnline()
-    val waiting = if (!isOnline) stringResource(R.string.scan_offline) else ScanWorker.pausedUntil(context)?.let {
+    val waiting = if (!isOnline) stringResource(R.string.scan_offline) else Lookups.pausedUntil(context)?.let {
         stringResource(R.string.scan_paused, DateFormat.getTimeFormat(context).format(Date(it)))
     } ?: stringResource(R.string.scan_waiting)
     val list = rememberLazyListState()
