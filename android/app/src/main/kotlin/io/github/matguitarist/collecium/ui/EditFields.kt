@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import io.github.matguitarist.collecium.R
 import io.github.matguitarist.collecium.data.Completeness
 import io.github.matguitarist.collecium.data.Conditions
+import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.Part
 import io.github.matguitarist.collecium.data.Region
 import java.time.Instant
@@ -75,9 +76,9 @@ private val Part.label: Int
 
 /** Tapping the one chosen takes it off: what came with a copy may not be known. */
 @Composable
-fun CompletenessChips(chosen: Completeness?, onChoose: (Completeness?) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    for (kind in Completeness.entries) {
-        FilterChip(kind == chosen, { onChoose(if (kind == chosen) null else kind) }, { Text(stringResource(kind.label)) })
+fun CompletenessChips(chosen: Completeness?, of: ItemKind, onChoose: (Completeness?) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    for (kind in Completeness.of(of)) {
+        FilterChip(kind == chosen, { onChoose(if (kind == chosen) null else kind) }, { Text(stringResource(kind.label(of))) })
     }
 }
 

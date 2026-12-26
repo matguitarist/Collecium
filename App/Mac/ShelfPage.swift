@@ -50,6 +50,7 @@ struct ShelfPage: View {
                 Text("Games").tag(ItemKind?.some(.game))
                 Text("Consoles").tag(ItemKind?.some(.console))
                 Text("Accessories").tag(ItemKind?.some(.accessory))
+                Text("Books").tag(ItemKind?.some(.book))
             }
             .pickerStyle(.inline)
         } label: {
@@ -63,6 +64,7 @@ struct ShelfPage: View {
         case .collection: Text("Collection")
         case .wishlist: Text("Wishlist")
         case .review: Text("To Review")
+        case .books: Text("Books")
         case .platform(let name): Text(platformLabel(name))
         }
     }
@@ -147,12 +149,14 @@ private struct CoverCell: View {
     let isSelected: Bool
     let choose: () -> Void
 
+    private var origin: String { copy.origin ?? (copy.kind == .book ? "" : platformLabel("")) }
+
     var body: some View {
         Button(action: choose) {
             VStack(alignment: .leading, spacing: Space.xs) {
                 // Boxes stand on the same shelf, whatever their shape.
                 Color.clear.aspectRatio(0.62, contentMode: .fit).overlay(alignment: .bottomLeading) {
-                    CoverView(name: copy.cover, platform: copy.platform, maxPixels: 480)
+                    CoverView(name: copy.cover, kind: copy.kind, platform: copy.platform, maxPixels: 480)
                         .overlay { if isSelected { RoundedRectangle(cornerRadius: Space.xs).inset(by: -4).stroke(Palette.accent, lineWidth: 2) } }
                 }
                 .padding(.bottom, Space.xs)
@@ -160,7 +164,7 @@ private struct CoverCell: View {
                 Text(verbatim: "\n\n").font(.callout).hidden().frame(maxWidth: .infinity).overlay(alignment: .topLeading) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(copy.title).fontWeight(.medium).lineLimit(2)
-                        Text(copy.value?.text(.app) ?? platformLabel(copy.platform ?? "")).foregroundStyle(.secondary).lineLimit(1)
+                        Text(copy.value?.text(.app) ?? origin).foregroundStyle(.secondary).lineLimit(1)
                     }
                     .font(.callout)
                 }
@@ -170,7 +174,7 @@ private struct CoverCell: View {
         .buttonStyle(.plain)
         .help(copy.title)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: [copy.title, platformLabel(copy.platform ?? ""), copy.value?.text(.app)].compactMap(\.self).joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: [copy.title, origin, copy.value?.text(.app)].compactMap(\.self).joined(separator: ", ")))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -179,20 +183,22 @@ private struct CopyTable: View {
     @Bindable var model: LibraryModel
     let copies: [ShelfCopy]
 
+    private var origins: LocalizedStringKey { model.place == .books ? "Author" : model.hasBooks ? "Platform or Author" : "Platform" }
+
     var body: some View {
         Table(copies, selection: $model.selected, sortOrder: $model.tableOrder) {
             TableColumn("Title", value: \.title, comparator: .localizedStandard) { copy in
                 HStack(spacing: Space.sm) {
-                    CoverView(name: copy.cover, platform: copy.platform, maxPixels: 80).frame(width: 24, height: 32)
+                    CoverView(name: copy.cover, kind: copy.kind, platform: copy.platform, maxPixels: 80).frame(width: 24, height: 32)
                     Text(copy.title)
                 }
             }
-            .width(min: 160, ideal: 190)
-            TableColumn("Platform", value: \.platformName, comparator: UnknownLast<String>()) { Text($0.platformName ?? "") }.width(min: 80, ideal: 124)
+            .width(min: 160, ideal: 176)
+            TableColumn(origins, value: \.origin, comparator: UnknownLast<String>()) { Text($0.origin ?? "") }.width(min: 80, ideal: 140)
             TableColumn("Completeness", value: \.completenessRank, comparator: UnknownLast<Int>()) { copy in
-                if let completeness = copy.completeness { Text(completeness.name) }
+                if let completeness = copy.completeness { Text(completeness.name(copy.kind)) }
             }
-            .width(min: 72, ideal: 104)
+            .width(min: 72, ideal: 114)
             TableColumn("Added", value: \.addedOn, comparator: UnknownLast<Day>()) { Text($0.addedOn?.text(.app) ?? "").monospacedDigit() }.width(min: 80, ideal: 112)
             TableColumn("Paid", value: \.paid, comparator: MoneyOrder(copies.compactMap(\.paid))) { Text($0.paid?.text(.app) ?? "").monospacedDigit() }
                 .width(min: 64, ideal: 72).alignment(.trailing)

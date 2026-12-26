@@ -9,6 +9,8 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.matguitarist.collecium.backup.Backups
+import io.github.matguitarist.collecium.books.BookService
+import io.github.matguitarist.collecium.books.Isbn
 import io.github.matguitarist.collecium.catalog.CatalogHit
 import io.github.matguitarist.collecium.catalog.CatalogLookup
 import io.github.matguitarist.collecium.catalog.CatalogWorker
@@ -98,6 +100,28 @@ class LibraryModel(application: Application, private val store: String) : Androi
         val words = ProductTitle.searchText(name).split(' ')
         (words.size downTo 1).map { words.take(it).joinToString(" ") }.firstOrNull { catalog.search(it, limit = 1).isNotEmpty() }
     } ?: ProductTitle.searchText(name)
+
+    /** Books by title or author. Null when Open Library can't be reached. */
+    suspend fun searchBooks(text: String, language: String): List<FoundBook>? = withContext(Dispatchers.IO) {
+        try {
+            BookService.search(text, language)
+        } catch (error: IOException) {
+            Log.w("Books", error)
+            null
+        }
+    }
+
+    /** Adds the book picked, for [scan] when it was picked for one. Gives its item. */
+    suspend fun pick(book: FoundBook, scan: String?): String? = withContext(Dispatchers.IO) {
+        if (scan == null) library.add(book) else { library.choose(scan, book); null }
+    }
+
+    suspend fun wish(book: FoundBook) = withContext(Dispatchers.IO) { library.wish(book) }
+
+    /** What was last added by title: a pile of books isn't mixed with games. */
+    var searchesBooks: Boolean
+        get() = settings.getBoolean(BOOKS, false)
+        set(value) = settings.edit { putBoolean(BOOKS, value) }
 
     fun scan(code: String) = write {
         library.scan(code)
@@ -193,7 +217,10 @@ class LibraryModel(application: Application, private val store: String) : Androi
     }
 
     private suspend fun lookUp(code: String): OwnCheck = try {
-        when (val found = Lookups.find(getApplication(), code)) {
+        if (Isbn.isBook(code)) {
+            library.answer(code, BookService.find(code))
+            answer(code) ?: OwnCheck(code, OwnCheck.State.Unknown)
+        } else when (val found = Lookups.find(getApplication(), code)) {
             is BarcodeAnswer.Found -> {
                 // Remembered, with its item: that's not a copy, so the collection stays as it was.
                 library.answer(code, found.name, catalog { it.product(found.name, Region.country) })
@@ -326,6 +353,7 @@ class LibraryModel(application: Application, private val store: String) : Androi
     companion object {
         private const val SORT = "shelfSort"
         private const val CHECKS = "scanChecks"
+        private const val BOOKS = "searchesBooks"
         private const val MAX_BYTES = 20 * 1024 * 1024
 
         /** GAMEYE puts the day in the file's name: 2026_12_25_ge_collection.csv. */

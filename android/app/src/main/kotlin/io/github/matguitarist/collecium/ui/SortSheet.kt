@@ -57,7 +57,9 @@ fun SortSheet(
             }
         }
         if (kinds.size > 1) Choices(R.string.kind, ItemKind.entries.filter { it in kinds }, filter.kinds, { it.label }) { onFilter(filter.copy(kinds = it)) }
-        if (completeness.size > 1) Choices(R.string.completeness, Completeness.entries.filter { it in completeness }, filter.completeness, { it.label }) {
+        // In a book's words when only books are shown.
+        val kind = (filter.kinds.ifEmpty { kinds }).singleOrNull() ?: ItemKind.Game
+        if (completeness.size > 1) Choices(kind.completenessName, Completeness.entries.filter { it in completeness }, filter.completeness, { it.label(kind) }) {
             onFilter(filter.copy(completeness = it))
         }
         if (filter.isOn) TextButton({ onFilter(ShelfFilter()) }, Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { Text(stringResource(R.string.clear_filters)) }
@@ -91,4 +93,5 @@ private val ItemKind.label: Int
         ItemKind.Game -> R.string.kind_games
         ItemKind.Console -> R.string.kind_consoles
         ItemKind.Accessory -> R.string.kind_accessories
+        ItemKind.Book -> R.string.type_books
     }

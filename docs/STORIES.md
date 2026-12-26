@@ -397,8 +397,17 @@ Depends: S-005
 Acceptance:
 - [unit] A 978 or 979 barcode goes to Open Library, not to the product service.
 - [live] Ten books from the shelf, French ones included; hits and misses are written here.
-Notes: the sources Tome uses, in its order where they take an ISBN: Open Library, Google Books, Apple Books by title. Not its reading of Amazon's pages: their terms don't allow it in a public app.
-Status: todo
+- [unit] An ISBN-10 typed from an older book finds the same book; the X at its end can be left out.
+- [unit] A game and a book of the same name aren't two versions of one thing.
+Notes: Open Library first, then the Bibliothèque nationale de France, both free and without a key. Google Books, which Tome uses, now refuses requests without a key (seen 2026-12-25); Apple Books rarely answers for an ISBN. Not Tome's reading of Amazon's pages: their terms don't allow it in a public app.
+Through the app's own code on 2026-12-25, 11 of 12 numbers were found, French and Québec ones included, 7 with a cover. The owner's shelf is still to try.
+UX:
+- Flow: scan the barcode → the book with its cover → New or used. Or + → Books → title or author → the edition
+- Surface: the same scan, search and item pages as games; the author stands where the platform does
+- States: "No book by that title" with Add by hand; "Open Library can't be reached" when offline
+- Words: Books / Livres, Author / Auteur, Series / Série, New or used / Neuf ou usagé
+- Access: the count of results is read as it changes
+Status: in progress. Left: the owner's ten books, and the screens on the phone.
 
 ### S-022 Add a movie by its barcode
 As the user, I scan a DVD, Blu-ray or 4K disc and get the movie and its format.

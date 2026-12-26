@@ -112,7 +112,7 @@ private fun Form(model: LibraryModel, item: ItemDetail, copy: CopyDetail?, onDon
         if (isPaidWrong || isValueWrong || isSaving) return
         isSaving = true
         val edit = CopyEdit(
-            completeness, if (completeness == copy?.completeness) conditions else conditions.only(Part.of(completeness)),
+            completeness, if (completeness == copy?.completeness) conditions else conditions.only(Part.of(completeness, item.kind)),
             Amount.cents(paid.typed)?.let { Money(it, paidCurrency) }, addedOn, place.typed, tags.typed, notes.typed,
         )
         scope.launch {
@@ -136,14 +136,14 @@ private fun Form(model: LibraryModel, item: ItemDetail, copy: CopyDetail?, onDon
         ) {
             Column {
                 Text(item.title, style = MaterialTheme.typography.titleLarge)
-                item.platform?.let { Text(platformLabel(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                originOf(item.kind, item.platform, item.author)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             Column {
-                Title(R.string.completeness)
-                CompletenessChips(completeness, ::choose)
+                Title(item.kind.completenessName)
+                CompletenessChips(completeness, item.kind, ::choose)
             }
             // Only what comes with it, and what was graded before.
-            val parts = Part.entries.filter { it in Part.of(completeness) || conditions[it] != null }
+            val parts = Part.entries.filter { it in Part.of(completeness, item.kind) || conditions[it] != null }
             if (parts.isNotEmpty()) Column {
                 Title(R.string.condition)
                 for (part in parts) Grade(part, conditions[part]) { conditions = conditions.with(part, it) }

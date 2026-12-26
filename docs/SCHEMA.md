@@ -10,13 +10,14 @@ Money is whole cents with an ISO 4217 currency. Empty means not known, never 0 o
 ## item: what a thing is
 | Column | Holds |
 | --- | --- |
-| kind | `game`, `console`, `accessory` (later `book`, `movie`, `coin`) |
+| kind | `game`, `console`, `accessory`, `book` (later `movie`, `coin`) |
 | title | as the person or their import wrote it |
 | platform | LaunchBox's name for it, or the import's when Collecium doesn't know it |
+| author, series | a book's, which has no platform; several authors are separated by commas, and the series ends with the book's number in it (since version 4) |
 | country | where this edition was sold |
 | year, developer, publisher, genres | facts; the catalog fills the empty ones |
 | catalogId | LaunchBox's DatabaseID, empty until the game is found |
-| cover | LaunchBox's file name for the front cover, kept beside the library and never synced; or `photo-<uuid>.webp`, the person's own, which backups hold and sync will carry |
+| cover | LaunchBox's file name for the front cover, kept beside the library and never synced; `openlibrary-<id>.jpg`, a book's from Open Library; or `photo-<uuid>.webp`, the person's own, which backups hold and sync will carry |
 | isLeft | 1 when the person said the catalog doesn't have it: still tried with each new catalog, no longer to review (since version 3) |
 
 ## copy: one you own or want
@@ -24,7 +25,7 @@ Money is whole cents with an ISO 4217 currency. Empty means not known, never 0 o
 | --- | --- |
 | itemId | its item |
 | status | `owned`, `wanted` |
-| completeness | `loose`, `complete`, `new`, `digital` |
+| completeness | `loose`, `complete`, `new`, `digital`. A book is `new`, `complete` (shown as Used) or `digital` (E-book) |
 | conditionItem, conditionBox, conditionManual, conditionOther | 1 to 5 |
 | paidCents, soldCents, currency | |
 | addedOn | a day, `2026-12-25` |

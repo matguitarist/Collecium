@@ -33,7 +33,7 @@ class ShelfSearch(copies: List<ShelfCopy>) {
 
     private val entries = copies.map { copy ->
         val platform = copy.platform?.let { "$it ${Platform.named(it)?.label.orEmpty()}" }
-        Entry(copy, TitleKey.of(copy.title), words(listOfNotNull(copy.title, platform, copy.tags, copy.place).joinToString(" ")))
+        Entry(copy, TitleKey.of(copy.title), words(listOfNotNull(copy.title, platform, copy.author, copy.tags, copy.place).joinToString(" ")))
     }
 
     fun find(text: String): List<ShelfCopy> {

@@ -77,6 +77,9 @@ private struct Sidebar: View {
         List(selection: Binding { model.place } set: { model.place = $0 ?? .collection }) {
             Label("Collection", systemImage: "books.vertical").badge(model.count(.collection)).tag(LibraryModel.Place.collection)
             Label("Wishlist", systemImage: "heart").badge(model.count(.wishlist)).tag(LibraryModel.Place.wishlist)
+            if model.hasBooks {
+                Label("Books", systemImage: "book.closed").badge(model.count(.books)).tag(LibraryModel.Place.books)
+            }
             let toReview = model.count(.review)
             if toReview > 0 || model.place == .review {
                 Label("To Review", systemImage: "questionmark.circle").badge(toReview).tag(LibraryModel.Place.review)

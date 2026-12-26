@@ -1,7 +1,7 @@
 import Foundation
 
 /// The raw values are what the database keeps, on Android too: they never change.
-public enum ItemKind: String, Sendable, CaseIterable { case game, console, accessory }
+public enum ItemKind: String, Sendable, CaseIterable { case game, console, accessory, book }
 
 public enum CopyStatus: String, Sendable { case owned, wanted }
 
@@ -66,10 +66,12 @@ public struct ShelfCopy: Identifiable, Hashable, Sendable {
     public var codes: [String]
     /// The person said the catalog doesn't have it: no longer to review.
     public var isLeft: Bool
+    /// A book's, as its platform is a game's.
+    public var author: String?
 
     public init(id: String, itemId: String, kind: ItemKind = .game, title: String, platform: String? = nil, status: CopyStatus = .owned,
                 cover: String? = nil, isMatched: Bool = true, completeness: Completeness? = nil, addedOn: Day? = nil, paid: Money? = nil,
-                value: Money? = nil, tags: String? = nil, place: String? = nil, codes: [String] = [], isLeft: Bool = false) {
+                value: Money? = nil, tags: String? = nil, place: String? = nil, codes: [String] = [], isLeft: Bool = false, author: String? = nil) {
         self.id = id
         self.itemId = itemId
         self.kind = kind
@@ -86,6 +88,7 @@ public struct ShelfCopy: Identifiable, Hashable, Sendable {
         self.place = place
         self.codes = codes
         self.isLeft = isLeft
+        self.author = author
     }
 
     /// A game the catalog doesn't know, which the person hasn't settled.
@@ -131,4 +134,6 @@ public struct ItemDetail: Identifiable, Hashable, Sendable {
     public let genres: String?
     public let copies: [CopyDetail]
     public let values: [Completeness: ItemValue]
+    public let author: String?
+    public let series: String?
 }

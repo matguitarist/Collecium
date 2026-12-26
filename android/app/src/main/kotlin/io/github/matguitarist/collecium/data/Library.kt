@@ -32,12 +32,13 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     override fun onConfigure(database: SQLiteDatabase) = database.setForeignKeyConstraintsEnabled(true)
 
-    override fun onCreate(database: SQLiteDatabase) = (SCHEMA + SCANNING + REVIEWING).forEach(database::execSQL)
+    override fun onCreate(database: SQLiteDatabase) = (SCHEMA + SCANNING + REVIEWING + BOOKS).forEach(database::execSQL)
 
-    /** Only ever adds. Each step stays as it was released. */
+    /** Loses nothing of the person's. Each step stays as it was released. */
     override fun onUpgrade(database: SQLiteDatabase, from: Int, to: Int) {
         if (from < 2) SCANNING.forEach(database::execSQL)
         if (from < 3) database.execSQL(REVIEWING)
+        if (from < 4) (BOOKS + BOOKS_AGAIN).forEach(database::execSQL)
     }
 
     /** Every copy, by title. */
@@ -46,7 +47,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
            copy.completeness, copy.addedOn, copy.paidCents, copy.currency,
            (SELECT cents || ' ' || currency FROM value WHERE value.itemId = item.id AND value.completeness = copy.completeness
             AND value.deletedAt IS NULL ORDER BY value.asOf DESC, value.createdAt DESC LIMIT 1),
-           copy.tags, copy.place, (SELECT GROUP_CONCAT(code, ' ') FROM barcode WHERE barcode.itemId = item.id), item.isLeft
+           copy.tags, copy.place, (SELECT GROUP_CONCAT(code, ' ') FROM barcode WHERE barcode.itemId = item.id), item.isLeft, item.author
            FROM copy JOIN item ON item.id = copy.itemId WHERE copy.deletedAt IS NULL AND item.deletedAt IS NULL
            ORDER BY item.title COLLATE LOCALIZED, item.id, copy.createdAt""", null,
     ).map { row ->
@@ -60,7 +61,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             paid = if (row.isNull(10)) null else Money(row.getLong(10), row.getString(11) ?: "USD"),
             value = row.getString(12)?.split(' ')?.let { (cents, currency) -> Money(cents.toLong(), currency) },
             tags = row.getString(13), place = row.getString(14), codes = row.getString(15)?.split(' ').orEmpty(),
-            isLeft = row.getInt(16) == 1,
+            isLeft = row.getInt(16) == 1, author = row.getString(17),
         )
     }
 
@@ -175,13 +176,14 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             row.getString(0) to ItemValue(Money(row.getLong(1), row.getString(2)), isImported = row.getString(3) == "import", LocalDate.parse(row.getString(4)))
         }.toMap()
         return database.rawQuery(
-            "SELECT kind, title, platform, cover, year, developer, publisher, genres, catalogId FROM item WHERE id = ? AND deletedAt IS NULL", arrayOf(id),
+            "SELECT kind, title, platform, cover, year, developer, publisher, genres, catalogId, author, series FROM item WHERE id = ? AND deletedAt IS NULL", arrayOf(id),
         ).map { row ->
             ItemDetail(
                 id = id, kind = ItemKind.entries.firstOrNull { it.id == row.getString(0) } ?: ItemKind.Accessory, title = row.getString(1),
                 platform = row.getString(2), cover = row.getString(3), year = row.int(4), developer = row.getString(5),
                 publisher = row.getString(6), genres = row.getString(7), catalogId = if (row.isNull(8)) null else row.getLong(8),
                 copies = copies, values = Completeness.entries.mapNotNull { kind -> values[kind.id]?.let { kind to it } }.toMap(),
+                author = row.getString(9), series = row.getString(10),
             )
         }.firstOrNull()
     }
@@ -322,6 +324,9 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     /** What the service said of [code], kept so it's never asked again, and the game that is, when the catalog has it. */
     fun answer(code: String, name: String?, match: FoundGame?) = answer(code, name) { database -> match?.let { itemFor(database, it) } }
 
+    /** The book a number is, or null when nobody knows it. */
+    fun answer(isbn: String, book: FoundBook?) = answer(isbn, book?.title) { database -> book?.let { itemFor(database, it, isbn) } }
+
     private fun answer(code: String, name: String?, itemOf: (SQLiteDatabase) -> String?) = writing { database ->
         val item = itemOf(database)
         database.execSQL("DELETE FROM barcode WHERE code = ?", arrayOf(code))
@@ -336,6 +341,8 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     /** The person says which game a scan is. */
     fun choose(scan: String, match: FoundGame) = choose(scan) { database -> itemFor(database, match) }
+
+    fun choose(scan: String, book: FoundBook) = choose(scan) { database -> itemFor(database, book, null) }
 
     private fun choose(scan: String, itemOf: (SQLiteDatabase) -> String) {
         val (code, name) = readableDatabase.rawQuery(
@@ -369,6 +376,8 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         put("kind", edit.kind.id)
         put("title", edit.title)
         put("platform", edit.platform)
+        put("author", edit.author)
+        put("series", edit.series)
         put("cover", edit.cover)
         put("updatedAt", now())
     }
@@ -377,8 +386,9 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     private fun itemFor(database: SQLiteDatabase, edit: ItemEdit, country: String?): String {
         val known = database.rawQuery(
             """SELECT item.id FROM item LEFT JOIN copy ON copy.itemId = item.id AND copy.deletedAt IS NULL
-               WHERE kind = ? AND title = ? COLLATE NOCASE AND IFNULL(platform, '') = ? AND item.deletedAt IS NULL ORDER BY copy.id IS NULL LIMIT 1""",
-            arrayOf(edit.kind.id, edit.title, edit.platform.orEmpty()),
+               WHERE kind = ? AND title = ? COLLATE NOCASE AND IFNULL(platform, '') = ? AND IFNULL(author, '') = ? COLLATE NOCASE
+               AND item.deletedAt IS NULL ORDER BY copy.id IS NULL LIMIT 1""",
+            arrayOf(edit.kind.id, edit.title, edit.platform.orEmpty(), edit.author.orEmpty()),
         ).map { it.getString(0) }.firstOrNull()
         if (known != null) {
             if (edit.cover != null) database.execSQL("UPDATE item SET cover = ?, updatedAt = ? WHERE id = ?", arrayOf(edit.cover, now(), known))
@@ -399,8 +409,11 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     ).map { it.getString(0) to it.getString(1) }
 
     /** Adds a game picked by its title, or gives the item when it's already here. */
-    fun add(match: FoundGame): String = writing { database ->
-        val item = itemFor(database, match)
+    fun add(match: FoundGame): String = add { itemFor(it, match) }
+    fun add(book: FoundBook): String = add { itemFor(it, book, null) }
+
+    private fun add(itemOf: (SQLiteDatabase) -> String): String = writing { database ->
+        val item = itemOf(database)
         if (copyOf(database, item, null) == null) addCopy(database, item)
         item
     }
@@ -408,6 +421,10 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     /** Puts a game picked by its title on the wishlist, once. One that's owned can be wanted again. */
     fun wish(match: FoundGame) {
         take(writing { itemFor(it, match) }, CopyStatus.Wanted)
+    }
+
+    fun wish(book: FoundBook) {
+        take(writing { itemFor(it, book, null) }, CopyStatus.Wanted)
     }
 
     /** One more of a game that was already there, or that was wanted. */
@@ -452,13 +469,14 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     /** The scans on screen, last first. Those that are settled go when the next session starts. */
     fun scans(): List<Scan> = readableDatabase.rawQuery(
-        """SELECT scan.id, scan.code, scan.state, scan.itemId, COALESCE(item.title, barcode.name), item.platform, item.cover
+        """SELECT scan.id, scan.code, scan.state, scan.itemId, COALESCE(item.title, barcode.name), item.platform, item.cover, item.kind, item.author
            FROM scan LEFT JOIN item ON item.id = scan.itemId LEFT JOIN barcode ON barcode.code = scan.code
            ORDER BY scan.createdAt DESC, scan.rowid DESC""", null,
     ).map { row ->
         Scan(
             id = row.getString(0), code = row.getString(1), state = ScanState.entries.first { it.id == row.getString(2) },
             itemId = row.getString(3), title = row.getString(4), platform = row.getString(5), cover = row.getString(6),
+            kind = ItemKind.entries.firstOrNull { it.id == row.getString(7) }, author = row.getString(8),
         )
     }
 
@@ -523,6 +541,31 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         return item.getAsString("id")
     }
 
+    /**
+     * The item for a book: one already here under the same title and author. With an [isbn], one that has a number of its
+     * own is another edition.
+     */
+    private fun itemFor(database: SQLiteDatabase, book: FoundBook, isbn: String?): String {
+        val known = database.rawQuery(
+            """SELECT item.id FROM item LEFT JOIN copy ON copy.itemId = item.id AND copy.deletedAt IS NULL
+               WHERE kind = 'book' AND title = ? COLLATE NOCASE AND IFNULL(author, '') = ? COLLATE NOCASE AND item.deletedAt IS NULL
+               AND (? = '' OR NOT EXISTS (SELECT 1 FROM barcode WHERE barcode.itemId = item.id))
+               ORDER BY copy.id IS NULL, copy.status, item.createdAt LIMIT 1""", arrayOf(book.title, book.author.orEmpty(), isbn.orEmpty()),
+        ).map { it.getString(0) }.firstOrNull()
+        if (known != null) return known
+        val item = record(null).apply {
+            put("kind", ItemKind.Book.id)
+            put("title", book.title)
+            put("author", book.author)
+            put("series", book.series)
+            put("publisher", book.publisher)
+            put("year", book.year)
+            put("cover", book.cover)
+        }
+        database.insertOrThrow("item", null, item)
+        return item.getAsString("id")
+    }
+
     private fun Cursor.int(column: Int): Int? = if (isNull(column)) null else getInt(column)
 
     private fun record(batch: String?) = ContentValues().apply {
@@ -581,7 +624,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     }
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
 
         /** In the order they refer to each other. */
         private val KEPT = listOf("item", "copy", "value", "barcode")
@@ -597,6 +640,13 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             "CREATE TABLE scan($RECORD, code TEXT NOT NULL, state TEXT NOT NULL, itemId TEXT, copyId TEXT)",
         )
         private const val REVIEWING = "ALTER TABLE item ADD COLUMN isLeft INTEGER NOT NULL DEFAULT 0"
+        private val BOOKS = listOf("ALTER TABLE item ADD COLUMN author TEXT", "ALTER TABLE item ADD COLUMN series TEXT")
+
+        /** Books scanned before were looked up where there are none: they are asked about again. */
+        private val BOOKS_AGAIN = listOf(
+            "DELETE FROM barcode WHERE itemId IS NULL AND LENGTH(code) = 13 AND SUBSTR(code, 1, 3) IN ('978', '979')",
+            "UPDATE scan SET state = 'waiting' WHERE state = 'review' AND LENGTH(code) = 13 AND SUBSTR(code, 1, 3) IN ('978', '979')",
+        )
         private val SCHEMA = listOf(
             """CREATE TABLE item($RECORD, kind TEXT NOT NULL, title TEXT NOT NULL, platform TEXT, country TEXT, year INTEGER,
                 developer TEXT, publisher TEXT, genres TEXT, catalogId INTEGER, cover TEXT)""",

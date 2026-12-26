@@ -10,7 +10,7 @@ data class Wish(
         /** The wishlist of a [shelf], in its order. */
         fun of(shelf: List<ShelfCopy>): List<Wish> = shelf.filter { it.status == CopyStatus.Wanted }.map { copy ->
             val isOwned = shelf.any { it.status == CopyStatus.Owned && it.itemId == copy.itemId }
-            Wish(copy, isOwned, if (isOwned) null else OwnCheck.others(copy.title, shelf).firstOrNull())
+            Wish(copy, isOwned, if (isOwned) null else OwnCheck.others(copy.title, shelf, copy.kind, copy.author).firstOrNull())
         }
     }
 }

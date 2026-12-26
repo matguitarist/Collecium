@@ -67,7 +67,7 @@ class Covers(private val context: Context) {
     private suspend fun download(name: String, target: File): Boolean {
         val original = File(context.cacheDir, "cover-${UUID.randomUUID()}")
         return try {
-            Download.file("https://images.launchbox-app.com/$name", original, options = DownloadOptions(userAgent = "Android"))
+            Download.file(address(name), original, options = DownloadOptions(userAgent = "Android"))
             val picture = Pictures.convert(original.readBytes(), PictureStyle.Cover) ?: return false
             folder.mkdirs()
             val partial = File(folder, ".${target.name}")
@@ -83,5 +83,12 @@ class Covers(private val context: Context) {
     private fun isFree(): Boolean {
         val network = context.getSystemService(ConnectivityManager::class.java)
         return network.activeNetwork != null && !network.isActiveNetworkMetered
+    }
+
+    companion object {
+        /** Where a cover comes from: a book's from Open Library, the others from LaunchBox. */
+        internal fun address(name: String): String =
+            Regex("openlibrary-(\\d+)\\.jpg").matchEntire(name)?.let { "https://covers.openlibrary.org/b/id/${it.groupValues[1]}-L.jpg" }
+                ?: "https://images.launchbox-app.com/$name"
     }
 }

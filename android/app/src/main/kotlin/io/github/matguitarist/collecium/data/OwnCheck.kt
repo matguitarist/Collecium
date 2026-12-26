@@ -13,20 +13,21 @@ data class OwnCheck(
     /** Set by the person's own tap, and what Undo takes back. */
     val taken: Taken? = null,
     val isWanted: Boolean = false,
+    val kind: ItemKind? = null, val author: String? = null,
 ) {
     enum class State { Looking, Owned, Wanted, OtherVersion, NotOwned, Unknown, Offline, LimitReached }
 
     companion object {
         fun of(code: String, item: ItemDetail, shelf: List<ShelfCopy>): OwnCheck {
             val owned = item.copies.filter { it.status == CopyStatus.Owned }
-            val others = others(item.title, shelf).filter { it.itemId != item.id }
+            val others = others(item.title, shelf, item.kind, item.author).filter { it.itemId != item.id }
             val state = when {
                 owned.isNotEmpty() -> State.Owned
                 others.isNotEmpty() -> State.OtherVersion
                 item.copies.isNotEmpty() -> State.Wanted
                 else -> State.NotOwned
             }
-            return OwnCheck(code, state, item.title, item.platform, item.cover, item.id, owned, others, isWanted = item.copies.any { it.status == CopyStatus.Wanted })
+            return OwnCheck(code, state, item.title, item.platform, item.cover, item.id, owned, others, isWanted = item.copies.any { it.status == CopyStatus.Wanted }, kind = item.kind, author = item.author)
         }
 
         /** When only a shop's name for it is known: it may still be a game that's here. */
@@ -35,9 +36,13 @@ data class OwnCheck(
             return OwnCheck(code, if (others.isEmpty()) State.Unknown else State.OtherVersion, title = name, others = others)
         }
 
-        internal fun others(title: String, shelf: List<ShelfCopy>): List<ShelfCopy> {
+        /** A game isn't another version of the book it's from, nor is a book by someone else. */
+        internal fun others(title: String, shelf: List<ShelfCopy>, kind: ItemKind = ItemKind.Game, author: String? = null): List<ShelfCopy> {
             val key = editionless(title).ifEmpty { return emptyList() }
-            return shelf.filter { it.status == CopyStatus.Owned && editionless(it.title) == key }.distinctBy { it.itemId }
+            fun isBy(copy: ShelfCopy) = author == null || copy.author == null || TitleKey.of(author) == TitleKey.of(copy.author)
+            return shelf.filter {
+                it.status == CopyStatus.Owned && (it.kind == ItemKind.Book) == (kind == ItemKind.Book) && editionless(it.title) == key && isBy(it)
+            }.distinctBy { it.itemId }
         }
 
         /** The title's key without the edition it says it is: "Paper Harbor: Gold Edition" is Paper Harbor. */

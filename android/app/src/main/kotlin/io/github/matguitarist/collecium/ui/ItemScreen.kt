@@ -79,9 +79,9 @@ fun ItemScreen(
             val owned = item.copies.filter { it.status == CopyStatus.Owned }
             val wanted = item.copies.filter { it.status == CopyStatus.Wanted }
             if (owned.isNotEmpty()) item("owned") { Heading(if (owned.size == 1) R.string.your_copy else R.string.your_copies) }
-            items(owned, key = { it.id }) { Copy(it, item.values[it.completeness]) { onEdit(it.id) } }
+            items(owned, key = { it.id }) { Copy(it, item.kind, item.values[it.completeness]) { onEdit(it.id) } }
             if (wanted.isNotEmpty()) item("wanted") { Heading(R.string.on_wishlist) }
-            items(wanted, key = { it.id }) { Copy(it, item.values[it.completeness], onBuy = { buying = it.id }) { onEdit(it.id) } }
+            items(wanted, key = { it.id }) { Copy(it, item.kind, item.values[it.completeness], onBuy = { buying = it.id }) { onEdit(it.id) } }
             item("another") {
                 TextButton({ onEdit(null) }, Modifier.padding(horizontal = 8.dp).testTag("another")) { Text(stringResource(R.string.another_copy)) }
             }
@@ -93,7 +93,7 @@ fun ItemScreen(
                 }
             }
             val facts = listOf(
-                R.string.year to item.year?.toString(), R.string.developer to item.developer,
+                R.string.series to item.series, R.string.year to item.year?.toString(), R.string.developer to item.developer,
                 R.string.publisher to item.publisher, R.string.genres to item.genres,
             ).mapNotNull { (name, fact) -> fact?.takeIf { it.isNotBlank() }?.let { name to it } }
             if (facts.isNotEmpty() || summary != null) item("about") {
@@ -105,7 +105,7 @@ fun ItemScreen(
             }
         }
         item.copies.firstOrNull { it.id == buying }?.let { copy ->
-            BoughtSheet(item.title, copy.completeness, { buying = null }) { completeness, paid -> onBuy(copy.id, completeness, paid) }
+            BoughtSheet(item.title, item.kind, copy.completeness, { buying = null }) { completeness, paid -> onBuy(copy.id, completeness, paid) }
         }
     }
 }
@@ -118,10 +118,10 @@ private fun Head(item: ItemDetail, covers: Covers) {
             item.title, Modifier.padding(top = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
         )
-        item.platform?.let {
+        originOf(item.kind, item.platform, item.author)?.let {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                PlatformTile(it, size = 24.dp)
-                Text(platformLabel(it), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                PlatformTile(tileOf(item.kind, item.platform), size = 24.dp)
+                Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -146,7 +146,7 @@ private fun BigCover(item: ItemDetail, covers: Covers) {
 @Composable
 private fun PlainBigCover(item: ItemDetail) {
     Surface(Modifier.size(160.dp), RoundedCornerShape(6.dp), MaterialTheme.colorScheme.surfaceContainerHighest) {
-        Box(contentAlignment = Alignment.Center) { PlatformTile(item.platform, size = 72.dp) }
+        Box(contentAlignment = Alignment.Center) { PlatformTile(tileOf(item.kind, item.platform), size = 72.dp) }
     }
 }
 
@@ -157,14 +157,14 @@ private fun Heading(text: Int) = Text(
 )
 
 @Composable
-private fun Copy(copy: CopyDetail, value: ItemValue?, onBuy: (() -> Unit)? = null, onEdit: () -> Unit) {
+private fun Copy(copy: CopyDetail, kind: ItemKind, value: ItemValue?, onBuy: (() -> Unit)? = null, onEdit: () -> Unit) {
     val language = LocalConfiguration.current.locales[0]
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
         MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp)) {
-            copy.completeness?.let { Fact(R.string.completeness, stringResource(it.label)) }
+            copy.completeness?.let { Fact(kind.completenessName, stringResource(it.label(kind))) }
             val worn = listOf(
                 copy.conditions.item to R.string.condition_item, copy.conditions.box to R.string.condition_box,
                 copy.conditions.manual to R.string.condition_manual, copy.conditions.other to R.string.condition_other,
@@ -213,10 +213,12 @@ private fun Fact(name: Int, fact: String) {
     }
 }
 
-val Completeness.label: Int
-    get() = when (this) {
-        Completeness.Loose -> R.string.loose
-        Completeness.Complete -> R.string.complete
-        Completeness.New -> R.string.new_copy
-        Completeness.Digital -> R.string.digital
-    }
+fun Completeness.label(kind: ItemKind): Int = when (this) {
+    Completeness.Loose -> R.string.loose
+    Completeness.Complete -> if (kind == ItemKind.Book) R.string.used else R.string.complete
+    Completeness.New -> R.string.new_copy
+    Completeness.Digital -> if (kind == ItemKind.Book) R.string.ebook else R.string.digital
+}
+
+/** What [Completeness] is called: a book is new or used. */
+val ItemKind.completenessName: Int get() = if (this == ItemKind.Book) R.string.new_or_used else R.string.completeness

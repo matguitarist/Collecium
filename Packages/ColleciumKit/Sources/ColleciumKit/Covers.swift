@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import PictureKit
 
-/// The covers beside the library. The catalog's are fetched from LaunchBox once and kept as HEIC, 1200 px at most. The
+/// The covers beside the library. A game's is fetched from LaunchBox and a book's from Open Library, once, and kept as HEIC, 1200 px at most. The
 /// person's own photos came with a backup, and can't be fetched again.
 public actor Covers {
     private let covers: URL
@@ -19,6 +19,11 @@ public actor Covers {
         covers = folder.appending(path: "covers")
         photos = folder.appending(path: "photos")
         self.fetch = fetch
+    }
+
+    static func address(_ name: String) -> URL {
+        if let book = name.wholeMatch(of: /openlibrary-([0-9]+)\.jpg/) { return URL(string: "https://covers.openlibrary.org/b/id/\(book.1)-L.jpg")! }
+        return URL(string: "https://images.launchbox-app.com")!.appending(path: name)
     }
 
     /// Nothing about the person goes with the request.
@@ -46,7 +51,7 @@ public actor Covers {
             await enter()
             defer { leave() }
             do {
-                let original = try await fetch(URL(string: "https://images.launchbox-app.com")!.appending(path: name))
+                let original = try await fetch(Self.address(name))
                 let picture = try await Pictures.convertAsync(original, to: .cover)
                 try FileManager.default.createDirectory(at: covers, withIntermediateDirectories: true)
                 try picture.data.write(to: file, options: .atomic)

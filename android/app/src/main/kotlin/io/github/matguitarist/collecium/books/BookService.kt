@@ -1,0 +1,139 @@
+package io.github.matguitarist.collecium.books
+
+import io.github.matguitarist.collecium.data.FoundBook
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.text.Normalizer
+
+/**
+ * Open Library, then the Bibliothèque nationale de France for what it doesn't have. Both are free, without an account.
+ * Only the number or the words searched are sent. Everything here throws [IOException] when it can't be reached.
+ */
+object BookService {
+    /** Null when neither knows it. */
+    fun find(isbn: String): FoundBook? {
+        val data = get(address(isbn, "data"))
+        return readOpenLibrary(isbn, data, if (isbn in data) get(address(isbn, "details")) else "{}") ?: readNational(get(nationalAddress(isbn)))
+    }
+
+    /** Books by title, author or both, in the edition nearest to what was typed. */
+    fun search(text: String, language: String): List<FoundBook> = readSearch(get(searchAddress(text, language)), text)
+
+    internal fun address(isbn: String, what: String) = "https://openlibrary.org/api/books?bibkeys=ISBN:$isbn&format=json&jscmd=$what"
+
+    internal fun nationalAddress(isbn: String) =
+        "https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=dublincore&maximumRecords=1&query=" + encoded("bib.isbn adj \"$isbn\"")
+
+    /** Without "key", the editions come back empty. */
+    internal fun searchAddress(text: String, language: String) =
+        "https://openlibrary.org/search.json?q=${encoded(text)}&lang=$language&limit=20&fields=key,title,author_name,first_publish_year,cover_i," +
+            "editions,editions.title,editions.cover_i,editions.publish_date,editions.publisher"
+
+    private fun encoded(text: String) = URLEncoder.encode(text, "UTF-8")
+
+    private fun get(address: String): String {
+        val connection = URL(address).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 20_000
+            connection.setRequestProperty("User-Agent", "Android")
+            if (connection.responseCode != 200) throw IOException("${connection.url.host} answered ${connection.responseCode}")
+            return connection.inputStream.use { it.readBytes().decodeToString() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    // Open Library: "data" has the authors of every edition, "details" its series and its own cover.
+
+    internal fun readOpenLibrary(isbn: String, data: String, details: String): FoundBook? {
+        val book = json(data)["ISBN:$isbn"] as? JsonObject ?: return null
+        val edition = (json(details)["ISBN:$isbn"] as? JsonObject)?.get("details") as? JsonObject
+        val title = book.text("title") ?: return null
+        return FoundBook(
+            title = title,
+            author = book.list("authors").mapNotNull { (it as? JsonObject)?.text("name") }.joined(),
+            series = edition?.list("series")?.firstNotNullOfOrNull { it.text() }?.let(::seriesIn)?.takeIf { it.any(Char::isLetter) },
+            publisher = book.list("publishers").firstNotNullOfOrNull { (it as? JsonObject)?.text("name") },
+            year = yearIn(book.text("publish_date")),
+            cover = edition?.list("covers")?.firstNotNullOfOrNull(::cover),
+        )
+    }
+
+    internal fun readSearch(text: String, typed: String): List<FoundBook> {
+        val asked = words(typed)
+        return json(text).list("docs").mapNotNull { it as? JsonObject }.mapNotNull { work ->
+            val edition = (work["editions"] as? JsonObject)?.list("docs")?.firstOrNull() as? JsonObject
+            val title = work.text("title")
+            val local = edition?.text("title")
+            // The edition is the one in the person's language, unless the words typed are in the first title.
+            val isEdition = local != null && (title == null || words(local).count { it in asked } >= words(title).count { it in asked })
+            FoundBook(
+                title = (if (isEdition) local else title) ?: return@mapNotNull null,
+                author = work.list("author_name").mapNotNull { it.text() }.take(3).joined(),
+                publisher = if (isEdition) edition.list("publisher").firstNotNullOfOrNull { it.text() } else null,
+                year = if (isEdition) yearIn(edition.list("publish_date").firstNotNullOfOrNull { it.text() }) else (work["first_publish_year"] as? JsonPrimitive)?.longOrNull?.toInt(),
+                cover = (if (isEdition) edition else work)["cover_i"]?.let(::cover),
+            )
+        }.distinct()
+    }
+
+    private fun json(text: String): JsonObject = try {
+        Json.parseToJsonElement(text) as? JsonObject
+    } catch (_: IllegalArgumentException) {
+        null
+    } ?: throw IOException("Open Library's answer can't be read")
+
+    private fun JsonElement.text(): String? = (this as? JsonPrimitive)?.contentOrNull?.let(::tidy)?.ifEmpty { null }
+    private fun JsonObject.text(name: String): String? = get(name)?.text()
+    private fun JsonObject.list(name: String): List<JsonElement> = (get(name) as? JsonArray).orEmpty()
+    private fun cover(id: JsonElement): String? = (id as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 }?.let { "openlibrary-$it.jpg" }
+
+    // The BnF: Dublin Core, a line for each fact.
+
+    internal fun readNational(xml: String): FoundBook? {
+        fun all(name: String) = Regex("<dc:$name[^>]*>(.*?)</dc:$name>", RegexOption.DOT_MATCHES_ALL).findAll(xml).map { tidy(plain(it.groupValues[1])) }.toList()
+        // "Title / who made it", or "Title ([Edition 20]) who made it".
+        val title = all("title").firstOrNull()?.substringBefore(" / ")?.substringBefore(" ([")?.trim()?.ifEmpty { null } ?: return null
+        return FoundBook(
+            title = title,
+            // "Rowling, J. K. (1965-....). Auteur du texte"
+            author = all("creator").map { it.substringBefore(" (").substringBefore(". ") }.joined(),
+            publisher = all("publisher").firstOrNull()?.substringBefore(" ("),
+            year = yearIn(all("date").firstOrNull()),
+        )
+    }
+
+    private fun plain(xml: String) = xml.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&#39;", "'").replace("&amp;", "&")
+
+    // Both
+
+    /** Accents as one character, and without the marks libraries put around "Le" to sort titles. */
+    private fun tidy(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC).filter { it.code !in 0x80..0x9F }.replace(Regex("\\s+"), " ").trim()
+
+    private fun words(text: String) =
+        Normalizer.normalize(text, Normalizer.Form.NFD).lowercase().split(Regex("[^\\p{L}\\p{N}\\p{Mn}]+")).map { word -> word.filter { it.isLetterOrDigit() } }.filter { it.isNotEmpty() }.toSet()
+
+    private fun yearIn(date: String?): Int? = date?.let { Regex("(?<!\\d)(1[4-9]|20)\\d\\d(?!\\d)").find(it) }?.value?.toInt()
+
+    /** "Tintin (2)" and "Astérix -- 1." are Tintin 2 and Astérix 1. */
+    internal fun seriesIn(text: String): String {
+        val (name, number) = Regex("(.*?)[\\s,;:(#-]*(\\d*)[\\s.)]*").matchEntire(text)?.destructured ?: return text
+        return "$name $number".trim().ifEmpty { text }
+    }
+
+    /** "Tremblay, Michel" is Michel Tremblay. */
+    private fun List<String>.joined(): String? = map { name ->
+        val parts = name.split(',').map(String::trim)
+        if (parts.size == 2 && parts.none(String::isEmpty) && parts[1].trimEnd('.') !in setOf("Jr", "Sr", "II", "III")) "${parts[1]} ${parts[0]}" else name
+    }.distinct().joinToString(", ").ifEmpty { null }
+}

@@ -35,7 +35,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.matguitarist.collecium.R
+import io.github.matguitarist.collecium.books.Isbn
 import io.github.matguitarist.collecium.data.CopyStatus
+import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.OwnCheck
 import io.github.matguitarist.collecium.data.OwnCheck.State
@@ -68,15 +70,15 @@ private fun Answer(check: OwnCheck, model: LibraryModel, onItem: (String) -> Uni
             Text(stringResource(words), style = MaterialTheme.typography.headlineSmall)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            SmallCover(check.cover, check.platform, model.covers, 72.dp)
+            SmallCover(check.cover, if (Isbn.isBook(check.code)) BOOK_TILE else tileOf(check.kind, check.platform), model.covers, 72.dp)
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Text(check.title ?: check.code, style = MaterialTheme.typography.titleMedium)
-                check.platform?.let { Detail(platformLabel(it)) }
+                originOf(check.kind, check.platform, check.author)?.let { Detail(it) }
                 if (check.isWanted && check.state != State.Wanted && taken == null) Detail(stringResource(R.string.check_wanted))
-                for (copy in check.copies) listOfNotNull(copy.completeness?.let { stringResource(it.label) }, copy.place).joinToString(", ")
+                for (copy in check.copies) listOfNotNull(copy.completeness?.let { stringResource(it.label(check.kind ?: ItemKind.Game)) }, copy.place).joinToString(", ")
                     .takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                 for (other in check.others) Text(
-                    listOfNotNull(other.title, other.platform?.let(::platformLabel), other.completeness?.let { stringResource(it.label) }).joinToString(", "),
+                    listOfNotNull(other.title, other.origin, other.completeness?.let { stringResource(it.label(other.kind)) }).joinToString(", "),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }

@@ -84,8 +84,8 @@
     <string name="light_on">Allumer la lampe</string>
     <string name="light_off">Éteindre la lampe</string>
     <string name="type_barcode">Saisir un code-barres</string>
-    <string name="barcode">Code-barres</string>
-    <string name="barcode_wrong">Ce numéro n’est pas un code-barres. Vérifiez les chiffres.</string>
+    <string name="barcode">Code-barres ou ISBN</string>
+    <string name="barcode_wrong">Ce numéro n’est ni un code-barres ni un ISBN. Vérifiez les chiffres.</string>
     <string name="look_up">Chercher</string>
     <string name="camera_needed">Collecium a besoin de la caméra pour lire les codes-barres. Rien n’est enregistré.</string>
     <string name="allow_camera">Autoriser la caméra</string>
@@ -98,14 +98,13 @@
     <string name="scan_wanted">Sur votre liste de souhaits</string>
     <string name="scan_bought">Passé dans votre collection</string>
     <string name="scan_unknown">Code-barres inconnu</string>
-    <string name="scan_which">Quel jeu est-ce ?</string>
     <string name="undo">Annuler</string>
     <string name="add_another">Ajouter un autre</string>
     <string name="bought_it">Je l’ai acheté</string>
     <string name="find_it">Trouver</string>
     <string name="remove">Retirer</string>
     <string name="wrong_game">Mauvais jeu ?</string>
-    <string name="add_by_title">Ajouter un jeu par titre</string>
+    <string name="add_by_title">Ajouter par titre</string>
     <string name="choose_game">Quel jeu est-ce ?</string>
     <string name="game_title">Titre</string>
     <string name="no_results">Aucun jeu de ce nom</string>
@@ -221,7 +220,7 @@
     <string name="import_row_detail">Depuis GAMEYE</string>
     <string name="catalog_row_detail">Titres et boîtiers, sur ce téléphone</string>
     <string name="version">Collecium %1$s</string>
-    <string name="credits">Jeux et boîtiers : LaunchBox Games Database. Codes-barres : UPCitemdb.</string>
+    <string name="credits">Jeux et boîtiers : LaunchBox Games Database. Livres : Open Library et la Bibliothèque nationale de France. Autres codes-barres : UPCitemdb.</string>
     <string name="tab_wishlist">Souhaits</string>
     <string name="by_hand">Ajouter à la main</string>
     <string name="add_by_hand">Ajouter « %1$s » à la main</string>
@@ -240,6 +239,17 @@
     <string name="photo_no_camera">La caméra n’est pas disponible. Autorisez-la dans les paramètres d’Android, ou choisissez une photo.</string>
     <string name="find_in_catalog">Trouver au catalogue</string>
     <string name="without_platform">Sans plateforme</string>
+    <string name="choose_item">Lequel est-ce ?</string>
+    <string name="type_books_detail">Trouvés en ligne par leur ISBN ou leur titre</string>
+    <string name="wrong_book">Mauvais livre ?</string>
+    <string name="kind_book">Livre</string>
+    <string name="author">Auteur</string>
+    <string name="series">Série</string>
+    <string name="used">Usagé</string>
+    <string name="ebook">Livre numérique</string>
+    <string name="new_or_used">Neuf ou usagé</string>
+    <string name="no_books">Aucun livre de ce titre</string>
+    <string name="books_offline">Open Library est injoignable. Vérifiez votre connexion, puis réessayez.</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s jeu</item>
         <item quantity="many">%1$s jeux</item>
@@ -304,5 +314,10 @@
         <item quantity="one">Vous avez %1$d exemplaire ici en ce moment.</item>
         <item quantity="many">Vous avez %1$d exemplaires ici en ce moment.</item>
         <item quantity="other">Vous avez %1$d exemplaires ici en ce moment.</item>
+    </plurals>
+    <plurals name="books">
+        <item quantity="one">%1$d livre</item>
+        <item quantity="many">%1$d livres</item>
+        <item quantity="other">%1$d livres</item>
     </plurals>
 </resources>

@@ -1,18 +1,26 @@
 package io.github.matguitarist.collecium.data
 
+import io.github.matguitarist.collecium.books.Isbn
 import io.github.matguitarist.collecium.catalog.CatalogMatch
 import java.time.LocalDate
 
 /** What the app can hold, each with its own pages, catalog and imports. A type that isn't ready is shown, not offered. */
-enum class CollectionType(val isReady: Boolean) { Games(true), Books(false), Movies(false), Coins(false) }
+enum class CollectionType(val isReady: Boolean) { Games(true), Books(true), Movies(false), Coins(false) }
 
 /** [id] is what the database keeps: it never changes. */
-enum class ItemKind(val id: String) { Game("game"), Console("console"), Accessory("accessory") }
+enum class ItemKind(val id: String) { Game("game"), Console("console"), Accessory("accessory"), Book("book") }
 
 enum class CopyStatus(val id: String) { Owned("owned"), Wanted("wanted") }
 
 /** What came with the copy. */
-enum class Completeness(val id: String) { Loose("loose"), Complete("complete"), New("new"), Digital("digital") }
+enum class Completeness(val id: String) {
+    Loose("loose"), Complete("complete"), New("new"), Digital("digital");
+
+    companion object {
+        /** A book has no box to be without: it's new, used, or an e-book. */
+        fun of(kind: ItemKind): List<Completeness> = if (kind == ItemKind.Book) listOf(New, Complete, Digital) else entries
+    }
+}
 
 /** How worn each part is, from 1 to 5. Null is not known. */
 data class Conditions(val item: Int? = null, val box: Int? = null, val manual: Int? = null, val other: Int? = null) {
@@ -39,7 +47,7 @@ enum class Part {
 
     companion object {
         /** What comes with a copy: a new one is judged by its box, a digital one has nothing to wear out. */
-        fun of(completeness: Completeness?): Set<Part> = when (completeness) {
+        fun of(completeness: Completeness?, kind: ItemKind = ItemKind.Game): Set<Part> = if (kind == ItemKind.Book && completeness != Completeness.Digital) setOf(Item) else when (completeness) {
             Completeness.Complete -> entries.toSet()
             Completeness.New -> setOf(Box)
             Completeness.Digital -> emptySet()
@@ -68,6 +76,8 @@ data class ShelfCopy(
     val codes: List<String> = emptyList(),
     /** The person said the catalog doesn't have it: it's still tried with each new one, and no longer to review. */
     val isLeft: Boolean = false,
+    /** A book's, as its platform is a game's. */
+    val author: String? = null,
 )
 
 /** Whole cents, and an ISO 4217 currency. */
@@ -90,7 +100,7 @@ data class CopyEdit(
 data class ItemDetail(
     val id: String, val kind: ItemKind, val title: String, val platform: String?, val cover: String?, val year: Int?,
     val developer: String?, val publisher: String?, val genres: String?, val catalogId: Long?,
-    val copies: List<CopyDetail>, val values: Map<Completeness, ItemValue>,
+    val copies: List<CopyDetail>, val values: Map<Completeness, ItemValue>, val author: String? = null, val series: String? = null,
 )
 
 /**
@@ -98,6 +108,11 @@ data class ItemDetail(
  * and year aren't this one's. Its item is matched by itself once a newer catalog has it.
  */
 data class FoundGame(val match: CatalogMatch, val platform: String, val country: String?, val isElsewhere: Boolean = false)
+
+/** A book as a library knows it. Its cover is Open Library's. */
+data class FoundBook(
+    val title: String, val author: String? = null, val series: String? = null, val publisher: String? = null, val year: Int? = null, val cover: String? = null,
+)
 
 /** What became of a scan. [id] is what the database keeps. */
 enum class ScanState(val id: String) {
@@ -118,9 +133,12 @@ enum class ScanState(val id: String) {
 
 data class Scan(
     val id: String, val code: String, val state: ScanState, val itemId: String?, val title: String?, val platform: String?, val cover: String?,
-)
+    val kind: ItemKind? = null, val author: String? = null,
+) {
+    val isBook: Boolean get() = kind?.let { it == ItemKind.Book } ?: Isbn.isBook(code)
+}
 
 data class KnownCode(val name: String?, val itemId: String?, val isRefused: Boolean)
 
 /** What the person says of an item the catalog doesn't have. [cover]: a photo of theirs. */
-data class ItemEdit(val title: String, val kind: ItemKind, val platform: String?, val cover: String?)
+data class ItemEdit(val title: String, val kind: ItemKind, val platform: String?, val cover: String?, val author: String? = null, val series: String? = null)

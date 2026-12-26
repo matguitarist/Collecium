@@ -23,9 +23,9 @@ class ShelfViewTest {
 
     private val shelf = cases.getValue("copies").jsonArray.map { it.jsonObject }.mapIndexed { index, copy ->
         ShelfCopy(
-            id = "$index", itemId = "$index", kind = ItemKind.Game, title = copy.text("title")!!, platform = copy.text("platform"), status = CopyStatus.Owned,
+            id = "$index", itemId = "$index", kind = if ("author" in copy) ItemKind.Book else ItemKind.Game, title = copy.text("title")!!, platform = copy.text("platform"), status = CopyStatus.Owned,
             cover = null, isMatched = true, addedOn = copy.text("addedOn")?.let(LocalDate::parse), paid = copy.money("paid"), value = copy.money("value"),
-            tags = copy.text("tags"), codes = copy["codes"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
+            author = copy.text("author"), tags = copy.text("tags"), codes = copy["codes"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
         )
     }
 

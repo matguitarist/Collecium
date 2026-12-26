@@ -42,7 +42,7 @@ struct LibraryTests {
         for bad in ["", "{}", "[]", String(text.dropLast(20)), text.replacing("\"collecium\"", with: "\"other\""), text.replacing("\"id\":", with: "\"x\":")] {
             #expect(throws: Backup.Failure.notABackup) { try Backup(reading: Data(bad.utf8)) }
         }
-        #expect(throws: Backup.Failure.tooNew) { try Backup(reading: Data(text.replacing("\"version\":3", with: "\"version\":4").utf8)) }
+        #expect(throws: Backup.Failure.tooNew) { try Backup(reading: Data(text.replacing("\"version\":3", with: "\"version\":5").utf8)) }
 
         let library = try Library(at: Shared.scratch().appending(path: "library.db"))
         try library.restore(try Backup(reading: good))
@@ -52,14 +52,15 @@ struct LibraryTests {
         #expect(try library.shelf().count == 6)
     }
 
-    /// Android's versions 1 and 2, before barcodes and before the review list.
-    @Test(arguments: [1, 2]) func anOlderLibraryIsBroughtUpToDate(version: Int) throws {
+    /// Android's versions 1 to 3: before barcodes, the review list, and books.
+    @Test(arguments: [1, 2, 3]) func anOlderLibraryIsBroughtUpToDate(version: Int) throws {
         let file = Shared.scratch().appending(path: "library.db")
         do {
             _ = try Library(at: file)
             let queue = try DatabaseQueue(path: file.path)
             try queue.write { db in
-                try db.execute(sql: "ALTER TABLE item DROP COLUMN isLeft")
+                try db.execute(sql: "ALTER TABLE item DROP COLUMN author; ALTER TABLE item DROP COLUMN series")
+                if version < 3 { try db.execute(sql: "ALTER TABLE item DROP COLUMN isLeft") }
                 if version == 1 { try db.execute(sql: "DROP TABLE barcode; DROP TABLE scan") }
                 try db.execute(sql: "INSERT INTO item (id, createdAt, updatedAt, kind, title) VALUES ('i', '', '', 'game', 'Kept')")
                 try db.execute(sql: "INSERT INTO copy (id, createdAt, updatedAt, itemId, status) VALUES ('c', '', '', 'i', 'owned')")
@@ -68,6 +69,18 @@ struct LibraryTests {
         }
         #expect(try Library(at: file).shelf().map(\.title) == ["Kept"])
         #expect(try Library(at: file).shelf().first?.isToReview == true)
+    }
+
+    @Test func aBookKeepsItsAuthorAndSeries() throws {
+        let library = try Library(at: Shared.scratch().appending(path: "library.db"))
+        let dates: Backup.Row = ["createdAt": .text(""), "updatedAt": .text("")]
+        let item = dates.merging(["id": .text("i"), "kind": .text("book"), "title": .text("Zinc Tides"), "author": .text("Ana Blé"), "series": .text("Tides 2")]) { $1 }
+        let copy = dates.merging(["id": .text("c"), "itemId": .text("i"), "status": .text("owned")]) { $1 }
+        try library.restore(Backup(createdAt: .now, version: 4, tables: ["item": [item], "copy": [copy]]))
+        let book = try #require(try library.shelf().first)
+        #expect(book.kind == .book && book.author == "Ana Blé" && !book.isToReview)
+        #expect(try library.item("i")?.series == "Tides 2")
+        #expect(Covers.address("openlibrary-1234.jpg").absoluteString == "https://covers.openlibrary.org/b/id/1234-L.jpg")
     }
 
     @Test func aLibraryFromALaterVersionIsLeftAlone() throws {

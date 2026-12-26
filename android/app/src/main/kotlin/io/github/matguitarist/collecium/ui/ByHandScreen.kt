@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -77,13 +78,17 @@ fun ByHandScreen(model: LibraryModel, first: ItemEdit, isNew: Boolean, onBack: (
     val title = rememberTextFieldState(first.title)
     var kind by rememberSaveable { mutableStateOf(first.kind) }
     var platform by rememberSaveable { mutableStateOf(first.platform) }
+    val author = rememberTextFieldState(first.author.orEmpty())
+    val series = rememberTextFieldState(first.series.orEmpty())
     var cover by rememberSaveable { mutableStateOf(first.cover) }
     var isTried by rememberSaveable { mutableStateOf(false) }
     var isAsking by rememberSaveable { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val typed = title.text.toString().trim()
-    val edit = ItemEdit(typed, kind, platform, cover)
+    val isBook = kind == ItemKind.Book
+    fun ifBook(text: TextFieldState) = text.text.toString().trim().takeIf { isBook && it.isNotEmpty() }
+    val edit = ItemEdit(typed, kind, platform.takeIf { !isBook }, cover, ifBook(author), ifBook(series))
 
     /** The photo before it was this screen's own: it goes. */
     fun show(photo: String?) {
@@ -125,8 +130,11 @@ fun ByHandScreen(model: LibraryModel, first: ItemEdit, isNew: Boolean, onBack: (
                     for (each in ItemKind.entries) FilterChip(each == kind, { kind = each }, { Text(stringResource(each.one)) })
                 }
             }
-            PlatformField(platform) { platform = it }
-            PhotoField(model, cover, platform, sample, ::show)
+            if (isBook) {
+                OutlinedTextField(author, Modifier.fillMaxWidth().testTag("hand-author"), label = { Text(stringResource(R.string.author)) }, lineLimits = TextFieldLineLimits.SingleLine)
+                OutlinedTextField(series, Modifier.fillMaxWidth().testTag("hand-series"), label = { Text(stringResource(R.string.series)) }, lineLimits = TextFieldLineLimits.SingleLine)
+            } else PlatformField(platform) { platform = it }
+            PhotoField(model, cover, tileOf(kind, platform), sample, ::show)
         }
     }
     if (isAsking) AlertDialog(
@@ -224,4 +232,5 @@ private val ItemKind.one: Int
         ItemKind.Game -> R.string.kind_game
         ItemKind.Console -> R.string.kind_console
         ItemKind.Accessory -> R.string.kind_accessory
+        ItemKind.Book -> R.string.kind_book
     }

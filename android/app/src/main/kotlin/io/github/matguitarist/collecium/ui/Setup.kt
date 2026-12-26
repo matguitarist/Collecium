@@ -18,8 +18,8 @@ private enum class SetupStep {
         /** A type brings its own steps between what it is and what to import. */
         fun of(types: Set<CollectionType>) = buildList {
             add(Kinds)
-            if (CollectionType.Games in types) add(GameCatalog)
-            add(Import)
+            // The catalog and the imports there are today are for games. Books are looked up one by one.
+            if (CollectionType.Games in types) { add(GameCatalog); add(Import) }
         }
     }
 }
@@ -33,7 +33,7 @@ fun Setup(catalog: CatalogModel, library: LibraryModel, startsAt: Int = 0, onDon
     val step = index + 1 to steps.size
     BackHandler(index > 0) { index-- }
     when (steps[index]) {
-        SetupStep.Kinds -> KindsStep(step, types, { types = if (it in types) types - it else types + it }) { index++ }
+        SetupStep.Kinds -> KindsStep(step, types, { types = if (it in types) types - it else types + it }) { if (steps.size == 1) onDone() else index++ }
         SetupStep.GameCatalog -> CatalogScreen(catalog, step, onBack = { index-- }, onNext = { index++ })
         SetupStep.Import -> ImportScreen(library, step, onBack = { index-- }, onDone)
     }

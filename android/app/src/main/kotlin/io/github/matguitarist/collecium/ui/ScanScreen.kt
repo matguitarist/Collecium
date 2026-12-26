@@ -68,8 +68,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matguitarist.androidlib.barcode.BarcodeCamera
-import io.github.matguitarist.androidlib.barcode.Gtin
 import io.github.matguitarist.collecium.R
+import io.github.matguitarist.collecium.books.Isbn
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Scan
 import io.github.matguitarist.collecium.scanning.Lookups
@@ -185,7 +185,7 @@ private fun TypeBarcode(onClose: () -> Unit, onCode: (String) -> Unit) {
             )
         },
         confirmButton = {
-            TextButton({ Gtin.normalized(text.text.toString())?.let(onCode) ?: run { refused = text.text.toString() } }, Modifier.testTag("lookup")) { Text(stringResource(R.string.look_up)) }
+            TextButton({ Isbn.codeIn(text.text.toString())?.let(onCode) ?: run { refused = text.text.toString() } }, Modifier.testTag("lookup")) { Text(stringResource(R.string.look_up)) }
         },
         dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
     )

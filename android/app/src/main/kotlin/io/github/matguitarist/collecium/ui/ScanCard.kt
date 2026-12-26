@@ -39,11 +39,11 @@ fun ScanCard(scan: Scan, model: LibraryModel, waiting: String, isLast: Boolean, 
                     .semantics(mergeDescendants = true) { if (isLast) liveRegion = LiveRegionMode.Polite },
                 Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
             ) {
-                SmallCover(scan.cover, scan.platform, model.covers, 56.dp)
+                SmallCover(scan.cover, if (scan.isBook) BOOK_TILE else scan.platform, model.covers, 56.dp)
                 Column(Modifier.weight(1f)) {
                     Text(scan.title ?: scan.code, style = MaterialTheme.typography.titleMedium)
-                    scan.platform?.let {
-                        Text(platformLabel(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    originOf(scan.kind, scan.platform, scan.author)?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(
                         when (scan.state) {
@@ -52,14 +52,14 @@ fun ScanCard(scan: Scan, model: LibraryModel, waiting: String, isLast: Boolean, 
                             ScanState.Owned -> stringResource(R.string.scan_owned)
                             ScanState.Wanted -> stringResource(R.string.scan_wanted)
                             ScanState.Bought -> stringResource(R.string.scan_bought)
-                            ScanState.Review -> stringResource(if (scan.title == null) R.string.scan_unknown else R.string.scan_which)
+                            ScanState.Review -> stringResource(if (scan.title == null) R.string.scan_unknown else R.string.choose_item)
                         },
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.End) {
-                if (item != null) Action(R.string.wrong_game) { scope.launch { model.refuse(scan); onFind(scan) } }
+                if (item != null) Action(if (scan.isBook) R.string.wrong_book else R.string.wrong_game) { scope.launch { model.refuse(scan); onFind(scan) } }
                 when (scan.state) {
                     ScanState.Added, ScanState.Bought -> Action(R.string.undo) { model.undoScan(scan) }
                     ScanState.Owned -> Action(R.string.add_another) { model.addAnother(scan) }

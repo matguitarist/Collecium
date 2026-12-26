@@ -28,6 +28,8 @@ nonisolated struct MoneyOrder: SortComparator {
 
 nonisolated extension ShelfCopy {
     var platformName: String? { platform.map(platformLabel) }
+    /// Under a title: what a game runs on, who wrote a book.
+    var origin: String? { kind == .book ? author : platformName }
     /// Loose, complete, new, digital.
     var completenessRank: Int? { completeness.flatMap(Completeness.allCases.firstIndex) }
 }

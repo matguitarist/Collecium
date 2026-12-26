@@ -85,8 +85,8 @@
     <string name="light_on">Turn the light on</string>
     <string name="light_off">Turn the light off</string>
     <string name="type_barcode">Type a barcode</string>
-    <string name="barcode">Barcode</string>
-    <string name="barcode_wrong">That number isn’t a barcode. Check the digits.</string>
+    <string name="barcode">Barcode or ISBN</string>
+    <string name="barcode_wrong">That number isn’t a barcode or an ISBN. Check the digits.</string>
     <string name="look_up">Look up</string>
     <string name="camera_needed">Collecium needs the camera to read barcodes. Nothing is recorded.</string>
     <string name="allow_camera">Allow the camera</string>
@@ -99,14 +99,13 @@
     <string name="scan_wanted">On your wishlist</string>
     <string name="scan_bought">Moved to your collection</string>
     <string name="scan_unknown">Unknown barcode</string>
-    <string name="scan_which">Which game is it?</string>
     <string name="undo">Undo</string>
     <string name="add_another">Add another</string>
     <string name="bought_it">I bought it</string>
     <string name="find_it">Find it</string>
     <string name="remove">Remove</string>
     <string name="wrong_game">Wrong game?</string>
-    <string name="add_by_title">Add a game by title</string>
+    <string name="add_by_title">Add by title</string>
     <string name="choose_game">Which game is it?</string>
     <string name="game_title">Title</string>
     <string name="no_results">No game by that name</string>
@@ -222,7 +221,7 @@
     <string name="import_row_detail">From GAMEYE</string>
     <string name="catalog_row_detail">Titles and covers, on this phone</string>
     <string name="version">Collecium %1$s</string>
-    <string name="credits">Games and covers: LaunchBox Games Database. Barcodes: UPCitemdb.</string>
+    <string name="credits">Games and covers: LaunchBox Games Database. Books: Open Library and the Bibliothèque nationale de France. Other barcodes: UPCitemdb.</string>
     <string name="tab_wishlist">Wishlist</string>
     <string name="by_hand">Add by hand</string>
     <string name="add_by_hand">Add “%1$s” by hand</string>
@@ -241,6 +240,17 @@
     <string name="photo_no_camera">The camera isn’t available. Allow it in Android’s settings, or choose a photo.</string>
     <string name="find_in_catalog">Find in the catalog</string>
     <string name="without_platform">No platform</string>
+    <string name="choose_item">Which one is it?</string>
+    <string name="type_books_detail">Found by their ISBN or title, online</string>
+    <string name="wrong_book">Wrong book?</string>
+    <string name="kind_book">Book</string>
+    <string name="author">Author</string>
+    <string name="series">Series</string>
+    <string name="used">Used</string>
+    <string name="ebook">E-book</string>
+    <string name="new_or_used">New or used</string>
+    <string name="no_books">No book by that title</string>
+    <string name="books_offline">Open Library can’t be reached. Check your connection, then try again.</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s game</item>
         <item quantity="other">%1$s games</item>
@@ -292,5 +302,9 @@
     <plurals name="restore_here">
         <item quantity="one">You have %1$d copy here now.</item>
         <item quantity="other">You have %1$d copies here now.</item>
+    </plurals>
+    <plurals name="books">
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
     </plurals>
 </resources>

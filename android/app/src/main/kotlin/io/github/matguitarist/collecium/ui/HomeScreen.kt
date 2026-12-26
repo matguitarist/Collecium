@@ -162,7 +162,7 @@ fun HomeScreen(
             }
             return@Scaffold
         }
-        val platforms = owned.groupingBy { it.platform.orEmpty() }.eachCount().entries.sortedByDescending { it.value }
+        val platforms = owned.groupingBy { it.tile.orEmpty() }.eachCount().entries.sortedByDescending { it.value }
         // A filter whose last copy is gone shows everything.
         val current = filter?.takeIf { platforms.any { entry -> entry.key == it } }
         val search = remember(copies) { ShelfSearch(copies) }
@@ -172,7 +172,7 @@ fun HomeScreen(
                 if (typed.isNotEmpty()) search.find(typed)
                 else when (current) {
                     null -> owned
-                    else -> owned.filter { it.platform.orEmpty() == current }
+                    else -> owned.filter { it.tile.orEmpty() == current }
                 }.filter { (only.kinds.isEmpty() || it.kind in only.kinds) && (only.completeness.isEmpty() || it.completeness in only.completeness) }
             )
         }
@@ -202,7 +202,12 @@ fun HomeScreen(
                         }
                     }
                     items(platforms, key = { it.key }) { (platform, count) ->
-                        FilterTile(if (platform.isEmpty()) stringResource(R.string.without_platform) else platformLabel(platform), count, current == platform, { filter = platform }) { PlatformTile(platform) }
+                        val name = when (platform) {
+                            "" -> stringResource(R.string.without_platform)
+                            BOOK_TILE -> stringResource(R.string.type_books)
+                            else -> platformLabel(platform)
+                        }
+                        FilterTile(name, count, current == platform, { filter = platform }) { PlatformTile(platform) }
                     }
                 }
             }
@@ -239,7 +244,7 @@ private fun line(copy: ShelfCopy, sort: ShelfSort, isSearch: Boolean): String? {
         ShelfSort.Added -> copy.addedOn?.let { Region.format(it, language) }
         ShelfSort.Value -> copy.value?.let { Region.format(it, language) }
         ShelfSort.Paid -> copy.paid?.let { Region.format(it, language) }
-    } ?: copy.platform?.let(::platformLabel)
+    } ?: copy.origin
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -349,6 +354,6 @@ private fun CoverCell(copy: ShelfCopy, line: String?, covers: Covers, onClick: (
 @Composable
 private fun PlainCover(copy: ShelfCopy) {
     Surface(Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(4.dp), MaterialTheme.colorScheme.surfaceContainerHighest) {
-        Box(contentAlignment = Alignment.Center) { PlatformTile(copy.platform, size = 48.dp) }
+        Box(contentAlignment = Alignment.Center) { PlatformTile(copy.tile, size = 48.dp) }
     }
 }

@@ -22,10 +22,16 @@ enum SeedData {
             var item: Backup.Row = ["id": .text(id), "createdAt": moment, "updatedAt": moment, "kind": .text(index == 11 ? "console" : "game"), "title": .text(title),
                                     "platform": .text(platform), "year": .number(Int64(1990 + index)), "developer": .text("Tin Press"), "publisher": .text("Tin Press"),
                                     "genres": .text("Action, Puzzle"), "isLeft": .number(0)]
+            if index == 14 {
+                for column in ["platform", "developer", "genres"] { item[column] = nil }
+                item["kind"] = .text("book")
+                item["author"] = .text("Ana Blé")
+                item["series"] = .text("Citadels 2")
+            }
             if hasCover { item["cover"] = .text(cover) }
             if index != 3 { item["catalogId"] = .number(Int64(index + 1)) }
             items.append(item)
-            let completeness = ["new", "complete", "loose", "digital"][index % 4]
+            let completeness = index == 14 ? "complete" : ["new", "complete", "loose", "digital"][index % 4]
             var copy: Backup.Row = ["id": .text("copy-\(index)"), "createdAt": moment, "updatedAt": moment, "itemId": .text(id), "currency": .text("CAD"),
                                     "status": .text(index % 8 == 7 ? "wanted" : "owned"), "completeness": .text(completeness)]
             if index % 5 != 4 {

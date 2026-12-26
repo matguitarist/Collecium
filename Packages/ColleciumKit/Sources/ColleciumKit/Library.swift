@@ -3,7 +3,7 @@ import GRDB
 
 /// The collection, in one SQLite file. docs/SCHEMA.md is the page this and Android's Library.kt both follow.
 public final class Library: Sendable {
-    public static let version = 3
+    public static let version = 4
 
     public enum Failure: Error, Equatable {
         /// Made by a later Collecium, which may keep things this one would lose.
@@ -29,6 +29,7 @@ public final class Library: Sendable {
         if made < 1 { try schema.forEach { try db.execute(sql: $0) } }
         if made < 2 { try scanning.forEach { try db.execute(sql: $0) } }
         if made < 3 { try db.execute(sql: reviewing) }
+        if made < 4 { try books.forEach { try db.execute(sql: $0) } }
         if made < version { try db.execute(sql: "PRAGMA user_version = \(version)") }
     }
 
@@ -40,7 +41,7 @@ public final class Library: Sendable {
                 copy.completeness, copy.addedOn, copy.paidCents, copy.currency,
                 (SELECT cents || ' ' || currency FROM value WHERE value.itemId = item.id AND value.completeness = copy.completeness
                  AND value.deletedAt IS NULL ORDER BY value.asOf DESC, value.createdAt DESC LIMIT 1) AS worth,
-                copy.tags, copy.place, (SELECT GROUP_CONCAT(code, ' ') FROM barcode WHERE barcode.itemId = item.id) AS codes, item.isLeft
+                copy.tags, copy.place, (SELECT GROUP_CONCAT(code, ' ') FROM barcode WHERE barcode.itemId = item.id) AS codes, item.isLeft, item.author
                 FROM copy JOIN item ON item.id = copy.itemId WHERE copy.deletedAt IS NULL AND item.deletedAt IS NULL
                 ORDER BY item.id, copy.createdAt
                 """).map(Self.shelfCopy)
@@ -58,7 +59,7 @@ public final class Library: Sendable {
             cover: row["cover"], isMatched: (row["catalogId"] as Int64?) != nil, completeness: completeness(row), addedOn: day(row, "addedOn"),
             paid: paid(row), value: worth.count == 2 ? Int64(worth[0]).map { Money($0, String(worth[1])) } : nil,
             tags: row["tags"], place: row["place"], codes: (row["codes"] as String?)?.split(separator: " ").map(String.init) ?? [],
-            isLeft: row["isLeft"] == 1
+            isLeft: row["isLeft"] == 1, author: row["author"]
         )
     }
 
@@ -80,7 +81,8 @@ public final class Library: Sendable {
                 values: values.reduce(into: [:]) { all, row in
                     guard let completeness = Self.completeness(row) else { return }
                     all[completeness] = ItemValue(money: Money(row["cents"], row["currency"]), isImported: row["source"] == "import", asOf: Self.day(row, "asOf"))
-                }
+                },
+                author: item["author"], series: item["series"]
             )
         }
     }
@@ -134,6 +136,7 @@ public final class Library: Sendable {
     // MARK: Schema
 
     private static let record = "id TEXT PRIMARY KEY NOT NULL, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, deletedAt TEXT, importBatch TEXT"
+    private static let books = ["ALTER TABLE item ADD COLUMN author TEXT", "ALTER TABLE item ADD COLUMN series TEXT"]
     private static let schema = [
         """
         CREATE TABLE item(\(record), kind TEXT NOT NULL, title TEXT NOT NULL, platform TEXT, country TEXT, year INTEGER,

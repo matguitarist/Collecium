@@ -74,7 +74,7 @@ fun WishlistScreen(
         }
     }
     wishes?.firstOrNull { it.copy.id == buying }?.copy?.let { copy ->
-        BoughtSheet(copy.title, copy.completeness, { buying = null }) { completeness, paid -> onBuy(copy.id, completeness, paid) }
+        BoughtSheet(copy.title, copy.kind, copy.completeness, { buying = null }) { completeness, paid -> onBuy(copy.id, completeness, paid) }
     }
 }
 
@@ -84,14 +84,14 @@ private fun WishCard(wish: Wish, covers: Covers, onOpen: () -> Unit, onBuy: () -
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                SmallCover(copy.cover, copy.platform, covers, 72.dp)
+                SmallCover(copy.cover, copy.tile, covers, 72.dp)
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(copy.title, style = MaterialTheme.typography.titleMedium)
-                    val facts = listOfNotNull(copy.platform?.let(::platformLabel), copy.completeness?.let { stringResource(it.label) })
+                    val facts = listOfNotNull(copy.origin, copy.completeness?.let { stringResource(it.label(copy.kind)) })
                     if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val owned = when {
                         wish.isOwned -> stringResource(R.string.check_owned)
-                        wish.other != null -> listOfNotNull(stringResource(R.string.check_other), wish.other.platform?.let(::platformLabel)).joinToString(" · ")
+                        wish.other != null -> listOfNotNull(stringResource(R.string.check_other), wish.other.origin).joinToString(" · ")
                         else -> null
                     }
                     owned?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }

@@ -43,6 +43,15 @@ class OwnCheckTest {
     }
 
     @Test
+    fun aBookIsNotTheGameMadeFromIt() {
+        val book = ShelfCopy("b", "b1", ItemKind.Book, "Tin Tides", null, CopyStatus.Owned, null, false, author = "Ana Blé")
+        fun ids(kind: ItemKind, author: String?) = OwnCheck.others("Tin Tides", listOf(book, shelf("Tin Tides", "g1")), kind, author).map { it.itemId }
+        assertEquals(listOf("g1"), ids(ItemKind.Game, null))
+        assertEquals(listOf("b1"), ids(ItemKind.Book, "Ana Ble"))
+        assertEquals(emptyList<String>(), ids(ItemKind.Book, "Tom Quai"))
+    }
+
+    @Test
     fun onlyTheEditionIsLeftOut() {
         assertEquals(OwnCheck.editionless("Skyward Tin"), OwnCheck.editionless("Skyward Tin Standard Edition"))
         assertNotEquals("", OwnCheck.editionless("Gold Edition"))

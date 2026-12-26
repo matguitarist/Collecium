@@ -5,7 +5,7 @@ import java.math.BigDecimal
 /** The collection for a spreadsheet: a line per copy, points in decimals, ISO dates, currencies in their own columns. */
 object CsvExport {
     private val header = listOf(
-        "Kind", "Title", "Platform", "Country", "Year", "Developer", "Publisher", "Genres", "Status", "Completeness",
+        "Kind", "Title", "Platform", "Country", "Year", "Developer", "Publisher", "Genres", "Author", "Series", "Status", "Completeness",
         "ItemCondition", "BoxCondition", "ManualCondition", "OtherCondition", "PricePaid", "PricePaidCurrency",
         "Value", "ValueCurrency", "ValueDate", "Added", "Place", "Tags", "Notes", "Barcodes",
     )
@@ -19,7 +19,7 @@ object CsvExport {
             val item = items[copy["itemId"]] ?: return@mapNotNull null
             val value = values[copy["itemId"] to copy["completeness"]]
             listOf(
-                item["kind"], item["title"], item["platform"], item["country"], item["year"], item["developer"], item["publisher"], item["genres"],
+                item["kind"], item["title"], item["platform"], item["country"], item["year"], item["developer"], item["publisher"], item["genres"], item["author"], item["series"],
                 copy["status"], copy["completeness"], copy["conditionItem"], copy["conditionBox"], copy["conditionManual"], copy["conditionOther"],
                 money(copy["paidCents"]), copy["currency"].takeIf { "paidCents" in copy }, money(value?.get("cents")), value?.get("currency"), value?.get("asOf"),
                 copy["addedOn"], copy["place"], copy["tags"], copy["notes"], codes[copy["itemId"]]?.sorted()?.joinToString(" "),

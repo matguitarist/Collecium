@@ -11,6 +11,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import io.github.matguitarist.collecium.books.BookService
+import io.github.matguitarist.collecium.books.Isbn
 import io.github.matguitarist.collecium.catalog.CatalogLookup
 import io.github.matguitarist.collecium.catalog.CatalogWorker
 import io.github.matguitarist.collecium.data.FoundGame
@@ -26,8 +28,19 @@ class ScanWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val store = inputData.getString(STORE) ?: "library.db"
         val library = Library.open(applicationContext, store)
+        // Books first: they don't count in the day's lookups. One that can't be reached doesn't hold up the others.
+        val failed = mutableSetOf<String>()
         while (true) {
-            val code = library.waitingCodes().firstOrNull() ?: break
+            val code = library.waitingCodes().filter { it !in failed }.minByOrNull { !Isbn.isBook(it) } ?: break
+            if (Isbn.isBook(code)) {
+                try {
+                    library.answer(code, BookService.find(code))
+                } catch (error: IOException) {
+                    Log.w("Scan", error)
+                    failed += code
+                }
+                continue
+            }
             val answer = try {
                 Lookups.find(applicationContext, code)
             } catch (error: IOException) {
@@ -44,7 +57,7 @@ class ScanWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
                 }
             }
         }
-        Result.success()
+        if (failed.isEmpty()) Result.success() else Result.retry()
     }
 
     private fun found(name: String): FoundGame? = CatalogLookup.open(CatalogWorker.file(applicationContext))?.use { catalog ->

@@ -12,6 +12,9 @@ One name per idea, on every system.
 | Platform | What a game runs on | system (GAMEYE's word for a console) | Plateforme |
 | Wishlist | The copies you want | wanted list | Liste de souhaits (« Souhaits » in the bar at the bottom) |
 | Completeness | What came with the copy: Loose, Complete, New, Digital | ownership, CIB | Contenu : Sans boîte, Complet, Neuf, Dématérialisé |
+| New or used | A book's completeness: New, Used, E-book | Loose, Complete | Neuf ou usagé : Neuf, Usagé, Livre numérique |
+| Author | Who wrote a book, shown where a game shows its platform | writer, creator | Auteur |
+| Series | What a book is part of, with its number | collection (a publisher's line) | Série |
 | Condition | How worn a part is, from 1 to 5 | grade, quality | État |
 | Price paid | What you paid for this copy | cost | Prix payé |
 | Value | What a copy is worth now, with its source and date | price, worth | Valeur |

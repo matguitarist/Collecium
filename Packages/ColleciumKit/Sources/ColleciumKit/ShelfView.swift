@@ -64,7 +64,7 @@ public struct ShelfSearch: Sendable {
         entries = copies.map { copy in
             let platform = copy.platform.map { "\($0) \(Platform.named($0)?.label ?? "")" }
             return Entry(copy: copy, key: TitleKey.of(copy.title),
-                         words: Self.words([copy.title, platform, copy.tags, copy.place].compactMap(\.self).joined(separator: " ")))
+                         words: Self.words([copy.title, platform, copy.author, copy.tags, copy.place].compactMap(\.self).joined(separator: " ")))
         }
     }
 

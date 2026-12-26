@@ -92,4 +92,8 @@ private val CollectionType.label: String
     )
 
 private val CollectionType.detail: String
-    @Composable get() = if (this == CollectionType.Games) stringResource(R.string.type_games_detail) else ""
+    @Composable get() = when (this) {
+        CollectionType.Games -> stringResource(R.string.type_games_detail)
+        CollectionType.Books -> stringResource(R.string.type_books_detail)
+        else -> ""
+    }

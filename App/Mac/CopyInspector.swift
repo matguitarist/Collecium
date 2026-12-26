@@ -2,7 +2,7 @@ import AppShellDesign
 import ColleciumKit
 import SwiftUI
 
-/// The chosen copy: its cover, what the person knows of it, and the game's facts.
+/// The chosen copy: its cover, what the person knows of it, and the item's facts.
 struct CopyInspector: View {
     let model: LibraryModel
 
@@ -10,16 +10,16 @@ struct CopyInspector: View {
         if let copy = model.shelf.first(where: { $0.id == model.selected }), let item = try? model.library.item(copy.itemId) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.xl) {
-                    CoverView(name: item.cover, platform: item.platform, maxPixels: 900).frame(maxWidth: .infinity).frame(height: 280)
+                    CoverView(name: item.cover, kind: item.kind, platform: item.platform, maxPixels: 900).frame(maxWidth: .infinity).frame(height: 280)
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text(item.title).font(.title2.bold()).textSelection(.enabled)
-                        Text(verbatim: [item.platform.map(platformLabel), item.year.map(String.init), item.developer].compactMap(\.self).joined(separator: ", "))
+                        Text(verbatim: [item.kind == .book ? item.author : item.platform.map(platformLabel), item.year.map(String.init), item.developer].compactMap(\.self).joined(separator: ", "))
                             .foregroundStyle(.secondary)
                     }
                     Text(item.copies.count == 1 ? "Your Copy" : "Your Copies").font(.headline)
                         .padding(.bottom, -Space.sm)
-                    ForEach(item.copies) { each in CopyCard(copy: each, value: each.completeness.flatMap { item.values[$0] }) }
-                    let facts = [("Developer", item.developer), ("Publisher", item.publisher), ("Genres", item.genres)] as [(LocalizedStringKey, String?)]
+                    ForEach(item.copies) { each in CopyCard(copy: each, kind: item.kind, value: each.completeness.flatMap { item.values[$0] }) }
+                    let facts = [("Series", item.series), ("Developer", item.developer), ("Publisher", item.publisher), ("Genres", item.genres)] as [(LocalizedStringKey, String?)]
                     if facts.contains(where: { $0.1 != nil }) {
                         Text("About").font(.headline).padding(.bottom, -Space.sm)
                         Rows { ForEach(facts.indices, id: \.self) { if let fact = facts[$0].1 { Line(facts[$0].0) { Text(fact) } } } }
@@ -35,12 +35,13 @@ struct CopyInspector: View {
 
 private struct CopyCard: View {
     let copy: CopyDetail
+    let kind: ItemKind
     let value: ItemValue?
 
     var body: some View {
         Rows {
             if copy.status == .wanted { Line("Status") { Text("On Your Wishlist") } }
-            if let completeness = copy.completeness { Line("Completeness") { Text(completeness.name) } }
+            if let completeness = copy.completeness { Line(kind == .book ? "New or Used" : "Completeness") { Text(completeness.name(kind)) } }
             if let grade = copy.conditions.item { Line("Item") { Text("\(grade) of 5") } }
             if let grade = copy.conditions.box { Line("Box") { Text("\(grade) of 5") } }
             if let grade = copy.conditions.manual { Line("Manual") { Text("\(grade) of 5") } }

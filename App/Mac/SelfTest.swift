@@ -12,13 +12,18 @@ extension SelfTest {
 
             model.text = "lantern"
             check("search finds by a word", model.shown.map(\.title) == ["Amber Lantern"], "\(model.shown.map(\.title))")
+            model.text = "ana ble"
+            check("search finds a book by its author", model.shown.map(\.title) == ["Ochre Citadel"], "\(model.shown.map(\.title))")
             model.text = ""
+            model.place = .books
+            check("the books have their own page", model.shown.map(\.title) == ["Ochre Citadel"], "\(model.shown.map(\.title))")
+            model.place = .collection
 
             // Each way of each column, with what isn't known last.
             model.look = .list
             let columns: [(String, KeyPathComparator<ShelfCopy>, (ShelfCopy) -> Bool)] = [
                 ("title", KeyPathComparator(\.title, comparator: .localizedStandard), { _ in true }),
-                ("platform", KeyPathComparator(\.platformName, comparator: UnknownLast<String>()), { $0.platform != nil }),
+                ("platform or author", KeyPathComparator(\.origin, comparator: UnknownLast<String>()), { $0.origin != nil }),
                 ("completeness", KeyPathComparator(\.completenessRank, comparator: UnknownLast<Int>()), { $0.completeness != nil }),
                 ("added", KeyPathComparator(\.addedOn, comparator: UnknownLast<Day>()), { $0.addedOn != nil }),
                 ("paid", KeyPathComparator(\.paid, comparator: MoneyOrder(model.shelf.compactMap(\.paid))), { $0.paid != nil }),

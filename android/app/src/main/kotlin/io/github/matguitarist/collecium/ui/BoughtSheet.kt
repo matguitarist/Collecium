@@ -29,13 +29,14 @@ import androidx.compose.ui.unit.dp
 import io.github.matguitarist.collecium.R
 import io.github.matguitarist.collecium.data.Amount
 import io.github.matguitarist.collecium.data.Completeness
+import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.Money
 import io.github.matguitarist.collecium.data.Region
 
 /** What a wanted copy was bought for, and what came with it. Both can be left out. [completeness]: the one that was wanted. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BoughtSheet(title: String, completeness: Completeness?, onClose: () -> Unit, onBuy: (Completeness?, Money?) -> Unit) =
+fun BoughtSheet(title: String, kind: ItemKind, completeness: Completeness?, onClose: () -> Unit, onBuy: (Completeness?, Money?) -> Unit) =
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         val paid = rememberTextFieldState()
         var currency by rememberSaveable { mutableStateOf(Region.currency) }
@@ -51,8 +52,8 @@ fun BoughtSheet(title: String, completeness: Completeness?, onClose: () -> Unit,
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             MoneyField(R.string.price_paid, paid, currency, { currency = it }, tries.takeIf { isWrong } ?: 0, null, "bought-price")
             Column {
-                Text(stringResource(R.string.completeness), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                CompletenessChips(chosen) { chosen = it }
+                Text(stringResource(kind.completenessName), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                CompletenessChips(chosen, kind) { chosen = it }
             }
             Button({
                 tries++

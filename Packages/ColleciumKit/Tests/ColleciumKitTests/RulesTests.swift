@@ -27,7 +27,7 @@ struct RulesTests {
                 money = Money(try list.decode(Int64.self), try list.decode(String.self))
             }
         }
-        struct Copy: Decodable { let title, platform: String; let addedOn, tags: String?; let paid, value: Amount?; let codes: [String]? }
+        struct Copy: Decodable { let title: String; let platform, author, addedOn, tags: String?; let paid, value: Amount?; let codes: [String]? }
         struct Search: Decodable { let text: String; let finds: [Int] }
         struct Sort: Decodable { let by: String; let order: [Int] }
         let copies: [Copy], searches: [Search], sorts: [Sort]
@@ -35,7 +35,7 @@ struct RulesTests {
         var shelf: [ShelfCopy] {
             copies.enumerated().map { index, copy in
                 ShelfCopy(id: "\(index)", itemId: "\(index)", title: copy.title, platform: copy.platform, addedOn: copy.addedOn.flatMap { Day($0) },
-                          paid: copy.paid?.money, value: copy.value?.money, tags: copy.tags, codes: copy.codes ?? [])
+                          paid: copy.paid?.money, value: copy.value?.money, tags: copy.tags, codes: copy.codes ?? [], author: copy.author)
             }
         }
     }

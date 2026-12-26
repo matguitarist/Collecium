@@ -111,6 +111,26 @@
         }
       }
     },
+    "Author": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auteur"
+          }
+        }
+      }
+    },
+    "Books": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Livres"
+          }
+        }
+      }
+    },
     "Box": {
       "localizations": {
         "fr": {
@@ -230,6 +250,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dématérialisé"
+          }
+        }
+      }
+    },
+    "E-Book": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Livre numérique"
           }
         }
       }
@@ -454,6 +484,16 @@
         }
       }
     },
+    "New or Used": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuf ou usagé"
+          }
+        }
+      }
+    },
     "No Copy Chosen": {
       "localizations": {
         "fr": {
@@ -604,6 +644,16 @@
         }
       }
     },
+    "Platform or Author": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plateforme ou auteur"
+          }
+        }
+      }
+    },
     "Platforms": {
       "localizations": {
         "fr": {
@@ -680,6 +730,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rechercher"
+          }
+        }
+      }
+    },
+    "Series": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Série"
           }
         }
       }
@@ -850,6 +910,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mettez d’abord l’app à jour."
+          }
+        }
+      }
+    },
+    "Used": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usagé"
           }
         }
       }

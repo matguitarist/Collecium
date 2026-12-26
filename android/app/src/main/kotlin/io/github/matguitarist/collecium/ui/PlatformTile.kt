@@ -16,9 +16,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.matguitarist.collecium.catalog.Platform
+import io.github.matguitarist.collecium.data.ItemKind
+import io.github.matguitarist.collecium.data.ShelfCopy
 
 /** What a platform is called on screen. One Collecium has no tile for keeps the catalog's name. */
 fun platformLabel(name: String): String = Platform.named(name)?.label ?: name
+
+/** The tile of every book. No platform has this name. */
+const val BOOK_TILE = "book"
+
+/** What a copy's tile is: its platform's, or the books'. */
+fun tileOf(kind: ItemKind?, platform: String?): String? = if (kind == ItemKind.Book) BOOK_TILE else platform
+
+val ShelfCopy.tile: String? get() = tileOf(kind, platform)
+
+/** Under a title: what a game runs on, who wrote a book. */
+fun originOf(kind: ItemKind?, platform: String?, author: String?): String? = if (kind == ItemKind.Book) author else platform?.let(::platformLabel)
+
+val ShelfCopy.origin: String? get() = originOf(kind, platform, author)
 
 /** A platform as an element of the periodic table. The name is always beside it, so it says nothing to TalkBack. */
 @Composable
@@ -29,6 +44,7 @@ fun PlatformTile(platform: Platform, modifier: Modifier = Modifier, size: Dp = 3
 fun PlatformTile(name: String?, modifier: Modifier = Modifier, size: Dp = 36.dp) {
     val platform = name?.let(Platform::named)
     if (platform != null) PlatformTile(platform, modifier, size)
+    else if (name == BOOK_TILE) Tile("Bk", Color(0xFF7A4B2A), Color.White, modifier, size)
     else Tile(name?.take(2)?.ifBlank { null } ?: "?", Color(0xFF5F5B58), Color.White, modifier, size)
 }
 
