@@ -10,7 +10,7 @@ let package = Package(
         // How covers are made small, stored and read, shared by the owner's apps.
         .package(url: "https://github.com/matguitarist/PictureKit", from: "0.5.2"),
         // Sync through Google Drive or a bucket, shared by the owner's apps.
-        .package(url: "https://github.com/matguitarist/SyncKit", from: "0.1.0"),
+        .package(url: "https://github.com/matguitarist/SyncKit", from: "0.1.1"),
     ],
     targets: [
         // The library and its rules, with no SwiftUI: the Mac and the iPhone share all of it.

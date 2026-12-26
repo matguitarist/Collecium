@@ -313,7 +313,7 @@ Acceptance:
 - [live] `tools/test-sync.sh`: the Mac's sync and Android's meet in a real bucket and end the same, photos too.
 - [live] Google Drive: signed in on the phone and on the Mac, a scan shows on the Mac within a minute, with both open.
 - [live] A second phone joins a bucket by scanning a QR code on the Mac.
-Notes: SyncKit and AndroidLib's `:sync`, one format, from Slipway's sync. No server of ours. Google Drive is on, and still to be tried with a real account (docs/GOOGLE-DRIVE.md, "Then check"). The same box scanned offline on two devices that already sync gives two copies: people do buy two.
+Notes: SyncKit and AndroidLib's `:sync`, one format, from Slipway's sync. No server of ours. Google Drive works between the Mac and Android (docs/GOOGLE-DRIVE.md has what was checked and what wasn't). The same box scanned offline on two devices that already sync gives two copies: people do buy two.
 Status: doing
 
 ### S-014 Import and scan on the Mac

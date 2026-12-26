@@ -1,5 +1,5 @@
 {
-  "originHash" : "6d571264dd2191843b5c00b2b0c64ffa3e18602f11e23c9472069861ff4ff5be",
+  "originHash" : "595f9bce9671efbb8344939ccf4f0bb32c4f5249c223add5f71df263ebc7bf2a",
   "pins" : [
     {
       "identity" : "filekit",
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/matguitarist/SyncKit",
       "state" : {
-        "revision" : "954ac4be7216b9b0cb9b3d1d490f51dbba281ef7",
-        "version" : "0.1.0"
+        "revision" : "7dc4009204dae771c1b1c319ad7f8eba5160af84",
+        "version" : "0.1.1"
       }
     }
   ],
