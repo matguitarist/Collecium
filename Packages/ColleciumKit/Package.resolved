@@ -1,0 +1,60 @@
+{
+  "originHash" : "24ac47ec3d72e972a79ad3eb675db24ce3c02fe2380162f94c5744b6432186c4",
+  "pins" : [
+    {
+      "identity" : "appshellkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/matguitarist/AppShellKit",
+      "state" : {
+        "revision" : "22097be4e061d73ab536ada2533fa2f6c9669203",
+        "version" : "0.5.1"
+      }
+    },
+    {
+      "identity" : "apptestkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/matguitarist/AppTestKit",
+      "state" : {
+        "revision" : "c81b1685eaf07d94332d594ab798b8786fe26e85",
+        "version" : "0.4.1"
+      }
+    },
+    {
+      "identity" : "grdb.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/groue/GRDB.swift",
+      "state" : {
+        "revision" : "ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d",
+        "version" : "7.12.1"
+      }
+    },
+    {
+      "identity" : "picturekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/matguitarist/PictureKit",
+      "state" : {
+        "revision" : "6cef90aafa7c3b42b9bb5366b54e5056e3a38a43",
+        "version" : "0.5.0"
+      }
+    },
+    {
+      "identity" : "processkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/matguitarist/ProcessKit",
+      "state" : {
+        "revision" : "5e7b56d8e899a3b6b9133a3e38144d52eac27f44",
+        "version" : "0.5.0"
+      }
+    },
+    {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "7653e0fd5fedeac1951de8059ca891396f8b808c",
+        "version" : "2.11.1"
+      }
+    }
+  ],
+  "version" : 3
+}

@@ -1,0 +1,169 @@
+import Foundation
+import GRDB
+
+/// The collection, in one SQLite file. docs/SCHEMA.md is the page this and Android's Library.kt both follow.
+public final class Library: Sendable {
+    public static let version = 3
+
+    public enum Failure: Error, Equatable {
+        /// Made by a later Collecium, which may keep things this one would lose.
+        case tooNew
+    }
+
+    /// In the order they refer to each other.
+    static let kept = ["item", "copy", "value", "barcode"]
+
+    private let database: DatabaseQueue
+
+    /// Opens the file, or makes it. One that can't be read throws, and is left as it is.
+    public init(at url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        database = try DatabaseQueue(path: url.path)
+        try database.write(Self.upgrade)
+    }
+
+    /// Only ever adds. Each step stays as it was released, here and on Android.
+    private static func upgrade(_ db: Database) throws {
+        let made = try Int.fetchOne(db, sql: "PRAGMA user_version") ?? 0
+        if made > version { throw Failure.tooNew }
+        if made < 1 { try schema.forEach { try db.execute(sql: $0) } }
+        if made < 2 { try scanning.forEach { try db.execute(sql: $0) } }
+        if made < 3 { try db.execute(sql: reviewing) }
+        if made < version { try db.execute(sql: "PRAGMA user_version = \(version)") }
+    }
+
+    /// Every copy, by title.
+    public func shelf() throws -> [ShelfCopy] {
+        let copies = try database.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT copy.id, item.id AS itemId, item.kind, item.title, item.platform, copy.status, item.cover, item.catalogId,
+                copy.completeness, copy.addedOn, copy.paidCents, copy.currency,
+                (SELECT cents || ' ' || currency FROM value WHERE value.itemId = item.id AND value.completeness = copy.completeness
+                 AND value.deletedAt IS NULL ORDER BY value.asOf DESC, value.createdAt DESC LIMIT 1) AS worth,
+                copy.tags, copy.place, (SELECT GROUP_CONCAT(code, ' ') FROM barcode WHERE barcode.itemId = item.id) AS codes, item.isLeft
+                FROM copy JOIN item ON item.id = copy.itemId WHERE copy.deletedAt IS NULL AND item.deletedAt IS NULL
+                ORDER BY item.id, copy.createdAt
+                """).map(Self.shelfCopy)
+        }
+        return copies.enumerated().sorted { a, b in
+            let order = a.element.title.localizedStandardCompare(b.element.title)
+            return order == .orderedSame ? a.offset < b.offset : order == .orderedAscending
+        }.map(\.element)
+    }
+
+    private static func shelfCopy(_ row: Row) -> ShelfCopy {
+        let worth = (row["worth"] as String?)?.split(separator: " ") ?? []
+        return ShelfCopy(
+            id: row["id"], itemId: row["itemId"], kind: kind(row), title: row["title"], platform: row["platform"], status: status(row),
+            cover: row["cover"], isMatched: (row["catalogId"] as Int64?) != nil, completeness: completeness(row), addedOn: day(row, "addedOn"),
+            paid: paid(row), value: worth.count == 2 ? Int64(worth[0]).map { Money($0, String(worth[1])) } : nil,
+            tags: row["tags"], place: row["place"], codes: (row["codes"] as String?)?.split(separator: " ").map(String.init) ?? [],
+            isLeft: row["isLeft"] == 1
+        )
+    }
+
+    /// An item's page. Nil when it's gone.
+    public func item(_ id: String) throws -> ItemDetail? {
+        try database.read { db in
+            guard let item = try Row.fetchOne(db, sql: "SELECT * FROM item WHERE id = ? AND deletedAt IS NULL", arguments: [id]) else { return nil }
+            let copies = try Row.fetchAll(db, sql: "SELECT * FROM copy WHERE itemId = ? AND deletedAt IS NULL ORDER BY status, createdAt", arguments: [id])
+            let values = try Row.fetchAll(db, sql: "SELECT * FROM value WHERE itemId = ? AND deletedAt IS NULL ORDER BY asOf, createdAt", arguments: [id])
+            return ItemDetail(
+                id: id, kind: Self.kind(item), title: item["title"], platform: item["platform"], cover: item["cover"], year: item["year"],
+                developer: item["developer"], publisher: item["publisher"], genres: item["genres"],
+                copies: copies.map { row in
+                    CopyDetail(id: row["id"], status: Self.status(row), completeness: Self.completeness(row),
+                               conditions: Conditions(item: row["conditionItem"], box: row["conditionBox"], manual: row["conditionManual"], other: row["conditionOther"]),
+                               paid: Self.paid(row), addedOn: Self.day(row, "addedOn"), place: row["place"], tags: row["tags"], notes: row["notes"])
+                },
+                // The last of each: they are in order.
+                values: values.reduce(into: [:]) { all, row in
+                    guard let completeness = Self.completeness(row) else { return }
+                    all[completeness] = ItemValue(money: Money(row["cents"], row["currency"]), isImported: row["source"] == "import", asOf: Self.day(row, "asOf"))
+                }
+            )
+        }
+    }
+
+    // A word a later version adds is read as the plainest one, as on Android.
+    private static func kind(_ row: Row) -> ItemKind { ItemKind(rawValue: row["kind"]) ?? .accessory }
+    private static func status(_ row: Row) -> CopyStatus { CopyStatus(rawValue: row["status"]) ?? .owned }
+    private static func completeness(_ row: Row) -> Completeness? { (row["completeness"] as String?).flatMap(Completeness.init) }
+    private static func day(_ row: Row, _ column: String) -> Day? { (row[column] as String?).flatMap { Day($0) } }
+    private static func paid(_ row: Row) -> Money? { (row["paidCents"] as Int64?).map { Money($0, row["currency"] ?? "USD") } }
+
+    // MARK: Backups
+
+    /// Everything but the scans, which are each phone's own.
+    public func backup() throws -> Backup {
+        try database.read { db in
+            var tables: [String: [Backup.Row]] = [:]
+            for table in Self.kept {
+                tables[table] = try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY createdAt, id").map { row in
+                    var cells: Backup.Row = [:]
+                    for (column, value) in row {
+                        switch value.storage {
+                        case .int64(let number): cells[column] = .number(number)
+                        case .string(let text): cells[column] = .text(text)
+                        default: break
+                        }
+                    }
+                    return cells
+                }
+            }
+            return Backup(createdAt: .now, version: Self.version, tables: tables)
+        }
+    }
+
+    /// `backup` instead of what's here: all of it, or nothing changes.
+    public func restore(_ backup: Backup) throws {
+        try database.write { db in
+            for table in ["scan"] + Self.kept.reversed() { try db.execute(sql: "DELETE FROM \(table)") }
+            for table in Self.kept {
+                let columns = Set(try db.columns(in: table).map(\.name))
+                for row in backup.tables[table] ?? [] {
+                    let cells = row.filter { columns.contains($0.key) }.sorted { $0.key < $1.key }
+                    let marks = Array(repeating: "?", count: cells.count).joined(separator: ", ")
+                    try db.execute(sql: "INSERT INTO \(table) (\(cells.map(\.key).joined(separator: ", "))) VALUES (\(marks))",
+                                   arguments: StatementArguments(cells.map(\.value.databaseValue)))
+                }
+            }
+        }
+    }
+
+    // MARK: Schema
+
+    private static let record = "id TEXT PRIMARY KEY NOT NULL, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, deletedAt TEXT, importBatch TEXT"
+    private static let schema = [
+        """
+        CREATE TABLE item(\(record), kind TEXT NOT NULL, title TEXT NOT NULL, platform TEXT, country TEXT, year INTEGER,
+        developer TEXT, publisher TEXT, genres TEXT, catalogId INTEGER, cover TEXT)
+        """,
+        """
+        CREATE TABLE copy(\(record), itemId TEXT NOT NULL REFERENCES item(id), status TEXT NOT NULL, completeness TEXT,
+        conditionItem INTEGER, conditionBox INTEGER, conditionManual INTEGER, conditionOther INTEGER,
+        paidCents INTEGER, soldCents INTEGER, currency TEXT, addedOn TEXT, place TEXT, tags TEXT, notes TEXT, importKey TEXT)
+        """,
+        """
+        CREATE TABLE value(\(record), itemId TEXT NOT NULL REFERENCES item(id), completeness TEXT NOT NULL,
+        cents INTEGER NOT NULL, currency TEXT NOT NULL, source TEXT NOT NULL, asOf TEXT NOT NULL)
+        """,
+        "CREATE UNIQUE INDEX copyImport ON copy(importKey) WHERE deletedAt IS NULL",
+        "CREATE INDEX copyItem ON copy(itemId)",
+        "CREATE INDEX valueItem ON value(itemId, asOf)",
+    ]
+    private static let scanning = [
+        "CREATE TABLE barcode(\(record), code TEXT NOT NULL UNIQUE, name TEXT, itemId TEXT REFERENCES item(id), isRefused INTEGER NOT NULL DEFAULT 0)",
+        "CREATE TABLE scan(\(record), code TEXT NOT NULL, state TEXT NOT NULL, itemId TEXT, copyId TEXT)",
+    ]
+    private static let reviewing = "ALTER TABLE item ADD COLUMN isLeft INTEGER NOT NULL DEFAULT 0"
+}
+
+extension Backup.Cell {
+    var databaseValue: DatabaseValue {
+        switch self {
+        case .number(let number): number.databaseValue
+        case .text(let text): text.databaseValue
+        }
+    }
+}

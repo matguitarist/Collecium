@@ -1,52 +1,49 @@
 package io.github.matguitarist.collecium.data
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.File
 import java.time.LocalDate
 
+/** Search and sorting, on the cases the Swift side passes too. */
 class ShelfViewTest {
-    private fun copy(title: String, platform: String = "Nintendo Switch", added: String? = null, paid: Money? = null, value: Money? = null, tags: String? = null, codes: List<String> = emptyList()) =
-        ShelfCopy(title, title, ItemKind.Game, title, platform, CopyStatus.Owned, null, true, null, added?.let(LocalDate::parse), paid, value, tags, null, codes)
+    private val cases = Json.parseToJsonElement(File(System.getProperty("shared")!!, "shelf.json").readText()).jsonObject
 
-    private val shelf = listOf(
-        copy("Café Lantern", added = "2024-07-23", paid = Money(4999, "CAD"), tags = "cozy, gift"),
-        copy("Spider-Harbor", platform = "Sony Playstation 4", added = "2025-05-03", value = Money(9000, "CAD")),
-        copy("The Smart Keeper's Tale", paid = Money(100000, "JPY"), value = Money(1000, "CAD"), codes = listOf("045496592172")),
-        copy("Zebra Box", added = "2023-08-09", paid = Money(0, "CAD")),
-    )
+    private fun JsonObject.text(name: String) = get(name)?.jsonPrimitive?.content
+    private fun JsonObject.money(name: String) = get(name)?.jsonArray?.let { (cents, currency) -> Money(cents.jsonPrimitive.long, currency.jsonPrimitive.content) }
+    private fun JsonArray.numbers() = map { it.jsonPrimitive.int }
 
-    private fun found(text: String) = ShelfSearch(shelf).find(text).map { it.title }
-
-    @Test
-    fun accentsCapitalsAndTheDontMatter() {
-        assertEquals(listOf("Café Lantern"), found("CAFE"))
-        assertEquals(listOf("Café Lantern"), found("lant caf"))
-        assertEquals(listOf("The Smart Keeper's Tale"), found("the smart"))
-        assertEquals(listOf("The Smart Keeper's Tale"), found("keepers"))
-        assertEquals(listOf("Spider-Harbor"), found("spiderharb"))
-        assertEquals(shelf.map { it.title }, found("  "))
+    private val shelf = cases.getValue("copies").jsonArray.map { it.jsonObject }.mapIndexed { index, copy ->
+        ShelfCopy(
+            id = "$index", itemId = "$index", kind = ItemKind.Game, title = copy.text("title")!!, platform = copy.text("platform"), status = CopyStatus.Owned,
+            cover = null, isMatched = true, addedOn = copy.text("addedOn")?.let(LocalDate::parse), paid = copy.money("paid"), value = copy.money("value"),
+            tags = copy.text("tags"), codes = copy["codes"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
+        )
     }
 
     @Test
-    fun aWordIsFoundByItsStart() {
-        assertEquals(emptyList<String>(), found("art"))
-        assertEquals(emptyList<String>(), found("lantern zebra"))
+    fun searchFollowsTheSharedCases() {
+        for (case in cases.getValue("searches").jsonArray.map { it.jsonObject }) {
+            val text = case.text("text")!!
+            assertEquals(text, case.getValue("finds").jsonArray.numbers(), ShelfSearch(shelf).find(text).map { it.id.toInt() })
+        }
     }
 
     @Test
-    fun platformsTagsAndBarcodesCount() {
-        assertEquals(listOf("Spider-Harbor"), found("spider playstation"))
-        assertEquals(listOf("Café Lantern"), found("cozy"))
-        for (code in listOf("045496592172", "0045496592172", "0454965")) assertEquals(code, listOf("The Smart Keeper's Tale"), found(code))
-    }
-
-    @Test
-    fun theLatestAndTheHighestComeFirstAndTheUnknownLast() {
-        fun by(sort: ShelfSort) = sort.of(shelf).map { it.title.substringBefore(' ') }
-        assertEquals(listOf("Café", "Spider-Harbor", "The", "Zebra"), by(ShelfSort.Title))
-        assertEquals(listOf("Spider-Harbor", "Café", "Zebra", "The"), by(ShelfSort.Added))
-        assertEquals(listOf("Spider-Harbor", "The", "Café", "Zebra"), by(ShelfSort.Value))
-        // Dollars first, as most are: 1,000 yen isn't more than 49.99 dollars.
-        assertEquals(listOf("Café", "Zebra", "The", "Spider-Harbor"), by(ShelfSort.Paid))
+    fun sortingFollowsTheSharedCases() {
+        val sorts = cases.getValue("sorts").jsonArray.map { it.jsonObject }
+        assertEquals(ShelfSort.entries.map { it.id }, sorts.map { it.text("by") })
+        for (case in sorts) {
+            val sort = ShelfSort.entries.first { it.id == case.text("by") }
+            assertEquals(sort.id, case.getValue("order").jsonArray.numbers(), sort.of(shelf).map { it.id.toInt() })
+        }
     }
 }

@@ -5,6 +5,7 @@ import io.github.matguitarist.collecium.importing.Csv
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.time.Instant
 
 class BackupTest {
@@ -51,6 +52,15 @@ class BackupTest {
         for (bad in listOf("../databases/library.db", "photo-../../library.db.webp", "photo-0f8fad5b-d9cb-469f-a165-70867728950e.webp/..", "cover.png")) {
             assertEquals(bad, false, Photos.isPhoto(bad))
         }
+    }
+
+    /** The Mac restores this same file. */
+    @Test
+    fun theSharedBackupIsWhatAndroidWrites() {
+        val text = File(System.getProperty("shared")!!, "library/backup.json").readText()
+        val shared = (Backup.read(text, version = 3) as Backup.Reading.Read).backup
+        assertEquals(6, shared.copies)
+        assertEquals(text, shared.text())
     }
 
     @Test

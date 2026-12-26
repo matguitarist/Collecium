@@ -1,0 +1,101 @@
+import CoreGraphics
+import Foundation
+import PictureKit
+
+/// The covers beside the library. The catalog's are fetched from LaunchBox once and kept as HEIC, 1200 px at most. The
+/// person's own photos came with a backup, and can't be fetched again.
+public actor Covers {
+    private let covers: URL
+    private let photos: URL
+    private let fetch: (@Sendable (URL) async throws -> Data)?
+    private var fetching: [String: Task<Bool, Never>] = [:]
+    /// Asked for and not there: not asked again until the app is opened again.
+    private var missing: Set<String> = []
+    private var free = 4
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    /// `fetch` is nil in tests: they never go online.
+    public init(folder: URL, fetch: (@Sendable (URL) async throws -> Data)?) {
+        covers = folder.appending(path: "covers")
+        photos = folder.appending(path: "photos")
+        self.fetch = fetch
+    }
+
+    /// Nothing about the person goes with the request.
+    public static func online(_ url: URL) async throws -> Data {
+        var request = URLRequest(url: url, timeoutInterval: 30)
+        request.setValue("Mac", forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await URLSession(configuration: .ephemeral).data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        return data
+    }
+
+    /// The cover, at most `maxPixels` on its long side. Nil when it isn't here and can't be fetched now.
+    public func image(_ name: String, maxPixels: Int) async -> CGImage? {
+        guard let file = file(name) else { return nil }
+        if !FileManager.default.fileExists(atPath: file.path) {
+            guard !Self.isPhoto(name), await get(name, to: file) else { return nil }
+        }
+        return await Task.detached { Pictures.thumbnail(at: file, maxPixels: maxPixels) }.value
+    }
+
+    private func get(_ name: String, to file: URL) async -> Bool {
+        if let task = fetching[name] { return await task.value }
+        guard let fetch, !missing.contains(name) else { return false }
+        let task = Task { () -> Bool in
+            await enter()
+            defer { leave() }
+            do {
+                let original = try await fetch(URL(string: "https://images.launchbox-app.com")!.appending(path: name))
+                let picture = try await Pictures.convertAsync(original, to: .cover)
+                try FileManager.default.createDirectory(at: covers, withIntermediateDirectories: true)
+                try picture.data.write(to: file, options: .atomic)
+                return true
+            } catch {
+                return false
+            }
+        }
+        fetching[name] = task
+        let isHere = await task.value
+        fetching[name] = nil
+        if !isHere { missing.insert(name) }
+        return isHere
+    }
+
+    private func enter() async {
+        if free > 0 { free -= 1 } else { await withCheckedContinuation { waiting.append($0) } }
+    }
+
+    private func leave() {
+        if waiting.isEmpty { free += 1 } else { waiting.removeFirst().resume() }
+    }
+
+    /// Nil for a name that isn't a plain file's: it comes from a backup, and can't lead to another folder.
+    private func file(_ name: String) -> URL? {
+        if Self.isPhoto(name) { return photos.appending(path: name) }
+        guard name.wholeMatch(of: /[A-Za-z0-9_-]+\.[A-Za-z]{3,4}/) != nil else { return nil }
+        // The format is told by its content: one that HEIC didn't make smaller is kept as it was.
+        return covers.appending(path: (name as NSString).deletingPathExtension + ".heic")
+    }
+
+    // MARK: The person's own
+
+    public static func isPhoto(_ name: String) -> Bool { name.wholeMatch(of: /photo-[0-9a-f-]{36}\.(webp|heic)/) != nil }
+
+    /// The ones `backup` shows, to go with it.
+    public func withPhotos(_ backup: Backup) -> Backup {
+        var backup = backup
+        for row in backup.tables["item"] ?? [] where row["deletedAt"] == nil {
+            guard case .text(let name) = row["cover"], Self.isPhoto(name) else { continue }
+            backup.photos[name] = try? Data(contentsOf: photos.appending(path: name))
+        }
+        return backup
+    }
+
+    /// Before the rows that show them. The ones already here stay.
+    public func keepPhotos(of backup: Backup) throws {
+        guard !backup.photos.isEmpty else { return }
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        for (name, data) in backup.photos where Self.isPhoto(name) { try data.write(to: photos.appending(path: name), options: .atomic) }
+    }
+}

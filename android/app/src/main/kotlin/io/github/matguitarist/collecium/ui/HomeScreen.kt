@@ -71,6 +71,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -84,6 +85,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.NumberFormat
 import io.github.matguitarist.collecium.R
 import io.github.matguitarist.collecium.catalog.CatalogModel
 import io.github.matguitarist.collecium.catalog.CatalogState
@@ -309,7 +311,7 @@ private fun FilterTile(name: String, count: Int, isChosen: Boolean, onClick: () 
             Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
         ) {
             tile()
-            Text("$count", style = MaterialTheme.typography.labelLarge)
+            Text(NumberFormat.getIntegerInstance(LocalLocale.current.platformLocale).format(count), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

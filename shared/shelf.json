@@ -1,0 +1,164 @@
+{
+ "copies": [
+  {
+   "title": "Café Lantern",
+   "platform": "Nintendo Switch",
+   "addedOn": "2024-07-23",
+   "paid": [
+    4999,
+    "CAD"
+   ],
+   "tags": "cozy, gift"
+  },
+  {
+   "title": "Spider-Harbor",
+   "platform": "Sony Playstation 4",
+   "addedOn": "2025-05-03",
+   "value": [
+    9000,
+    "CAD"
+   ]
+  },
+  {
+   "title": "The Smart Keeper's Tale",
+   "platform": "Nintendo Switch",
+   "paid": [
+    100000,
+    "JPY"
+   ],
+   "value": [
+    1000,
+    "CAD"
+   ],
+   "codes": [
+    "045496592172"
+   ]
+  },
+  {
+   "title": "Zebra Box",
+   "platform": "Nintendo Switch",
+   "addedOn": "2023-08-09",
+   "paid": [
+    0,
+    "CAD"
+   ]
+  }
+ ],
+ "searches": [
+  {
+   "text": "CAFE",
+   "finds": [
+    0
+   ]
+  },
+  {
+   "text": "lant caf",
+   "finds": [
+    0
+   ]
+  },
+  {
+   "text": "the smart",
+   "finds": [
+    2
+   ]
+  },
+  {
+   "text": "keepers",
+   "finds": [
+    2
+   ]
+  },
+  {
+   "text": "spiderharb",
+   "finds": [
+    1
+   ]
+  },
+  {
+   "text": "  ",
+   "finds": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "text": "art",
+   "finds": []
+  },
+  {
+   "text": "lantern zebra",
+   "finds": []
+  },
+  {
+   "text": "spider playstation",
+   "finds": [
+    1
+   ]
+  },
+  {
+   "text": "cozy",
+   "finds": [
+    0
+   ]
+  },
+  {
+   "text": "045496592172",
+   "finds": [
+    2
+   ]
+  },
+  {
+   "text": "0045496592172",
+   "finds": [
+    2
+   ]
+  },
+  {
+   "text": "0454965",
+   "finds": [
+    2
+   ]
+  }
+ ],
+ "sorts": [
+  {
+   "by": "title",
+   "order": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "by": "added",
+   "order": [
+    1,
+    0,
+    3,
+    2
+   ]
+  },
+  {
+   "by": "value",
+   "order": [
+    1,
+    2,
+    0,
+    3
+   ]
+  },
+  {
+   "by": "paid",
+   "order": [
+    0,
+    3,
+    2,
+    1
+   ]
+  }
+ ]
+}
