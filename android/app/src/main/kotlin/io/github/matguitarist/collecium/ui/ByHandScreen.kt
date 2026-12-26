@@ -212,7 +212,7 @@ private fun PhotoField(model: LibraryModel, cover: String?, platform: String?, s
     // Android asks for it before another app's camera too, since scanning uses it.
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) open() else trouble = R.string.photo_no_camera }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Label(R.string.photo)
+        Label(if (platform == BOOK_TILE) R.string.photo_book else R.string.photo)
         if (cover != null) SmallCover(cover, platform, model.covers, 160.dp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton({

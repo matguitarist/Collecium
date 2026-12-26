@@ -270,6 +270,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        val PAGES = setOf("catalog", "import", "item", "scan", "search", "backup", "wishlist", "review", "settings")
+        val PAGES = setOf("catalog", "import", "item", "scan", "add", "backup", "wishlist", "review", "settings")
     }
 }

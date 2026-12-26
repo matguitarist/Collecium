@@ -83,7 +83,7 @@
     <string name="scan_hint">Pointez la caméra vers un code-barres</string>
     <string name="light_on">Allumer la lampe</string>
     <string name="light_off">Éteindre la lampe</string>
-    <string name="type_barcode">Saisir un code-barres</string>
+    <string name="type_barcode">Saisir un code-barres ou un ISBN</string>
     <string name="barcode">Code-barres ou ISBN</string>
     <string name="barcode_wrong">Ce numéro n’est ni un code-barres ni un ISBN. Vérifiez les chiffres.</string>
     <string name="look_up">Chercher</string>
@@ -250,6 +250,7 @@
     <string name="new_or_used">Neuf ou usagé</string>
     <string name="no_books">Aucun livre de ce titre</string>
     <string name="books_offline">Open Library est injoignable. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="photo_book">Couverture</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s jeu</item>
         <item quantity="many">%1$s jeux</item>

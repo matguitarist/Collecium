@@ -84,7 +84,7 @@
     <string name="scan_hint">Point the camera at a barcode</string>
     <string name="light_on">Turn the light on</string>
     <string name="light_off">Turn the light off</string>
-    <string name="type_barcode">Type a barcode</string>
+    <string name="type_barcode">Type a barcode or ISBN</string>
     <string name="barcode">Barcode or ISBN</string>
     <string name="barcode_wrong">That number isn’t a barcode or an ISBN. Check the digits.</string>
     <string name="look_up">Look up</string>
@@ -251,6 +251,7 @@
     <string name="new_or_used">New or used</string>
     <string name="no_books">No book by that title</string>
     <string name="books_offline">Open Library can’t be reached. Check your connection, then try again.</string>
+    <string name="photo_book">Cover</string>
     <plurals name="catalog_games">
         <item quantity="one">%1$s game</item>
         <item quantity="other">%1$s games</item>

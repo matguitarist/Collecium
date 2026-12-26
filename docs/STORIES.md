@@ -407,7 +407,8 @@ UX:
 - States: "No book by that title" with Add by hand; "Open Library can't be reached" when offline
 - Words: Books / Livres, Author / Auteur, Series / Série, New or used / Neuf ou usagé
 - Access: the count of results is read as it changes
-Status: in progress. Left: the owner's ten books, and the screens on the phone.
+On the owner's phone on 2026-12-25, with made-up copies: three ISBNs looked up, an ISBN-10 typed into the check, the title search, the by-hand form and the edit page. The owner's library went from version 3 to 4 with every count the same.
+Status: in progress. Left: the owner's ten books, adding a typed book by hand to the end, and the screens in English.
 
 ### S-022 Add a movie by its barcode
 As the user, I scan a DVD, Blu-ray or 4K disc and get the movie and its format.
