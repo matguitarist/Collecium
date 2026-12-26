@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Snapshots of the Mac app in light and dark, on made-up data. Debug builds only: run ./build.sh first.
 # Usage: tools/snap.sh
-#        APP_LANG=fr APP_SNAPSHOT_PAGES=collection,settings tools/snap.sh
+#        APP_LANG=fr APP_SNAPSHOT_PAGES=games,settings tools/snap.sh
 #        APP_SEED=0 SHOTS=/tmp/Collecium-empty tools/snap.sh    with nothing in it
 set -u
 app=~/Library/Developer/Collecium/dd/Build/Products/Debug/Collecium.app/Contents/MacOS/Collecium

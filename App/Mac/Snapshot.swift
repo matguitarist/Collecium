@@ -10,13 +10,15 @@ enum Snapshot {
         Task {
             await run.start()
             let first = model.shelf.first?.id
-            await run.shoot("collection", show: { model.selected = first }, hide: {})
+            await run.shoot("games", show: { model.selected = first }, hide: {})
             await run.shoot("table", show: { model.look = .list }, hide: { model.look = .covers })
-            await run.shoot("wishlist", show: { model.place = .wishlist }, hide: { model.place = .collection })
-            await run.shoot("review", show: { model.place = .review }, hide: { model.place = .collection })
-            await run.shoot("platform", show: { model.place = .platform("Nintendo Game Boy Advance") }, hide: { model.place = .collection })
-            await run.shoot("book", show: { model.place = .books; model.selected = "copy-14" }, hide: { model.place = .collection; model.selected = first })
-            await run.shoot("movie", show: { model.place = .movies; model.selected = "copy-20" }, hide: { model.place = .collection; model.selected = first })
+            await run.shoot("wishlist", show: { model.place = .wishlist }, hide: { model.place = .games })
+            await run.shoot("review", show: { model.place = .review }, hide: { model.place = .games })
+            await run.shoot("platform", show: { model.place = .platform("Nintendo Game Boy Advance") }, hide: { model.place = .games })
+            await run.shoot("book", show: { model.place = .books; model.selected = "copy-14" }, hide: { model.place = .games; model.selected = first })
+            await run.shoot("movie", show: { model.place = .movies; model.selected = "copy-20" }, hide: { model.place = .games; model.selected = first })
+            await run.shoot("search", show: { model.text = "c" }, hide: { model.text = "" })
+            await run.shoot("search-table", show: { model.look = .list; model.text = "c" }, hide: { model.look = .covers; model.text = "" })
             await run.shoot("no-match", show: { model.text = "zzz" }, hide: { model.text = "" })
             await run.shootSettings(tabs: SettingsTab.allCases.map(\.rawValue), open: { openSettings() },
                                     select: { UserDefaults.standard.set($0, forKey: "settingsTab") })

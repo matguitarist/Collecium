@@ -8,18 +8,25 @@ extension SelfTest {
     static func runIfRequested(model: LibraryModel) {
         run(refusal: "set APP_STORE to a file in /tmp so the test never touches a real library") {
             check("the library opens", model.shelf.count == 22, "\(model.shelf.count) copies")
-            check("the collection leaves out the wishlist", model.shown.count == 20 && model.count(.wishlist) == 2, "\(model.shown.count) shown")
+            check("the games leave out the wishlist, the books and the movies", model.place == .games && model.shown.count == 18 && model.count(.wishlist) == 2, "\(model.shown.count) shown")
 
             model.text = "lantern"
             check("search finds by a word", model.shown.map(\.title) == ["Amber Lantern"], "\(model.shown.map(\.title))")
             model.text = "ana ble"
-            check("search finds a book by its author", model.shown.map(\.title) == ["Ochre Citadel"], "\(model.shown.map(\.title))")
+            check("search finds a book by its author, from the games", model.shown.map(\.title) == ["Ochre Citadel"], "\(model.shown.map(\.title))")
+            model.text = "qu"
+            check("and says which collection each is in", model.groups.map(\.place) == [.games, .movies], "\(model.groups.map(\.place))")
             model.text = ""
             model.place = .books
             check("the books have their own page", model.shown.map(\.title) == ["Ochre Citadel"], "\(model.shown.map(\.title))")
             model.place = .movies
             check("and the movies theirs", model.shown.map(\.title) == ["Umber Quarry"], "\(model.shown.map(\.title))")
-            model.place = .collection
+            model.kind = nil
+            model.place = .games
+            model.kind = .console
+            model.place = .movies
+            check("a kind the movies don't have isn't kept", model.kind == nil && model.shown.count == 1)
+            model.place = .games
 
             // Each way of each column, with what isn't known last.
             model.look = .list

@@ -442,7 +442,8 @@ UX:
 - Surface: tabs under the title; none with a single collection
 - Search looks in all of them, and the wishlist holds all of them, each under its collection's name
 Result (2026-12-26): built on Android, asked for by the owner. By taps on the Pixel, on sample data: tabs, a swipe, + on the movies, a search, back to the same page.
-Status: in progress. Left: the Mac, where "Collection" in the sidebar still shows every type together.
+On the Mac the same day: Video Games, Books and Movies are rows of the sidebar, each shown once it has something, and the one last opened is remembered. From one of them a search looks in all, as covers or as a list, each under its name. 4 self-test checks; looked at in French, light and dark.
+Status: in progress. Left: totals across the types.
 
 ## M5 Coins and banknotes (0.5.0)
 

@@ -2,18 +2,42 @@ import AppShellDesign
 import ColleciumKit
 import SwiftUI
 
+extension LibraryModel.Place {
+    var name: Text {
+        switch self {
+        case .games: Text("Video Games")
+        case .books: Text("Books")
+        case .movies: Text("Movies")
+        case .wishlist: Text("Wishlist")
+        case .review: Text("To Review")
+        case .platform(let name): Text(platformLabel(name))
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .games, .platform: "gamecontroller"
+        case .books: "book.closed"
+        case .movies: "film"
+        case .wishlist: "heart"
+        case .review: "questionmark.circle"
+        }
+    }
+}
+
 /// The copies of the place chosen in the sidebar, as covers or as a list.
 struct ShelfPage: View {
     @Bindable var model: LibraryModel
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
-        let copies = model.shown
+        let groups = model.groups
+        let copies = groups.flatMap(\.copies)
         Group {
-            if copies.isEmpty { empty } else if model.look == .covers { CoverGrid(model: model, copies: copies) } else { CopyTable(model: model, copies: copies) }
+            if copies.isEmpty { empty } else if model.look == .covers { CoverGrid(model: model, groups: groups) } else { CopyTable(model: model, groups: groups) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle(title)
+        .navigationTitle(model.place.name)
         .navigationSubtitle(subtitle(copies))
         .searchable(text: $model.text, prompt: "Search")
         .searchFocused($isSearchFocused)
@@ -45,30 +69,24 @@ struct ShelfPage: View {
                 }
                 .pickerStyle(.inline)
             }
-            Picker("Kind", selection: $model.kind) {
-                Text("All Kinds").tag(ItemKind?.none)
-                Text("Games").tag(ItemKind?.some(.game))
-                Text("Consoles").tag(ItemKind?.some(.console))
-                Text("Accessories").tag(ItemKind?.some(.accessory))
-                Text("Books").tag(ItemKind?.some(.book))
-                Text("Movies").tag(ItemKind?.some(.movie))
+            if !model.kinds.isEmpty {
+                Picker("Kind", selection: $model.kind) {
+                    Text("All Kinds").tag(ItemKind?.none)
+                    Text("Games").tag(ItemKind?.some(.game))
+                    Text("Consoles").tag(ItemKind?.some(.console))
+                    Text("Accessories").tag(ItemKind?.some(.accessory))
+                    if model.kinds.contains(.book) {
+                        Text("Books").tag(ItemKind?.some(.book))
+                        Text("Movies").tag(ItemKind?.some(.movie))
+                    }
+                }
+                .pickerStyle(.inline)
             }
-            .pickerStyle(.inline)
         } label: {
             Label("Sort and Filter", systemImage: model.kind == nil ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
         }
+        .disabled(model.look == .list && model.kinds.isEmpty)
         .help("Sort the covers, or show one kind")
-    }
-
-    private var title: Text {
-        switch model.place {
-        case .collection: Text("Collection")
-        case .wishlist: Text("Wishlist")
-        case .review: Text("To Review")
-        case .books: Text("Books")
-        case .movies: Text("Movies")
-        case .platform(let name): Text(platformLabel(name))
-        }
     }
 
     private func subtitle(_ copies: [ShelfCopy]) -> Text {
@@ -97,15 +115,17 @@ struct ShelfPage: View {
             }
         } else if model.place == .wishlist {
             ContentUnavailableView("Nothing on Your Wishlist", systemImage: "heart")
-        } else {
+        } else if model.place == .review {
             ContentUnavailableView("Nothing Left to Review", systemImage: "checkmark.circle")
+        } else {
+            ContentUnavailableView("Nothing Here Yet", systemImage: model.place.symbol)
         }
     }
 }
 
 private struct CoverGrid: View {
     @Bindable var model: LibraryModel
-    let copies: [ShelfCopy]
+    let groups: [LibraryModel.Group]
     @State private var width: CGFloat = 0
 
     private static let cell: CGFloat = 132
@@ -115,9 +135,17 @@ private struct CoverGrid: View {
         ScrollViewReader { scroll in
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.lg), count: columns), spacing: Space.xl) {
-                    ForEach(copies) { copy in
-                        CoverCell(copy: copy, isSelected: copy.id == model.selected) { model.selected = copy.id }
-                            .contextMenu { CopyMenu(copy: copy, model: model) }
+                    ForEach(groups) { group in
+                        Section {
+                            ForEach(group.copies) { copy in
+                                CoverCell(copy: copy, isSelected: copy.id == model.selected) { model.selected = copy.id }
+                                    .contextMenu { CopyMenu(copy: copy, model: model) }
+                            }
+                        } header: {
+                            if model.isSearchingAll {
+                                group.place.name.font(.headline).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                            }
+                        }
                     }
                 }
                 .padding(Space.margin)
@@ -133,16 +161,24 @@ private struct CoverGrid: View {
         }
     }
 
+    /// Up and down keep to the column, or to the end of a shorter row, from one group to the next too.
     private func next(_ direction: MoveCommandDirection) -> String? {
-        guard let now = copies.firstIndex(where: { $0.id == model.selected }) else { return copies.first?.id }
-        let step = switch direction {
-        case .left: -1
-        case .right: 1
-        case .up: -columns
-        case .down: columns
-        @unknown default: 0
+        let rows = groups.flatMap { group in
+            stride(from: 0, to: group.copies.count, by: columns).map { Array(group.copies[$0..<min($0 + columns, group.copies.count)]) }
         }
-        return copies.indices.contains(now + step) ? copies[now + step].id : nil
+        let copies = rows.flatMap(\.self)
+        guard let now = copies.firstIndex(where: { $0.id == model.selected }),
+              let row = rows.firstIndex(where: { $0.contains { $0.id == model.selected } }),
+              let column = rows[row].firstIndex(where: { $0.id == model.selected }) else { return copies.first?.id }
+        func beside(_ index: Int) -> String? { copies.indices.contains(index) ? copies[index].id : nil }
+        func inRow(_ index: Int) -> String? { rows.indices.contains(index) ? rows[index][min(column, rows[index].count - 1)].id : nil }
+        return switch direction {
+        case .left: beside(now - 1)
+        case .right: beside(now + 1)
+        case .up: inRow(row - 1)
+        case .down: inRow(row + 1)
+        @unknown default: nil
+        }
     }
 }
 
@@ -183,19 +219,22 @@ private struct CoverCell: View {
 
 private struct CopyTable: View {
     @Bindable var model: LibraryModel
-    let copies: [ShelfCopy]
+    let groups: [LibraryModel.Group]
+
+    private var copies: [ShelfCopy] { groups.flatMap(\.copies) }
 
     private var origins: LocalizedStringKey {
-        switch model.place {
+        if model.isSearchingAll { return "Details" }
+        return switch model.place {
         case .books: "Author"
         case .movies: "Format"
-        case .platform: "Platform"
-        default: model.hasMovies ? "Details" : model.hasBooks ? "Platform or Author" : "Platform"
+        case .games, .review, .platform: "Platform"
+        case .wishlist: "Details"
         }
     }
 
     var body: some View {
-        Table(copies, selection: $model.selected, sortOrder: $model.tableOrder) {
+        Table(of: ShelfCopy.self, selection: $model.selected, sortOrder: $model.tableOrder) {
             TableColumn("Title", value: \.title, comparator: .localizedStandard) { copy in
                 HStack(spacing: Space.sm) {
                     CoverView(name: copy.cover, kind: copy.kind, platform: copy.platform, maxPixels: 80).frame(width: 24, height: 32)
@@ -213,6 +252,14 @@ private struct CopyTable: View {
                 .width(min: 64, ideal: 72).alignment(.trailing)
             TableColumn("Value", value: \.value, comparator: MoneyOrder(copies.compactMap(\.value))) { Text($0.value?.text(.app) ?? "").monospacedDigit() }
                 .width(min: 64, ideal: 72).alignment(.trailing)
+        } rows: {
+            if model.isSearchingAll {
+                ForEach(groups) { group in
+                    Section { ForEach(group.copies) { TableRow($0) } } header: { group.place.name }
+                }
+            } else {
+                ForEach(copies) { TableRow($0) }
+            }
         }
         .contextMenu(forSelectionType: String.self) { ids in
             if let copy = copies.first(where: { ids.contains($0.id) }) { CopyMenu(copy: copy, model: model) }

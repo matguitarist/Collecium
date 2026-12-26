@@ -6,9 +6,29 @@ import Observation
 @Observable
 final class LibraryModel {
     enum Place: Hashable {
-        case collection, wishlist, review, books, movies
+        case games, books, movies, wishlist, review
         /// By its catalog name, empty for what has none.
         case platform(String)
+
+        /// Everything owned of one type. They are never mixed in one list.
+        static let collections: [Place] = [.games, .books, .movies]
+
+        /// What's remembered of it. Only for a collection.
+        var savedName: String? {
+            switch self {
+            case .games: "games"
+            case .books: "books"
+            case .movies: "movies"
+            default: nil
+            }
+        }
+    }
+
+    /// Copies shown together, under the name of their place when a search looked in several.
+    struct Group: Identifiable {
+        let place: Place
+        let copies: [ShelfCopy]
+        var id: Place { place }
     }
 
     enum Look: String { case covers, list }
@@ -34,7 +54,14 @@ final class LibraryModel {
     private(set) var platforms: [(name: String, count: Int)] = []
     @ObservationIgnored private var search = ShelfSearch([])
 
-    var place = Place.collection { didSet { if place != oldValue { text = "" } } }
+    var place = Place.games {
+        didSet {
+            guard place != oldValue else { return }
+            text = ""
+            if let kind, !kinds.contains(kind) { self.kind = nil }
+            if let name = place.savedName { defaults?.set(name, forKey: "collection") }
+        }
+    }
     var text = ""
     var kind: ItemKind?
     var sort: ShelfSort { didSet { defaults?.set(sort.rawValue, forKey: "shelfSort") } }
@@ -56,6 +83,7 @@ final class LibraryModel {
         self.defaults = defaults
         sort = defaults?.string(forKey: "shelfSort").flatMap(ShelfSort.init) ?? .title
         look = defaults?.string(forKey: "look").flatMap(Look.init) ?? .covers
+        if let name = defaults?.string(forKey: "collection"), let last = Place.collections.first(where: { $0.savedName == name }) { place = last }
         reload()
     }
 
@@ -65,9 +93,21 @@ final class LibraryModel {
         platforms = Dictionary(grouping: shelf.filter { $0.status == .owned && $0.kind != .book && $0.kind != .movie }) { $0.platform ?? "" }
             .map { (name: $0, count: $1.count) }.sorted { ($1.count, $0.name) < ($0.count, $1.name) }
         if !shelf.contains(where: { $0.id == selected }) { selected = nil }
-        if case .platform(let name) = place, !platforms.contains(where: { $0.name == name }) { place = .collection }
-        if place == .books, !hasBooks { place = .collection }
-        if place == .movies, !hasMovies { place = .collection }
+        if case .platform(let name) = place, !platforms.contains(where: { $0.name == name }) { place = home }
+        if Place.collections.contains(place), count(place) == 0 { place = home }
+    }
+
+    /// The collections there are.
+    var collections: [Place] { Place.collections.filter { count($0) > 0 } }
+    private var home: Place { collections.first ?? .games }
+
+    /// What the place can be filtered by. Books and movies are all of one kind.
+    var kinds: [ItemKind] {
+        switch place {
+        case .books, .movies: []
+        case .wishlist: [.game, .console, .accessory, .book, .movie]
+        case .games, .review, .platform: [.game, .console, .accessory]
+        }
     }
 
     var hasBooks: Bool { count(.books) > 0 }
@@ -77,7 +117,7 @@ final class LibraryModel {
 
     private func isIn(_ place: Place, _ copy: ShelfCopy) -> Bool {
         switch place {
-        case .collection: copy.status == .owned
+        case .games: copy.status == .owned && copy.kind != .book && copy.kind != .movie
         case .wishlist: copy.status == .wanted
         case .review: copy.isToReview
         case .platform(let name): copy.status == .owned && copy.kind != .book && copy.kind != .movie && (copy.platform ?? "") == name
@@ -86,10 +126,23 @@ final class LibraryModel {
         }
     }
 
-    /// The place's copies, as searched, filtered and sorted.
-    var shown: [ShelfCopy] {
-        let found = (text.isEmpty ? shelf : search.find(text)).filter { isIn(place, $0) && (kind == nil || $0.kind == kind) }
-        return look == .list ? (tableOrder.isEmpty ? found : found.sorted(using: tableOrder)) : sort.of(found)
+    /// From a collection, a search looks in all of them.
+    var isSearchingAll: Bool { !text.isEmpty && Place.collections.contains(place) && collections.count > 1 }
+
+    /// The place's copies, as searched, filtered and sorted. In a search of all the collections, the one on screen comes first.
+    var groups: [Group] {
+        let found = (text.isEmpty ? shelf : search.find(text)).filter { kind == nil || $0.kind == kind }
+        let places = isSearchingAll ? [place] + collections.filter { $0 != place } : [place]
+        return places.compactMap { place in
+            let copies = found.filter { isIn(place, $0) }
+            return copies.isEmpty ? nil : Group(place: place, copies: sorted(copies))
+        }
+    }
+
+    var shown: [ShelfCopy] { groups.flatMap(\.copies) }
+
+    private func sorted(_ copies: [ShelfCopy]) -> [ShelfCopy] {
+        look == .list ? (tableOrder.isEmpty ? copies : copies.sorted(using: tableOrder)) : sort.of(copies)
     }
 
     // MARK: Backups

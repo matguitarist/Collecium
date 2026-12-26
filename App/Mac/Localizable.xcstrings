@@ -164,16 +164,6 @@
     "Collecium": {
       "shouldTranslate": false
     },
-    "Collection": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collection"
-          }
-        }
-      }
-    },
     "Complete": {
       "localizations": {
         "fr": {
@@ -574,6 +564,16 @@
         }
       }
     },
+    "Nothing Here Yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien ici pour le moment"
+          }
+        }
+      }
+    },
     "Nothing Left to Review": {
       "localizations": {
         "fr": {
@@ -680,16 +680,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plateforme"
-          }
-        }
-      }
-    },
-    "Platform or Author": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plateforme ou auteur"
           }
         }
       }
@@ -970,6 +960,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Valeur"
+          }
+        }
+      }
+    },
+    "Video Games": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeux vidéo"
           }
         }
       }
