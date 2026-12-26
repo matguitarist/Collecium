@@ -218,8 +218,8 @@ UX:
 - States: folder gone "Collecium can't reach the backup folder. Choose it again."
 - Words: "Back up to a folder" / « Sauvegarder dans un dossier », "Export as CSV" / « Exporter en CSV »
 - Access: the last backup reads as a full sentence
-Result (2026-12-25): backup, restore and the CSV are built, 4 unit tests. On the Pixel, on sample data: a folder chosen by taps, the day's file written, every row in it equal to the database's, and loaded into an empty one with nothing missing.
-Not yet: Restore and its Undo by taps, a damaged file, a folder that's gone, the daily run, Save a copy and the CSV through the file picker.
+Result (2026-12-25): backup, restore and the CSV are built, 4 unit tests. On the Pixel, on sample data: a folder chosen by taps, and the day's file written (7 KB).
+Not yet: comparing that file with the database, Restore and its Undo by taps, a damaged file, a folder that's gone, the daily run, Save a copy and the CSV through the file picker.
 Status: in progress
 
 ## M2 The Mac and the iPhone (0.2.0)
