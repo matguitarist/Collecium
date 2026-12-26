@@ -8,6 +8,7 @@
     <string name="skip">Plus tard</string>
     <string name="cancel">Annuler</string>
     <string name="back">Retour</string>
+    <string name="close">Fermer</string>
     <string name="try_again">Réessayer</string>
     <string name="catalog_waiting">Connectez-vous au Wi-Fi pour télécharger le catalogue.</string>
     <string name="catalog_downloading">Téléchargement du catalogue</string>
@@ -106,6 +107,13 @@
     <string name="undo">Annuler</string>
     <string name="add_another">Ajouter un autre</string>
     <string name="bought_it">Je l’ai acheté</string>
+    <string name="sold_it">Je l’ai vendu</string>
+    <string name="keep_it">Remettre dans ma collection</string>
+    <string name="sold">Vendu</string>
+    <string name="price_sold">Prix de vente</string>
+    <string name="sold_help">Laissez vide si vous ne vous en souvenez pas</string>
+    <string name="mark_sold">Marquer comme vendu</string>
+    <string name="copy_sold">Exemplaire vendu</string>
     <string name="find_it">Trouver</string>
     <string name="remove">Retirer</string>
     <string name="wrong_game">Mauvais jeu ?</string>
@@ -125,6 +133,7 @@
     <string name="part_manual">Livret</string>
     <string name="part_other">Autres éléments</string>
     <string name="amount_wrong">Entrez un montant, comme 49,99.</string>
+    <string name="value_needs">Pour lui donner une valeur, choisissez d’abord une option en haut.</string>
     <string name="value_help">Ce que vaut un exemplaire comme celui-ci aujourd’hui</string>
     <string name="currency">Devise</string>
     <string name="no_date">Aucune date</string>

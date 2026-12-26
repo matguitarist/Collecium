@@ -44,7 +44,8 @@ UX:
 - Access: "Step 1 of 3" is read with the page; types are checkboxes
 Result (2026-12-26): "New collection" / « Nouvelle collection » is in the menu, on the empty page and in Settings. The new one gets its page at once, with Scan and Add by title, and can be removed while it's empty. By taps on the Pixel, on sample data: started, removed, started again, a first movie added.
 On the Mac the same day: New Collection is in the File menu, at the bottom of the sidebar and on the empty page. 14 self-test checks, and the searches tried on the real Open Library and Wikipedia.
-Status: in progress. Left: a unit test of the steps, and real taps through the setup.
+The steps have their unit test (2026-12-26).
+Status: in progress. Left: real taps through the setup.
 
 ### S-002 Import a GAMEYE export
 As the user, I open my GAMEYE .csv and my collection appears with covers, prices paid and values.
@@ -95,8 +96,8 @@ UX:
 Result (2026-12-25): search, sort and filters are built, with 4 unit tests for the first two. By taps on the Pixel, on sample data: "lant" found a wished and an owned game, "zelad" offered to add it, sorting by value showed the values with the unknown ones last. The order is remembered; filters aren't.
 Filters by taps, and back to the same list from an item: checked.
 2,000 items on the Pixel 10 Pro XL (2026-12-25; made-up rows, 300 different covers, a build that isn't optimized): imported in 0.24 s, open in half a second. 2.5 % of frames were late in normal scrolling, 0.4 to 1.1 % in hard flings, 6 of 98 while typing a search. About 558 MB of memory, graphics included.
-Not yet: the sealed shine, a cell reading its completeness.
-Status: in progress
+The sealed shine, on New copies except books, and the completeness read with each cover: built 2026-12-26, and looked at on a Pixel 7 Pro in light and dark, on made-up copies without a picture.
+Status: in progress. Left: the shine on a real cover, and TalkBack by ear.
 
 ### S-004 Open an item
 As the user, I tap a cover and read everything about that item and my copy.
@@ -113,8 +114,8 @@ UX:
 - States: no value "Add a value"; no summary, no section
 - Words: "Your copy" / « Votre exemplaire », "Your copies" / « Vos exemplaires », "About" / « À propos »
 - Access: headings for each section; the cover is described by the title
-Result (2026-12-25): the page is built, with the summary from the catalog. Looked at in light, French, without a cover. Not yet: a cover and dark on screen, two copies on one page, the detail pane on a wide display, "Add a value" and Edit (S-007).
-Status: in progress
+Result (2026-12-25): the page is built, with the summary from the catalog. Looked at in light, French, without a cover. "Add a value" and Edit open the copy's form (S-007), which says what to choose first when nothing is known of the copy. The page beside the covers from 840 dp wide (2026-12-26): on a Pixel 7 Pro held sideways, by taps: another cover changes it, Edit comes back to it, Back closes it before the search. Dark looked at too.
+Status: in progress. Left: a real cover on screen, two copies on one page.
 
 ### S-005 Add by scanning, one after another
 As the user, I point the phone at one box after another and each is added without leaving the camera.
@@ -174,7 +175,9 @@ UX:
 - Access: condition is a slider with a spoken value, 1 to 5; not shown by color alone
 Result (2026-12-25): the page is built. By real taps on the Pixel: completeness changed and the value followed it, "1234,5" kept as 1,234.50 $, a wrong price refused, Discard kept nothing, a typed value shown as "Entered". Looked at in light and dark, French.
 Also by taps: another copy, a condition, a new date, Delete and Undo (the last copy too), and the message under a wrong price in view with the keyboard up.
-Status: in progress. Left: selling a copy isn't in the form.
+Selling (2026-12-26): "I sold it" on the item's page asks the price, which can be left out. The copy leaves the collection and stays on its item's page under Sold, where its price can be corrected or "Back to my collection" takes it back. A search finds it, marked Sold. Bought again, it's a new copy. 4 unit tests on Android's SQLite, 1 in Swift. The Mac leaves sold copies out of its lists and doesn't show them yet. An app from before this reads a sold copy as owned, or on Android closes on its page: update every synced device first.
+By taps on a Pixel 7 Pro, on sample data: a wrong price refused, sold with and without a price, Undo, back to the collection, the form, the counts and the search. The sheet in English, light, and French, dark.
+Status: in progress. Left: correcting a sold price by taps (unit test only), and a sale reaching the Mac by sync.
 
 ### S-008 Do I already own this?
 As the user, in a store, I scan or type and see at once if I have it, and how.

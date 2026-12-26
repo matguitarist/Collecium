@@ -3,7 +3,8 @@ import Foundation
 /// The raw values are what the database keeps, on Android too: they never change.
 public enum ItemKind: String, Sendable, CaseIterable { case game, console, accessory, book, movie }
 
-public enum CopyStatus: String, Sendable { case owned, wanted }
+/// A sold copy is out of the collection and its value.
+public enum CopyStatus: String, Sendable { case owned, wanted, sold }
 
 /// What came with the copy.
 public enum Completeness: String, Sendable, CaseIterable { case loose, complete, new, digital }
@@ -92,7 +93,7 @@ public struct ShelfCopy: Identifiable, Hashable, Sendable {
     }
 
     /// A game the catalog doesn't know, which the person hasn't settled.
-    public var isToReview: Bool { kind == .game && !isMatched && !isLeft }
+    public var isToReview: Bool { kind == .game && !isMatched && !isLeft && status != .sold }
 }
 
 /// How worn each part is, from 1 to 5.

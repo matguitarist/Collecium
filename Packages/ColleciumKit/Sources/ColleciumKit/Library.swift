@@ -104,15 +104,15 @@ public final class Library: Sendable {
     }
 
     /// Found online, or by hand when isByHand: then the person knows the catalog doesn't have it, and it isn't to review.
-    /// Something already here isn't added twice, but what's owned can be wanted again. The rules are Android's.
+    /// Something already here isn't added twice, but what's owned can be wanted again, and what was sold isn't here anymore. The rules are Android's.
     public func add(_ new: NewItem, isByHand: Bool, status: CopyStatus = .owned, country: String? = nil) throws -> Added {
         try database.write { db in
             let item = try Self.known(new, isByHand: isByHand, db) ?? Self.insert("item", [
                 "kind": new.kind.rawValue, "title": new.title, "platform": new.platform, "author": new.author, "series": new.series, "publisher": new.publisher,
                 "year": new.year, "cover": new.cover, "country": isByHand ? country : nil, "isLeft": isByHand ? 1 : 0,
             ], db)
-            let copy = try String.fetchOne(db, sql: "SELECT id FROM copy WHERE itemId = ? AND deletedAt IS NULL AND status LIKE ? LIMIT 1",
-                                           arguments: [item, status == .wanted ? status.rawValue : "%"])
+            let copy = try String.fetchOne(db, sql: "SELECT id FROM copy WHERE itemId = ? AND deletedAt IS NULL AND (status = ? OR (? = 'owned' AND status = 'wanted')) LIMIT 1",
+                                           arguments: [item, status.rawValue, status.rawValue])
             if let copy { return Added(copy: copy, isNew: false) }
             let today = Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
             return Added(copy: try Self.insert("copy", ["itemId": item, "status": status.rawValue, "addedOn": status == .owned ? today : nil], db), isNew: true)

@@ -177,6 +177,9 @@ class LibraryModel(application: Application, private val store: String) : Androi
     suspend fun buy(copy: String, completeness: Completeness?, paid: Money?): Library.Before? =
         withContext(Dispatchers.IO) { library.buy(copy, completeness, paid) }
 
+    suspend fun sell(copy: String, price: Money?): Library.Before? = withContext(Dispatchers.IO) { library.sell(copy, price) }
+    suspend fun keep(copy: String): Library.Before? = withContext(Dispatchers.IO) { library.keep(copy) }
+
     suspend fun link(item: String, hit: CatalogHit): Library.Before? = catalog { it.get(hit.id) }?.let { match ->
         withContext(Dispatchers.IO) { library.link(item, match, hit.platform) }
     }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
@@ -100,9 +101,9 @@ fun Grade(part: Part, grade: Int?, onGrade: (Int?) -> Unit) {
     }
 }
 
-/** [wrongTries]: how many times Save refused this amount. Each one brings the field and what's wrong into view. */
+/** Without [onCurrency], the currency is settled. [wrongTries]: how many times Save refused this amount. Each one brings the field and what's wrong into view. */
 @Composable
-fun MoneyField(label: Int, amount: TextFieldState, currency: String, onCurrency: (String) -> Unit, wrongTries: Int, help: Int?, tag: String) {
+fun MoneyField(label: Int, amount: TextFieldState, currency: String, onCurrency: ((String) -> Unit)?, wrongTries: Int, help: Int?, tag: String) {
     val isWrong = wrongTries > 0
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(wrongTries) {
@@ -115,7 +116,7 @@ fun MoneyField(label: Int, amount: TextFieldState, currency: String, onCurrency:
     val under = if (isWrong) R.string.amount_wrong else help
     OutlinedTextField(
         amount, Modifier.fillMaxWidth().bringIntoViewRequester(view).testTag(tag), label = { Text(stringResource(label)) }, isError = isWrong,
-        supportingText = under?.let { { Text(stringResource(it)) } }, trailingIcon = { Currency(currency, onCurrency) },
+        supportingText = under?.let { { Text(stringResource(it)) } }, trailingIcon = { if (onCurrency == null) Text(currency, Modifier.padding(end = 12.dp)) else Currency(currency, onCurrency) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), lineLimits = TextFieldLineLimits.SingleLine,
     )
 }

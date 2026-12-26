@@ -9,6 +9,7 @@
     <string name="skip">Skip for now</string>
     <string name="cancel">Cancel</string>
     <string name="back">Back</string>
+    <string name="close">Close</string>
     <string name="try_again">Try again</string>
     <string name="catalog_waiting">Connect to Wi-Fi to download the catalog.</string>
     <string name="catalog_downloading">Downloading the catalog</string>
@@ -107,6 +108,13 @@
     <string name="undo">Undo</string>
     <string name="add_another">Add another</string>
     <string name="bought_it">I bought it</string>
+    <string name="sold_it">I sold it</string>
+    <string name="keep_it">Back to my collection</string>
+    <string name="sold">Sold</string>
+    <string name="price_sold">Sold for</string>
+    <string name="sold_help">Leave it empty if you don’t remember</string>
+    <string name="mark_sold">Mark as sold</string>
+    <string name="copy_sold">Copy sold</string>
     <string name="find_it">Find it</string>
     <string name="remove">Remove</string>
     <string name="wrong_game">Wrong game?</string>
@@ -126,6 +134,7 @@
     <string name="part_manual">Manual</string>
     <string name="part_other">Other parts</string>
     <string name="amount_wrong">Enter an amount, like 49.99.</string>
+    <string name="value_needs">To give it a value, first choose an option at the top.</string>
     <string name="value_help">What a copy like this is worth today</string>
     <string name="currency">Currency</string>
     <string name="no_date">No date</string>

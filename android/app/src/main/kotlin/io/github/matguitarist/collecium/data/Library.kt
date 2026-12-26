@@ -59,7 +59,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             id = row.getString(0), itemId = row.getString(1),
             kind = ItemKind.entries.firstOrNull { it.id == row.getString(2) } ?: ItemKind.Accessory,
             title = row.getString(3), platform = row.getString(4),
-            status = if (row.getString(5) == CopyStatus.Wanted.id) CopyStatus.Wanted else CopyStatus.Owned,
+            status = CopyStatus.of(row.getString(5)),
             cover = row.getString(6), isMatched = !row.isNull(7),
             completeness = Completeness.entries.firstOrNull { it.id == row.getString(8) }, addedOn = row.getString(9)?.let(LocalDate::parse),
             paid = if (row.isNull(10)) null else Money(row.getLong(10), row.getString(11) ?: "USD"),
@@ -174,14 +174,15 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         val database = readableDatabase
         val copies = database.rawQuery(
             """SELECT id, status, completeness, conditionItem, conditionBox, conditionManual, conditionOther, paidCents, currency,
-               addedOn, place, tags, notes FROM copy WHERE itemId = ? AND deletedAt IS NULL ORDER BY status, createdAt""", arrayOf(id),
+               addedOn, place, tags, notes, soldCents FROM copy WHERE itemId = ? AND deletedAt IS NULL ORDER BY status, createdAt""", arrayOf(id),
         ).map { row ->
             CopyDetail(
-                id = row.getString(0), status = CopyStatus.entries.first { it.id == row.getString(1) },
+                id = row.getString(0), status = CopyStatus.of(row.getString(1)),
                 completeness = Completeness.entries.firstOrNull { it.id == row.getString(2) },
                 conditions = Conditions(row.int(3), row.int(4), row.int(5), row.int(6)),
                 paid = if (row.isNull(7)) null else Money(row.getLong(7), row.getString(8) ?: "USD"),
                 addedOn = row.getString(9)?.let(LocalDate::parse), place = row.getString(10), tags = row.getString(11), notes = row.getString(12),
+                sold = if (row.isNull(13)) null else Money(row.getLong(13), row.getString(8) ?: "USD"),
             )
         }
         val values = database.rawQuery(
@@ -212,7 +213,8 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             put("conditionOther", edit.conditions.other)
             put("paidCents", edit.paid?.cents)
             // Without a price the currency stays: the price sold is in it too.
-            edit.paid?.let { put("currency", it.currency) }
+            (edit.paid ?: edit.sold)?.let { put("currency", it.currency) }
+            if (edit.isSold) put("soldCents", edit.sold?.cents)
             put("addedOn", edit.addedOn?.toString())
             put("place", edit.place.ifBlank { null })
             put("tags", edit.tags.ifBlank { null })
@@ -269,6 +271,23 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
                 put("paidCents", paid?.cents)
                 paid?.let { put("currency", it.currency) }
                 put("addedOn", LocalDate.now().toString())
+                put("updatedAt", now())
+            }, "id = ?", arrayOf(copy))
+        }
+    }
+
+    /** It leaves the collection, with what it was sold for. [price] is in the currency of the price paid, when there is one. */
+    fun sell(copy: String, price: Money?): Before? = move(copy, CopyStatus.Sold, price)
+
+    /** Not sold after all. */
+    fun keep(copy: String): Before? = move(copy, CopyStatus.Owned, null)
+
+    private fun move(copy: String, status: CopyStatus, sold: Money?): Before? = writing { database ->
+        before(database, "copy", copy, "status", "soldCents", "currency")?.also {
+            database.update("copy", ContentValues().apply {
+                put("status", status.id)
+                put("soldCents", sold?.cents)
+                sold?.let { put("currency", it.currency) }
                 put("updatedAt", now())
             }, "id = ?", arrayOf(copy))
         }
@@ -512,8 +531,9 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         "UPDATE scan SET state = ?, itemId = ?, copyId = ?, updatedAt = ? WHERE id = ?", arrayOf<Any?>(state.id, item, copy, now(), scan),
     )
 
+    /** Without a [status], yours or wanted: one that was sold isn't here anymore. */
     private fun copyOf(database: SQLiteDatabase, item: String, status: CopyStatus?): String? = database.rawQuery(
-        "SELECT id FROM copy WHERE itemId = ? AND deletedAt IS NULL AND status LIKE ? LIMIT 1", arrayOf(item, status?.id ?: "%"),
+        "SELECT id FROM copy WHERE itemId = ? AND deletedAt IS NULL AND status ${if (status == null) "!=" else "="} ? LIMIT 1", arrayOf(item, (status ?: CopyStatus.Sold).id),
     ).map { it.getString(0) }.firstOrNull()
 
     private fun addCopy(database: SQLiteDatabase, item: String): String {

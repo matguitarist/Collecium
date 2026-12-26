@@ -6,7 +6,7 @@ import java.math.BigDecimal
 object CsvExport {
     private val header = listOf(
         "Kind", "Title", "Platform", "Country", "Year", "Developer", "Publisher", "Genres", "Author", "Series", "Status", "Completeness",
-        "ItemCondition", "BoxCondition", "ManualCondition", "OtherCondition", "PricePaid", "PricePaidCurrency",
+        "ItemCondition", "BoxCondition", "ManualCondition", "OtherCondition", "PricePaid", "PricePaidCurrency", "PriceSold", "PriceSoldCurrency",
         "Value", "ValueCurrency", "ValueDate", "Added", "Place", "Tags", "Notes", "Barcodes",
     )
 
@@ -21,7 +21,8 @@ object CsvExport {
             listOf(
                 item["kind"], item["title"], item["platform"], item["country"], item["year"], item["developer"], item["publisher"], item["genres"], item["author"], item["series"],
                 copy["status"], copy["completeness"], copy["conditionItem"], copy["conditionBox"], copy["conditionManual"], copy["conditionOther"],
-                money(copy["paidCents"]), copy["currency"].takeIf { "paidCents" in copy }, money(value?.get("cents")), value?.get("currency"), value?.get("asOf"),
+                money(copy["paidCents"]), copy["currency"].takeIf { "paidCents" in copy },
+                money(copy["soldCents"]), copy["currency"].takeIf { "soldCents" in copy }, money(value?.get("cents")), value?.get("currency"), value?.get("asOf"),
                 copy["addedOn"], copy["place"], copy["tags"], copy["notes"], codes[copy["itemId"]]?.sorted()?.joinToString(" "),
             )
         }.sortedWith(compareBy({ "${it[1]}".lowercase() }, { "${it[2]}" }))

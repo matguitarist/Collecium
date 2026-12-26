@@ -109,6 +109,7 @@ import io.github.matguitarist.collecium.data.ShelfCopy
 import io.github.matguitarist.collecium.data.ShelfSearch
 import io.github.matguitarist.collecium.data.ShelfSort
 import io.github.matguitarist.collecium.data.Started
+import io.github.matguitarist.collecium.data.isSealed
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
 
@@ -266,6 +267,8 @@ fun HomeScreen(
     }
 }
 
+private val ShelfCopy.isSealed: Boolean get() = status == CopyStatus.Owned && completeness.isSealed(kind)
+
 private val whole: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
 
 @Composable
@@ -334,11 +337,12 @@ private fun Found(found: List<ShelfCopy>, types: List<CollectionType>, current: 
     }
 }
 
-/** Under a title: what the covers are sorted by, else the platform. A search says what's only wanted. */
+/** Under a title: what the covers are sorted by, else the platform. A search says what's only wanted, or was sold. */
 @Composable
 private fun line(copy: ShelfCopy, sort: ShelfSort, isSearch: Boolean): String? {
     val language = LocalConfiguration.current.locales[0]
     if (isSearch && copy.status == CopyStatus.Wanted) return stringResource(R.string.wishlist)
+    if (isSearch && copy.status == CopyStatus.Sold) return stringResource(R.string.sold)
     return when (sort) {
         ShelfSort.Title -> null
         ShelfSort.Added -> copy.addedOn?.let { Region.format(it, language) }
@@ -436,10 +440,17 @@ private fun FilterTile(name: String, count: Int, isChosen: Boolean, onClick: () 
     }
 }
 
-/** The covers keep their shapes and stand on one line, like boxes on a shelf. */
+/** A copy in the grid. TalkBack also says what came with it, which only the plastic shows. */
 @Composable
 private fun CoverCell(copy: ShelfCopy, line: String?, covers: Covers, onClick: () -> Unit) {
-    Column(Modifier.clickable(role = Role.Button, onClick = onClick), Arrangement.spacedBy(2.dp)) {
+    val words = listOfNotNull(copy.title, copy.origin, copy.completeness?.let { stringResource(it.label(copy.kind)) }, line.takeIf { it != copy.origin }).joinToString(", ")
+    Box(Modifier.clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = words }) { Cover(copy, line, covers) }
+}
+
+/** The covers keep their shapes and stand on one line, like boxes on a shelf. */
+@Composable
+private fun Cover(copy: ShelfCopy, line: String?, covers: Covers) {
+    Column(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(2.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1 / 1.5f).padding(bottom = 6.dp), Alignment.BottomCenter) {
             val pixels = with(LocalDensity.current) { maxWidth.roundToPx() }
             val name = copy.cover
@@ -452,7 +463,7 @@ private fun CoverCell(copy: ShelfCopy, line: String?, covers: Covers, onClick: (
             } else {
                 val ratio = picture.width.toFloat() / picture.height
                 val width = minOf(maxWidth, maxHeight * ratio)
-                Image(picture, null, Modifier.width(width).aspectRatio(ratio).clip(RoundedCornerShape(4.dp)))
+                Image(picture, null, Modifier.width(width).aspectRatio(ratio).clip(RoundedCornerShape(4.dp)).plasticShine(copy.isSealed))
             }
         }
         Text(copy.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -468,7 +479,7 @@ private fun CoverCell(copy: ShelfCopy, line: String?, covers: Covers, onClick: (
 /** For a console, or a game with no cover: its platform's tile. The title is right below. */
 @Composable
 private fun PlainCover(copy: ShelfCopy) {
-    Surface(Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(4.dp), MaterialTheme.colorScheme.surfaceContainerHighest) {
+    Surface(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(4.dp)).plasticShine(copy.isSealed), RoundedCornerShape(4.dp), MaterialTheme.colorScheme.surfaceContainerHighest) {
         Box(contentAlignment = Alignment.Center) { PlatformTile(copy.tile, size = 48.dp) }
     }
 }

@@ -102,6 +102,16 @@ struct AddingTests {
         #expect(try library.shelf().first { $0.id == wanted.copy }?.addedOn == nil)
     }
 
+    /// Android sells: here the copy leaves the collection, and the same book can be added again.
+    @Test func whatWasSoldIsntHereAnymore() throws {
+        let book = NewItem(kind: .book, title: "Été de papier", author: "Ana Blé")
+        let first = try library.add(book, isByHand: false, status: .sold).copy
+        #expect(try library.shelf().map(\.status) == [.sold])
+        let again = try library.add(book, isByHand: false)
+        #expect(again.isNew && again.copy != first)
+        #expect(try library.add(book, isByHand: false).isNew == false)
+    }
+
     @Test func aDeletedCopyComesBack() throws {
         let copy = try library.add(NewItem(kind: .book, title: "Seul"), isByHand: true).copy
         try library.setDeleted(copy, true)

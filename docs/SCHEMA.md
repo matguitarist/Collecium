@@ -20,14 +20,14 @@ Money is whole cents with an ISO 4217 currency. Empty means not known, never 0 o
 | cover | LaunchBox's file name for the front cover, kept beside the library and never synced; `openlibrary-<id>.jpg`, a book's from Open Library; `wikipedia-<page>.jpg`, a movie's, from that page of the English Wikipedia; or `photo-<uuid>.webp`, the person's own, which backups hold and sync carries |
 | isLeft | 1 when the person said the catalog doesn't have it: still tried with each new catalog, no longer to review (since version 3) |
 
-## copy: one you own or want
+## copy: one you own, want, or sold
 | Column | Holds |
 | --- | --- |
 | itemId | its item |
-| status | `owned`, `wanted` |
+| status | `owned`, `wanted`, `sold` (since 2026-12-26: an app from before reads it as owned). One it doesn't know is read as `owned` |
 | completeness | `loose`, `complete`, `new`, `digital`. A book is `new`, `complete` (shown as Used) or `digital` (E-book) |
 | conditionItem, conditionBox, conditionManual, conditionOther | 1 to 5 |
-| paidCents, soldCents, currency | |
+| paidCents, soldCents, currency | both prices are in the one currency; `soldCents` counts once the copy is `sold` |
 | addedOn | a day, `2026-12-25` |
 | place, tags, notes | free text |
 | importKey | the export's row, so the same file adds nothing twice |

@@ -21,13 +21,15 @@ data class OwnCheck(
         fun of(code: String, item: ItemDetail, shelf: List<ShelfCopy>): OwnCheck {
             val owned = item.copies.filter { it.status == CopyStatus.Owned }
             val others = others(item.title, shelf, item.kind, item.author).filter { it.itemId != item.id }
+            // One that was sold is neither.
+            val isWanted = item.copies.any { it.status == CopyStatus.Wanted }
             val state = when {
                 owned.isNotEmpty() -> State.Owned
                 others.isNotEmpty() -> State.OtherVersion
-                item.copies.isNotEmpty() -> State.Wanted
+                isWanted -> State.Wanted
                 else -> State.NotOwned
             }
-            return OwnCheck(code, state, item.title, item.platform, item.cover, item.id, owned, others, isWanted = item.copies.any { it.status == CopyStatus.Wanted }, kind = item.kind, author = item.author)
+            return OwnCheck(code, state, item.title, item.platform, item.cover, item.id, owned, others, isWanted = isWanted, kind = item.kind, author = item.author)
         }
 
         /** When only a shop's name for it is known: it may still be one that's here. */

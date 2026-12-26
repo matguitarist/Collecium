@@ -42,7 +42,7 @@ import io.github.matguitarist.collecium.data.ShelfCopy
 import io.github.matguitarist.collecium.data.Started
 
 /** The games the catalog wasn't sure of, once each: the person picks. */
-fun List<ShelfCopy>.toReview(): List<ShelfCopy> = filter { it.kind == ItemKind.Game && !it.isMatched && !it.isLeft }.distinctBy { it.itemId }
+fun List<ShelfCopy>.toReview(): List<ShelfCopy> = filter { it.kind == ItemKind.Game && !it.isMatched && !it.isLeft && it.status != CopyStatus.Sold }.distinctBy { it.itemId }
 
 /** Barcodes and imported games waiting for the person to say which they are: those told on the page of [type], or all of them. */
 @OptIn(ExperimentalMaterial3Api::class)

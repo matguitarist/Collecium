@@ -22,6 +22,8 @@ class OwnCheckTest {
         assertEquals(emptyList<ShelfCopy>(), OwnCheck.of("1", item("Paper Harbor", "i1", CopyStatus.Owned), shelf).others)
         assertEquals(State.Wanted, OwnCheck.of("1", item("Tin Lantern", "i2", CopyStatus.Wanted), shelf).state)
         assertEquals(State.NotOwned, OwnCheck.of("1", item("Gray Box", "i3"), shelf).state)
+        // Sold: neither yours nor wanted, and not another version of anything.
+        assertEquals(State.NotOwned, OwnCheck.of("1", item("Gray Box", "i3", CopyStatus.Sold), shelf + shelf("Gray Box", "i4", status = CopyStatus.Sold)).state)
     }
 
     @Test

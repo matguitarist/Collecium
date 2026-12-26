@@ -20,6 +20,8 @@ One name per idea, on every system.
 | Series | What a book is part of, with its number | collection (a publisher's line) | Série |
 | Condition | How worn a part is, from 1 to 5 | grade, quality | État |
 | Price paid | What you paid for this copy | cost | Prix payé |
+| Sold | A copy that was yours: out of the collection and its value, still on its item's page. "I sold it" marks it, "Back to my collection" takes that back | gone, archived | Vendu |
+| Sold for | What a copy was sold for, in the currency of its price paid | price sold, sale price | Prix de vente |
 | Value | What a copy is worth now, with its source and date | price, worth | Valeur |
 | Place | Where the copy is: a shelf, a box | location, storage | Emplacement |
 | Tile | A platform's two letters, color and count, used as a filter | chip, badge | Tuile |

@@ -48,6 +48,7 @@ import io.github.matguitarist.collecium.data.Completeness
 import io.github.matguitarist.collecium.data.Conditions
 import io.github.matguitarist.collecium.data.CopyDetail
 import io.github.matguitarist.collecium.data.CopyEdit
+import io.github.matguitarist.collecium.data.CopyStatus
 import io.github.matguitarist.collecium.data.ItemDetail
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Money
@@ -73,11 +74,15 @@ private fun Form(model: LibraryModel, item: ItemDetail, copy: CopyDetail?, onDon
     fun valueCurrency(kind: Completeness?) = item.values[kind]?.money?.currency ?: copy?.paid?.currency ?: Region.currency
     val firstDay = if (copy == null) LocalDate.now() else copy.addedOn
     val firstPaid = copy?.paid?.let { Amount.text(it.cents, language) }.orEmpty()
-    val firstPaidCurrency = copy?.paid?.currency ?: Region.currency
+    val isSold = copy?.status == CopyStatus.Sold
+    val firstSold = copy?.sold?.takeIf { isSold }?.let { Amount.text(it.cents, language) }.orEmpty()
+    // Both prices of a copy are in one currency.
+    val firstPaidCurrency = (copy?.paid ?: copy?.sold)?.currency ?: Region.currency
 
     var completeness by rememberSaveable { mutableStateOf(copy?.completeness) }
     var conditions by rememberSaveable(stateSaver = ConditionsSaver) { mutableStateOf(copy?.conditions ?: Conditions()) }
     val paid = rememberTextFieldState(firstPaid)
+    val sold = rememberTextFieldState(firstSold)
     var paidCurrency by rememberSaveable { mutableStateOf(firstPaidCurrency) }
     val value = rememberTextFieldState(valueText(completeness))
     var valueCurrency by rememberSaveable { mutableStateOf(valueCurrency(completeness)) }
@@ -94,9 +99,11 @@ private fun Form(model: LibraryModel, item: ItemDetail, copy: CopyDetail?, onDon
     // An untouched value isn't written again: it keeps its source and its date.
     val isValueChanged = completeness != null && (value.typed != valueText(completeness) || (value.typed.isNotEmpty() && valueCurrency != valueCurrency(completeness)))
     val isPaidChanged = paid.typed != firstPaid || (paid.typed.isNotEmpty() && paidCurrency != firstPaidCurrency)
-    val isChanged = completeness != copy?.completeness || conditions != (copy?.conditions ?: Conditions()) || isPaidChanged || isValueChanged ||
+    val isSoldChanged = sold.typed != firstSold || (sold.typed.isNotEmpty() && paidCurrency != firstPaidCurrency)
+    val isChanged = completeness != copy?.completeness || conditions != (copy?.conditions ?: Conditions()) || isPaidChanged || isSoldChanged || isValueChanged ||
         addedOn != firstDay || place.typed != copy?.place.orEmpty() || tags.typed != copy?.tags.orEmpty() || notes.typed != copy?.notes.orEmpty()
     val isPaidWrong = paid.typed.isNotEmpty() && Amount.cents(paid.typed) == null
+    val isSoldWrong = sold.typed.isNotEmpty() && Amount.cents(sold.typed) == null
     val isValueWrong = completeness != null && value.typed.isNotEmpty() && Amount.cents(value.typed) == null
 
     fun choose(kind: Completeness?) {
@@ -109,11 +116,12 @@ private fun Form(model: LibraryModel, item: ItemDetail, copy: CopyDetail?, onDon
     }
     fun save() {
         tries++
-        if (isPaidWrong || isValueWrong || isSaving) return
+        if (isPaidWrong || isSoldWrong || isValueWrong || isSaving) return
         isSaving = true
         val edit = CopyEdit(
             completeness, if (completeness == copy?.completeness) conditions else conditions.only(Part.of(completeness, item.kind)),
             Amount.cents(paid.typed)?.let { Money(it, paidCurrency) }, addedOn, place.typed, tags.typed, notes.typed,
+            sold = Amount.cents(sold.typed)?.let { Money(it, paidCurrency) }, isSold = isSold,
         )
         scope.launch {
             model.save(item.id, copy?.id, edit, Amount.cents(value.typed)?.let { Money(it, valueCurrency) }, isValueChanged)
@@ -149,7 +157,10 @@ private fun Form(model: LibraryModel, item: ItemDetail, copy: CopyDetail?, onDon
                 for (part in parts) Grade(part, conditions[part]) { conditions = conditions.with(part, it) }
             }
             MoneyField(R.string.price_paid, paid, paidCurrency, { paidCurrency = it }, tries.takeIf { isPaidWrong } ?: 0, null, "paid")
-            if (completeness != null) MoneyField(R.string.value, value, valueCurrency, { valueCurrency = it }, tries.takeIf { isValueWrong } ?: 0, R.string.value_help, "value")
+            if (isSold) MoneyField(R.string.price_sold, sold, paidCurrency, { paidCurrency = it }, tries.takeIf { isSoldWrong } ?: 0, null, "sold")
+            // A value is for copies like this one, so what came with it has to be known.
+            if (completeness == null) Text(stringResource(R.string.value_needs), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else MoneyField(R.string.value, value, valueCurrency, { valueCurrency = it }, tries.takeIf { isValueWrong } ?: 0, R.string.value_help, "value")
             DayField(addedOn) { addedOn = it }
             Line(place, R.string.place, "place")
             Line(tags, R.string.tags, "tags", R.string.tags_help)

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +62,7 @@ import io.github.matguitarist.collecium.data.ItemValue
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Money
 import io.github.matguitarist.collecium.data.Region
+import io.github.matguitarist.collecium.data.isSealed
 import kotlinx.coroutines.launch
 
 /** One item: its cover, your copies, then what the catalog knows. What isn't known isn't shown. */
@@ -68,9 +70,13 @@ import kotlinx.coroutines.launch
 @Composable
 fun ItemScreen(
     model: LibraryModel, id: String, onBack: () -> Unit, onBuy: (String, Completeness?, Money?) -> Unit,
-    onFind: () -> Unit, onEditItem: () -> Unit, onEdit: (String?) -> Unit,
+    onSell: (String, Money?) -> Unit, onKeep: (String) -> Unit, onFind: () -> Unit, onEditItem: () -> Unit,
+    /** Beside the covers, on a wide display: closed rather than gone back from. */
+    isPane: Boolean = false,
+    onEdit: (String?) -> Unit,
 ) {
     var buying by rememberSaveable { mutableStateOf<String?>(null) }
+    var selling by rememberSaveable { mutableStateOf<String?>(null) }
     var isCovering by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val changes by model.changes.collectAsStateWithLifecycle()
@@ -78,7 +84,9 @@ fun ItemScreen(
     val summary by produceState<String?>(null, detail?.catalogId) { value = detail?.catalogId?.let { model.summary(it) } }
     Scaffold(topBar = {
         TopAppBar(title = {}, navigationIcon = {
-            IconButton(onBack, Modifier.testTag("back")) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+            IconButton(onBack, Modifier.testTag("back")) {
+                if (isPane) Icon(Icons.Rounded.Close, stringResource(R.string.close)) else Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
+            }
         })
     }) { padding ->
         val item = detail ?: return@Scaffold
@@ -86,10 +94,17 @@ fun ItemScreen(
             item("head") { Head(item, model.covers) }
             val owned = item.copies.filter { it.status == CopyStatus.Owned }
             val wanted = item.copies.filter { it.status == CopyStatus.Wanted }
+            val sold = item.copies.filter { it.status == CopyStatus.Sold }
             if (owned.isNotEmpty()) item("owned") { Heading(if (owned.size == 1) R.string.your_copy else R.string.your_copies) }
-            items(owned, key = { it.id }) { Copy(it, item.kind, item.values[it.completeness]) { onEdit(it.id) } }
+            items(owned, key = { it.id }) { copy ->
+                // A digital copy can't be sold.
+                Copy(copy, item.kind, item.values[copy.completeness], onSell = { selling = copy.id }.takeIf { copy.completeness != Completeness.Digital }) { onEdit(copy.id) }
+            }
             if (wanted.isNotEmpty()) item("wanted") { Heading(R.string.on_wishlist) }
             items(wanted, key = { it.id }) { Copy(it, item.kind, item.values[it.completeness], onBuy = { buying = it.id }) { onEdit(it.id) } }
+            if (sold.isNotEmpty()) item("sold") { Heading(R.string.sold) }
+            // What it's worth now is no longer theirs.
+            items(sold, key = { it.id }) { Copy(it, item.kind, value = null, onKeep = { onKeep(it.id) }) { onEdit(it.id) } }
             item("another") {
                 FlowRow(Modifier.padding(horizontal = 8.dp)) {
                     TextButton({ onEdit(null) }, Modifier.testTag("another")) { Text(stringResource(R.string.another_copy)) }
@@ -126,6 +141,9 @@ fun ItemScreen(
         item.copies.firstOrNull { it.id == buying }?.let { copy ->
             BoughtSheet(item.title, item.kind, copy.completeness, { buying = null }) { completeness, paid -> onBuy(copy.id, completeness, paid) }
         }
+        item.copies.firstOrNull { it.id == selling }?.let { copy ->
+            SoldSheet(item.title, copy.paid?.currency, { selling = null }) { price -> onSell(copy.id, price) }
+        }
     }
 }
 
@@ -149,22 +167,23 @@ private fun Head(item: ItemDetail, covers: Covers) {
 /** The title is right below, so the picture says nothing to TalkBack. */
 @Composable
 private fun BigCover(item: ItemDetail, covers: Covers) {
+    val isSealed = item.copies.any { copy -> copy.status == CopyStatus.Owned && copy.completeness.isSealed(item.kind) }
     val name = item.cover
-    if (name == null) return PlainBigCover(item)
+    if (name == null) return PlainBigCover(item, isSealed)
     BoxWithConstraints(Modifier.fillMaxWidth().height(300.dp), Alignment.Center) {
         val pixels = with(LocalDensity.current) { 300.dp.roundToPx() }
         val picture by produceState(covers.cached(name, pixels), name) { if (value == null) value = covers.load(name, pixels) }
         picture?.let {
             val ratio = it.width.toFloat() / it.height
             val height = minOf(maxHeight, maxWidth / ratio)
-            Image(it, null, Modifier.height(height).aspectRatio(ratio).clip(RoundedCornerShape(6.dp)))
-        } ?: PlainBigCover(item)
+            Image(it, null, Modifier.height(height).aspectRatio(ratio).clip(RoundedCornerShape(6.dp)).plasticShine(isSealed))
+        } ?: PlainBigCover(item, isSealed)
     }
 }
 
 @Composable
-private fun PlainBigCover(item: ItemDetail) {
-    Surface(Modifier.size(160.dp), RoundedCornerShape(6.dp), MaterialTheme.colorScheme.surfaceContainerHighest) {
+private fun PlainBigCover(item: ItemDetail, isSealed: Boolean) {
+    Surface(Modifier.size(160.dp).clip(RoundedCornerShape(6.dp)).plasticShine(isSealed), RoundedCornerShape(6.dp), MaterialTheme.colorScheme.surfaceContainerHighest) {
         Box(contentAlignment = Alignment.Center) { PlatformTile(tileOf(item.kind, item.platform), size = 72.dp) }
     }
 }
@@ -176,7 +195,10 @@ private fun Heading(text: Int) = Text(
 )
 
 @Composable
-private fun Copy(copy: CopyDetail, kind: ItemKind, value: ItemValue?, onBuy: (() -> Unit)? = null, onEdit: () -> Unit) {
+private fun Copy(
+    copy: CopyDetail, kind: ItemKind, value: ItemValue?,
+    onBuy: (() -> Unit)? = null, onSell: (() -> Unit)? = null, onKeep: (() -> Unit)? = null, onEdit: () -> Unit,
+) {
     val language = LocalConfiguration.current.locales[0]
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
@@ -190,15 +212,18 @@ private fun Copy(copy: CopyDetail, kind: ItemKind, value: ItemValue?, onBuy: (()
             ).mapNotNull { (grade, text) -> grade?.let { stringResource(text, it) } }
             if (worn.isNotEmpty()) Fact(R.string.condition, worn.joinToString(", "))
             copy.paid?.let { Fact(R.string.price_paid, Region.format(it, language)) }
+            copy.sold?.takeIf { copy.status == CopyStatus.Sold }?.let { Fact(R.string.price_sold, Region.format(it, language)) }
             value?.let { Value(it) }
             copy.place?.takeIf { it.isNotBlank() }?.let { Fact(R.string.place, it) }
             copy.addedOn?.let { Fact(R.string.added_on, Region.format(it, language)) }
             copy.tags?.takeIf { it.isNotBlank() }?.let { Fact(R.string.tags, it) }
             copy.notes?.takeIf { it.isNotBlank() }?.let { Fact(R.string.notes, it) }
-            Row(Modifier.fillMaxWidth(), Arrangement.End) {
-                if (value == null && onBuy == null) TextButton(onEdit) { Text(stringResource(R.string.add_value)) }
+            FlowRow(Modifier.fillMaxWidth(), Arrangement.End) {
+                if (value == null && copy.status == CopyStatus.Owned) TextButton(onEdit) { Text(stringResource(R.string.add_value)) }
                 TextButton(onEdit, Modifier.testTag("edit")) { Text(stringResource(R.string.edit)) }
                 onBuy?.let { TextButton(it, Modifier.testTag("item-bought")) { Text(stringResource(R.string.bought_it)) } }
+                onSell?.let { TextButton(it, Modifier.testTag("item-sold")) { Text(stringResource(R.string.sold_it)) } }
+                onKeep?.let { TextButton(it, Modifier.testTag("item-keep")) { Text(stringResource(R.string.keep_it)) } }
             }
         }
     }

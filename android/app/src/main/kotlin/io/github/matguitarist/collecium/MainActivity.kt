@@ -15,16 +15,26 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -35,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
@@ -165,6 +177,12 @@ class MainActivity : ComponentActivity() {
                     fun buy(copy: String, completeness: Completeness?, paid: Money?) {
                         scope.launch { library.buy(copy, completeness, paid)?.let { before -> say(R.string.scan_bought) { library.putBack(before) } } }
                     }
+                    fun sell(copy: String, price: Money?) {
+                        scope.launch { library.sell(copy, price)?.let { before -> say(R.string.copy_sold) { library.putBack(before) } } }
+                    }
+                    fun keep(copy: String) {
+                        scope.launch { library.keep(copy)?.let { before -> say(R.string.scan_bought) { library.putBack(before) } } }
+                    }
                     fun back() {
                         library.closeImport()
                         pages = pages.dropLast(1)
@@ -174,9 +192,22 @@ class MainActivity : ComponentActivity() {
                     BackHandler(pages.isNotEmpty(), ::back)
                     val page = pages.lastOrNull().orEmpty()
                     val argument = page.substringAfter('/', "")
+                    // A wide display has room for the covers and an item's page, side by side.
+                    val showsPane = LocalConfiguration.current.screenWidthDp >= 840 && pages.size == 1 && page.substringBefore('/') == "item"
+                    val itemPage: @Composable () -> Unit = {
+                        val shelf by library.shelf.collectAsStateWithLifecycle()
+                        // Without an id: the snapshot of the first copy.
+                        val id = argument.ifEmpty { shelf?.firstOrNull { it.title == testExtra("title") }?.itemId ?: shelf?.firstOrNull()?.itemId }
+                        if (id != null) key(id) {
+                            ItemScreen(
+                                library, id, ::back, ::buy, ::sell, ::keep, onFind = { pages = pages + "find/$id" }, onEditItem = { pages = pages + "hand/item/$id//" },
+                                isPane = showsPane,
+                            ) { copy -> pages = pages + "edit/$id/${copy.orEmpty()}" }
+                        }
+                    }
                     if (snapshot?.startsWith("setup") == true || (!isSetUp && snapshot == null)) {
                         Setup(catalog, library, startsAt = snapshot?.removePrefix("setup")?.toIntOrNull() ?: 0, onDone = { pages = emptyList(); catalog.finishSetup() })
-                    } else when (page.substringBefore('/')) {
+                    } else when (if (showsPane) "" else page.substringBefore('/')) {
                         "catalog" -> CatalogScreen(catalog, step = null, onBack = ::back, onNext = {})
                         "import" -> ImportScreen(library, step = null, onBack = ::back, onDone = { library.closeImport(); opensOn = CollectionType.Games; pages = emptyList() })
                         "new" -> {
@@ -189,12 +220,7 @@ class MainActivity : ComponentActivity() {
                                 pages = if (type == CollectionType.Games && info == null) listOf("catalog") else emptyList()
                             }
                         }
-                        "item" -> {
-                            val shelf by library.shelf.collectAsStateWithLifecycle()
-                            // Without an id: the snapshot of the first copy.
-                            val id = argument.ifEmpty { shelf?.firstOrNull { it.title == testExtra("title") }?.itemId ?: shelf?.firstOrNull()?.itemId }
-                            if (id != null) ItemScreen(library, id, ::back, ::buy, onFind = { pages = pages + "find/$id" }, onEditItem = { pages = pages + "hand/item/$id//" }) { copy -> pages = pages + "edit/$id/${copy.orEmpty()}" }
-                        }
+                        "item" -> itemPage()
                         "edit" -> {
                             val item = argument.substringBefore('/')
                             EditCopyScreen(library, item, argument.substringAfter('/').ifEmpty { null }, ::back) { copy ->
@@ -288,8 +314,10 @@ class MainActivity : ComponentActivity() {
                             pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" })
                         }
                         // Back to the same place in the covers.
-                        else -> saved.SaveableStateProvider("home") {
-                            HomeScreen(
+                        else -> Row {
+                            // Side by side, each only keeps clear of the edge it touches.
+                            val inner = WindowInsets.safeDrawing
+                            Box(Modifier.weight(1f).then(if (showsPane) Modifier.consumeWindowInsets(inner.only(WindowInsetsSides.End)) else Modifier)) { saved.SaveableStateProvider("home") { HomeScreen(
                                 catalog, library, sample = if (snapshot == "building") CatalogState.Reading(0.42f) else null,
                                 onCatalog = { pages = listOf("catalog") }, onImport = { pages = listOf("import") },
                                 onTab = { if (it == Tab.Scan) { library.startScanning(); pages = listOf("scan") } else pages = listOf("wishlist") },
@@ -300,11 +328,20 @@ class MainActivity : ComponentActivity() {
                                 // To add, whatever the camera was last used for.
                                 onScanInto = { library.setChecking(false); library.startScanning(); pages = listOf("scan") },
                                 opensOn = opensOn, onOpened = { opensOn = null },
-                            )
+                            ) } }
+                            if (showsPane) {
+                                // From a search, the keyboard would cover it.
+                                val focus = LocalFocusManager.current
+                                LaunchedEffect(argument) { focus.clearFocus() }
+                                VerticalDivider()
+                                Box(Modifier.width(400.dp).consumeWindowInsets(inner.only(WindowInsetsSides.Start))) { itemPage() }
+                                // Before the search's: the page opened last is the first to close.
+                                BackHandler(onBack = ::back)
+                            }
                         }
                     }
                     // Above the pages, so it stays when one closes. Clear of the bar at the bottom.
-                    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = if (pages.isEmpty() || page == "wishlist") 80.dp else 0.dp), Alignment.BottomCenter) {
+                    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = if (pages.isEmpty() || showsPane || page == "wishlist") 80.dp else 0.dp), Alignment.BottomCenter) {
                         SnackbarHost(messages)
                     }
                 }

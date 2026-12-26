@@ -96,6 +96,10 @@ class BackupTest {
         assertEquals("75.00 CAD 2026-12-26", listOf("Value", "ValueCurrency", "ValueDate").joinToString(" ") { lantern.getValue(it) })
         assertEquals("045496592172", lantern["Barcodes"])
         assertEquals("two\nlines", lantern["Notes"])
+        assertEquals("", lantern["PriceSold"] + lantern["PriceSoldCurrency"])
+        val sold = backup.copy(tables = backup.tables + ("copy" to backup.rows("copy").map { if (it["id"] == "c1") it + mapOf("status" to "sold", "soldCents" to 3000L) else it }))
+        val line = Csv.rows(CsvExport.text(sold)).let { (names, _, last) -> names.zip(last).toMap() }
+        assertEquals("sold 30.00 CAD", listOf("Status", "PriceSold", "PriceSoldCurrency").joinToString(" ") { line.getValue(it) })
         // No price, no currency.
         assertTrue(lines[0].zip(lines[1]).toMap().let { it["Title"] == "Gray Box" && it["PricePaidCurrency"] == "" })
     }

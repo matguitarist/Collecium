@@ -38,7 +38,17 @@ enum class ItemKind(val id: String) { Game("game"), Console("console"), Accessor
     }
 }
 
-enum class CopyStatus(val id: String) { Owned("owned"), Wanted("wanted") }
+enum class CopyStatus(val id: String) {
+    Owned("owned"), Wanted("wanted"),
+
+    /** Was yours: out of the collection and its value, still on its item's page. */
+    Sold("sold");
+
+    companion object {
+        /** A word a later version adds is read as the plainest one, as on the Mac. */
+        fun of(id: String): CopyStatus = entries.firstOrNull { it.id == id } ?: Owned
+    }
+}
 
 /** What came with the copy. */
 enum class Completeness(val id: String) {
@@ -49,6 +59,9 @@ enum class Completeness(val id: String) {
         fun of(kind: ItemKind): List<Completeness> = if (kind == ItemKind.Book) listOf(New, Complete, Digital) else entries
     }
 }
+
+/** Never opened, in its plastic. A new book has none. */
+fun Completeness?.isSealed(kind: ItemKind): Boolean = this == Completeness.New && kind != ItemKind.Book
 
 /** How worn each part is, from 1 to 5. Null is not known. */
 data class Conditions(val item: Int? = null, val box: Int? = null, val manual: Int? = null, val other: Int? = null) {
@@ -116,12 +129,16 @@ data class ItemValue(val money: Money, val isImported: Boolean, val asOf: LocalD
 data class CopyDetail(
     val id: String, val status: CopyStatus, val completeness: Completeness?, val conditions: Conditions, val paid: Money?,
     val addedOn: LocalDate?, val place: String?, val tags: String?, val notes: String?,
+    /** What it was sold for, in the currency of [paid]. */
+    val sold: Money? = null,
 )
 
 /** What the person can change of a copy. */
 data class CopyEdit(
     val completeness: Completeness?, val conditions: Conditions, val paid: Money?, val addedOn: LocalDate?,
     val place: String, val tags: String, val notes: String,
+    /** Only written when [isSold]. In the currency of [paid]: a copy has one. */
+    val sold: Money? = null, val isSold: Boolean = false,
 )
 
 /** An item's page. */

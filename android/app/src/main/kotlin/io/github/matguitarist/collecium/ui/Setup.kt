@@ -11,7 +11,7 @@ import io.github.matguitarist.collecium.catalog.CatalogModel
 import io.github.matguitarist.collecium.data.CollectionType
 import io.github.matguitarist.collecium.data.LibraryModel
 
-private enum class SetupStep {
+internal enum class SetupStep {
     Kinds, GameCatalog, Import;
 
     companion object {
