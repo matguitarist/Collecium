@@ -60,7 +60,7 @@ import io.github.matguitarist.collecium.settings.ThemeChoice
 /** How Collecium looks and speaks, applied at once, then what's done now and then with the collection. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onBackup: () -> Unit, onImport: () -> Unit, onCatalog: () -> Unit) {
+fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onNew: () -> Unit, onBackup: () -> Unit, onImport: () -> Unit, onCatalog: () -> Unit) {
     val theme by settings.theme.collectAsStateWithLifecycle()
     val accent by settings.accent.collectAsStateWithLifecycle()
     val currency by settings.currency.collectAsStateWithLifecycle()
@@ -87,6 +87,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onBackup: () -> Un
             item("collection") {
                 SettingsHeading(R.string.collection)
                 CurrencyRow(currency ?: Region.currency, settings::chooseCurrency)
+                SettingsRow(stringResource(R.string.new_collection), stringResource(R.string.new_collection_row_detail), "to-new", onNew)
                 SettingsRow(stringResource(R.string.backup), stringResource(R.string.backup_row_detail), "to-backup", onBackup)
                 SettingsRow(stringResource(R.string.import_title), stringResource(R.string.import_row_detail), "to-import", onImport)
                 SettingsRow(stringResource(R.string.catalog_title), stringResource(R.string.catalog_row_detail), "to-catalog", onCatalog)

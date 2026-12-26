@@ -1,5 +1,6 @@
 package io.github.matguitarist.collecium.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,19 +8,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Paid
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,12 +50,41 @@ fun KindsStep(step: Pair<Int, Int>, chosen: Set<CollectionType>, onToggle: (Coll
         },
     ) {
         item("about") { BodyText(stringResource(R.string.kinds_body)) }
-        items(CollectionType.entries, key = { it.name }) { type -> TypeCard(type, type in chosen) { onToggle(type) } }
+        items(CollectionType.entries, key = { it.name }) { type ->
+            val isChosen = type in chosen
+            TypeCard(
+                type, type.detail, isChosen,
+                Modifier.toggleable(isChosen, enabled = type.isReady, role = Role.Checkbox, onValueChange = { onToggle(type) }),
+            ) { if (type.isReady) Checkbox(isChosen, onCheckedChange = null) }
+        }
+    }
+}
+
+/** Start a collection after the setup: a tap on its type is enough. There's one of each, so those in [started] are only shown. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NewCollectionScreen(started: Set<CollectionType>, onBack: () -> Unit, onStart: (CollectionType) -> Unit) {
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text(stringResource(R.string.new_collection)) },
+            navigationIcon = { IconButton(onBack, Modifier.testTag("back")) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
+        )
+    }) { padding ->
+        LazyColumn(Modifier.testTag("types"), contentPadding = padding) {
+            item("about") { BodyText(stringResource(R.string.new_collection_body)) }
+            items(CollectionType.entries, key = { it.name }) { type ->
+                val isStarted = type in started
+                TypeCard(
+                    type, if (isStarted) stringResource(R.string.already_started) else type.detail, isChosen = false,
+                    Modifier.clickable(enabled = type.isReady && !isStarted, role = Role.Button) { onStart(type) },
+                ) { if (isStarted) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        }
     }
 }
 
 @Composable
-private fun TypeCard(type: CollectionType, isChosen: Boolean, onToggle: () -> Unit) {
+private fun TypeCard(type: CollectionType, detail: String, isChosen: Boolean, action: Modifier, end: @Composable () -> Unit) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
@@ -56,24 +93,23 @@ private fun TypeCard(type: CollectionType, isChosen: Boolean, onToggle: () -> Un
         contentColor = if (isChosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
-            Modifier.toggleable(isChosen, enabled = type.isReady, role = Role.Checkbox, onValueChange = { onToggle() })
-                .heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag("type-${type.name}"),
+            action.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag("type-${type.name}"),
             Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
         ) {
             Icon(type.icon, null, Modifier.size(28.dp), tint = if (type.isReady) MaterialTheme.colorScheme.primary else quiet)
             Column(Modifier.weight(1f)) {
                 Text(type.label, style = MaterialTheme.typography.titleMedium, color = if (type.isReady) Color.Unspecified else quiet)
                 Text(
-                    if (type.isReady) type.detail else stringResource(R.string.coming_later),
+                    if (type.isReady) detail else stringResource(R.string.coming_later),
                     style = MaterialTheme.typography.bodyMedium, color = if (isChosen) MaterialTheme.colorScheme.onPrimaryContainer else quiet,
                 )
             }
-            if (type.isReady) Checkbox(isChosen, onCheckedChange = null)
+            end()
         }
     }
 }
 
-private val CollectionType.icon: ImageVector
+val CollectionType.icon: ImageVector
     get() = when (this) {
         CollectionType.Games -> Icons.Rounded.SportsEsports
         CollectionType.Books -> Icons.AutoMirrored.Rounded.MenuBook
@@ -81,7 +117,7 @@ private val CollectionType.icon: ImageVector
         CollectionType.Coins -> Icons.Rounded.Paid
     }
 
-private val CollectionType.label: String
+val CollectionType.label: String
     @Composable get() = stringResource(
         when (this) {
             CollectionType.Games -> R.string.type_games

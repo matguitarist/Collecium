@@ -28,13 +28,17 @@ private enum class SetupStep {
 @Composable
 fun Setup(catalog: CatalogModel, library: LibraryModel, startsAt: Int = 0, onDone: () -> Unit) {
     var types by rememberSaveable { mutableStateOf(setOf(CollectionType.Games)) }
+    fun finish() {
+        library.start(types)
+        onDone()
+    }
     var index by rememberSaveable { mutableIntStateOf(startsAt) }
     val steps = SetupStep.of(types)
     val step = index + 1 to steps.size
     BackHandler(index > 0) { index-- }
     when (steps[index]) {
-        SetupStep.Kinds -> KindsStep(step, types, { types = if (it in types) types - it else types + it }) { if (steps.size == 1) onDone() else index++ }
+        SetupStep.Kinds -> KindsStep(step, types, { types = if (it in types) types - it else types + it }) { if (steps.size == 1) finish() else index++ }
         SetupStep.GameCatalog -> CatalogScreen(catalog, step, onBack = { index-- }, onNext = { index++ })
-        SetupStep.Import -> ImportScreen(library, step, onBack = { index-- }, onDone)
+        SetupStep.Import -> ImportScreen(library, step, onBack = { index-- }, onDone = ::finish)
     }
 }

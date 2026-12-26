@@ -8,7 +8,15 @@ import io.github.matguitarist.collecium.scanning.ProductTitle
 import java.time.LocalDate
 
 /** What the app can hold, each with its own pages, catalog and imports. A type that isn't ready is shown, not offered. */
-enum class CollectionType(val isReady: Boolean) { Games(true), Books(true), Movies(true), Coins(false) }
+enum class CollectionType(val isReady: Boolean) { Games(true), Books(true), Movies(true), Coins(false);
+
+    /** What a search by title looks for first. Coins have none yet. */
+    val mainKind: ItemKind get() = when (this) {
+        Books -> ItemKind.Book
+        Movies -> ItemKind.Movie
+        Games, Coins -> ItemKind.Game
+    }
+}
 
 /** [id] is what the database keeps: it never changes. */
 enum class ItemKind(val id: String) { Game("game"), Console("console"), Accessory("accessory"), Book("book"), Movie("movie");
@@ -132,6 +140,10 @@ data class FoundGame(val match: CatalogMatch, val platform: String, val country:
 /** What's found online rather than in the games' catalog. */
 sealed interface Found {
     val title: String
+    val type: CollectionType get() = when (this) {
+        is FoundBook -> CollectionType.Books
+        is FoundMovie -> CollectionType.Movies
+    }
 }
 
 /** A book as a library knows it. Its cover is Open Library's. */

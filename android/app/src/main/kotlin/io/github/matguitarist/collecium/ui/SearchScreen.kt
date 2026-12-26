@@ -1,6 +1,7 @@
 package io.github.matguitarist.collecium.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -131,7 +133,8 @@ fun SearchScreen(
                     kind == each, { kind = each; model.searchKind = each }, { Text(stringResource(each.many)) }, Modifier.testTag("kind-${each.id}"),
                 )
             }
-            if (kind == ItemKind.Movie) Chips {
+            // On one line: the keyboard leaves little room for what's found.
+            if (kind == ItemKind.Movie) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
                 for (each in Platform.formats) FilterChip(
                     format == each, { format = each; model.movieFormat = each }, { Text(each.label) }, Modifier.testTag("format-${each.name}"),
                 )

@@ -44,12 +44,14 @@ import io.github.matguitarist.androidlib.barcode.Barcodes
 import io.github.matguitarist.collecium.backup.BackupModel
 import io.github.matguitarist.collecium.catalog.CatalogModel
 import io.github.matguitarist.collecium.catalog.CatalogState
+import io.github.matguitarist.collecium.data.CollectionType
 import io.github.matguitarist.collecium.data.Completeness
 import io.github.matguitarist.collecium.data.ItemDetail
 import io.github.matguitarist.collecium.data.ItemEdit
 import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Money
+import io.github.matguitarist.collecium.data.Started
 import io.github.matguitarist.collecium.movies.MovieTitle
 import io.github.matguitarist.collecium.scanning.ProductTitle
 import io.github.matguitarist.collecium.settings.AppSettings
@@ -61,6 +63,7 @@ import io.github.matguitarist.collecium.ui.EditCopyScreen
 import io.github.matguitarist.collecium.ui.HomeScreen
 import io.github.matguitarist.collecium.ui.ImportScreen
 import io.github.matguitarist.collecium.ui.ItemScreen
+import io.github.matguitarist.collecium.ui.NewCollectionScreen
 import io.github.matguitarist.collecium.ui.ReviewScreen
 import io.github.matguitarist.collecium.ui.ScanScreen
 import io.github.matguitarist.collecium.ui.SearchScreen
@@ -104,6 +107,8 @@ class MainActivity : ComponentActivity() {
                     var pages by rememberSaveable { mutableStateOf(listOfNotNull(snapshot?.takeIf { it in PAGES } ?: "import".takeIf { opened != null })) }
                     val saved = rememberSaveableStateHolder()
                     var searches by rememberSaveable { mutableStateOf(false) }
+                    // The collection the main page goes to next.
+                    var opensOn by rememberSaveable { mutableStateOf<CollectionType?>(null) }
                     val messages = remember { SnackbarHostState() }
                     val scope = rememberCoroutineScope()
                     /** What was just done, with Undo. The last one is the one that counts. */
@@ -129,7 +134,17 @@ class MainActivity : ComponentActivity() {
                         Setup(catalog, library, startsAt = snapshot?.removePrefix("setup")?.toIntOrNull() ?: 0, onDone = { pages = emptyList(); catalog.finishSetup() })
                     } else when (page.substringBefore('/')) {
                         "catalog" -> CatalogScreen(catalog, step = null, onBack = ::back, onNext = {})
-                        "import" -> ImportScreen(library, step = null, onBack = ::back, onDone = { library.closeImport(); pages = emptyList() })
+                        "import" -> ImportScreen(library, step = null, onBack = ::back, onDone = { library.closeImport(); opensOn = CollectionType.Games; pages = emptyList() })
+                        "new" -> {
+                            val shelf by library.shelf.collectAsStateWithLifecycle()
+                            val started by library.started.collectAsStateWithLifecycle()
+                            NewCollectionScreen(Started.all(started, shelf.orEmpty()), ::back) { type ->
+                                library.start(setOf(type))
+                                opensOn = type
+                                // Games are found in the catalog: without one, it's the next thing to get.
+                                pages = if (type == CollectionType.Games && info == null) listOf("catalog") else emptyList()
+                            }
+                        }
                         "item" -> {
                             val shelf by library.shelf.collectAsStateWithLifecycle()
                             // Without an id: the snapshot of the first copy.
@@ -163,7 +178,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         "review" -> ReviewScreen(
-                            library, ::back, onScan = { pages = pages + "search/${it.id}" }, onGame = { pages = pages + "find/${it.itemId}" },
+                            library, CollectionType.entries.firstOrNull { it.name == argument }, ::back, onScan = { pages = pages + "search/${it.id}" }, onGame = { pages = pages + "find/${it.itemId}" },
                             onLeave = { game -> scope.launch { library.leave(game.itemId)?.let { before -> say(R.string.left) { library.putBack(before) } } } },
                         )
                         "find" -> {
@@ -206,18 +221,19 @@ class MainActivity : ComponentActivity() {
                                     // Past the search too.
                                     "scan" -> { library.chooseByHand(id, edit); pages = pages.dropLast(2) }
                                     "wish" -> { library.wishByHand(edit); pages = pages.dropLast(2) }
-                                    else -> { val added = library.addByHand(edit); pages = pages.dropLast(2) + "item/$added" }
+                                    else -> { val added = library.addByHand(edit); opensOn = edit.kind.type; pages = pages.dropLast(2) + "item/$added" }
                                 }
                             }
                         }
                         "settings" -> SettingsScreen(
-                            settings, ::back, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
+                            settings, ::back, onNew = { pages = pages + "new" }, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
                         )
                         "backup" -> BackupScreen(backup, ::back, onRestored = library::match)
                         "add" -> SearchScreen(library, R.string.add_by_title, ::back, startsWith = argument, onByHand = { title, kind -> pages = pages + "hand/add//${kind.id}/$title" }, startKind = library.searchKind,
-                            onPickOnline = { found -> val item = library.pick(found, scan = null); pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" }) },
+                            onPickOnline = { found -> val item = library.pick(found, scan = null); opensOn = found.type; pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" }) },
                         ) { hit, _ ->
                             val item = library.pick(hit, scan = null)
+                            opensOn = CollectionType.Games
                             pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" })
                         }
                         // Back to the same place in the covers.
@@ -226,9 +242,13 @@ class MainActivity : ComponentActivity() {
                                 catalog, library, sample = if (snapshot == "building") CatalogState.Reading(0.42f) else null,
                                 onCatalog = { pages = listOf("catalog") }, onImport = { pages = listOf("import") },
                                 onTab = { if (it == Tab.Scan) { library.startScanning(); pages = listOf("scan") } else pages = listOf("wishlist") },
-                                onAdd = { pages = listOf("add/$it") }, onReview = { pages = listOf("review") }, onSettings = { pages = listOf("settings") },
+                                onAdd = { pages = listOf("add/$it") }, onReview = { pages = listOf("review/${it.name}") }, onSettings = { pages = listOf("settings") },
                                 onItem = { pages = listOf("item/$it") }, onBackup = { pages = listOf("backup") },
                                 searchesAtOnce = searches, onSearchOpened = { searches = false },
+                                onNew = { pages = listOf("new") },
+                                // To add, whatever the camera was last used for.
+                                onScanInto = { library.setChecking(false); library.startScanning(); pages = listOf("scan") },
+                                opensOn = opensOn, onOpened = { opensOn = null },
                             )
                         }
                     }
@@ -273,6 +293,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        val PAGES = setOf("catalog", "import", "item", "scan", "add", "backup", "wishlist", "review", "settings")
+        val PAGES = setOf("catalog", "import", "item", "scan", "add", "backup", "wishlist", "review", "settings", "new")
     }
 }

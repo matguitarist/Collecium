@@ -4,7 +4,8 @@ One name per idea, on every system.
 
 | Term | Means | Not | French |
 | --- | --- | --- | --- |
-| Collection | Every copy you own | library, inventory | Collection |
+| Collection | Every copy you own of one type. Each has its own page: they are never mixed in one list | library, inventory | Collection |
+| New collection | Start one of a type you don't have yet | add a type, category | Nouvelle collection |
 | Item | A thing as the catalog knows it: one game on one platform, one edition of a book | product, entry, record | Fiche |
 | Copy | One physical or digital unit of an item, yours or wanted | instance, unit, duplicate | Exemplaire |
 | Type | What a collection is of: video games, books, movies, coins. Each brings its catalog, pages and imports | category | Type : Jeux vidéo, Livres, Films, Pièces et billets |

@@ -62,6 +62,26 @@ class LibraryModel(application: Application, private val store: String) : Androi
         settings.edit { putString(SORT, sort.id) }
     }
 
+    private val startedNow = MutableStateFlow(settings.getStringSet(STARTED, null).orEmpty().let { names -> CollectionType.entries.filter { it.name in names }.toSet() })
+
+    /** The collections the person started, empty ones too. */
+    val started: StateFlow<Set<CollectionType>> = startedNow.asStateFlow()
+
+    fun start(types: Set<CollectionType>) = keepStarted(startedNow.value + types)
+
+    /** Only for an empty one: it takes nothing away. */
+    fun forget(type: CollectionType) = keepStarted(startedNow.value - type)
+
+    /** The collection last looked at, to open on it. */
+    var lastType: CollectionType?
+        get() = settings.getString(LAST_TYPE, null).let { name -> CollectionType.entries.firstOrNull { it.name == name } }
+        set(value) = settings.edit { putString(LAST_TYPE, value?.name) }
+
+    private fun keepStarted(types: Set<CollectionType>) {
+        startedNow.value = types
+        settings.edit { putStringSet(STARTED, types.map { it.name }.toSet()) }
+    }
+
     private val importNow = MutableStateFlow<ImportState>(ImportState.None)
     val import: StateFlow<ImportState> = importNow.asStateFlow()
 
@@ -364,6 +384,8 @@ class LibraryModel(application: Application, private val store: String) : Androi
     companion object {
         private const val SORT = "shelfSort"
         private const val CHECKS = "scanChecks"
+        private const val STARTED = "startedTypes"
+        private const val LAST_TYPE = "lastType"
         private const val SEARCH_KIND = "searchKind"
         private const val MOVIE_FORMAT = "movieFormat"
         private const val MAX_BYTES = 20 * 1024 * 1024

@@ -32,24 +32,30 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matguitarist.collecium.R
+import io.github.matguitarist.collecium.data.CollectionType
 import io.github.matguitarist.collecium.data.CopyStatus
 import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Scan
 import io.github.matguitarist.collecium.data.ScanState
 import io.github.matguitarist.collecium.data.ShelfCopy
+import io.github.matguitarist.collecium.data.Started
 
 /** The games the catalog wasn't sure of, once each: the person picks. */
 fun List<ShelfCopy>.toReview(): List<ShelfCopy> = filter { it.kind == ItemKind.Game && !it.isMatched && !it.isLeft }.distinctBy { it.itemId }
 
-/** Barcodes and imported games waiting for the person to say which game they are. */
+/** Barcodes and imported games waiting for the person to say which they are: those told on the page of [type], or all of them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReviewScreen(model: LibraryModel, onBack: () -> Unit, onScan: (Scan) -> Unit, onGame: (ShelfCopy) -> Unit, onLeave: (ShelfCopy) -> Unit) {
+fun ReviewScreen(model: LibraryModel, type: CollectionType?, onBack: () -> Unit, onScan: (Scan) -> Unit, onGame: (ShelfCopy) -> Unit, onLeave: (ShelfCopy) -> Unit) {
     val shelf by model.shelf.collectAsStateWithLifecycle()
     val scans by model.scans.collectAsStateWithLifecycle()
-    val codes = scans.filter { it.state == ScanState.Review }
-    val games = shelf?.toReview() ?: return
+    val started by model.started.collectAsStateWithLifecycle()
+    val copies = shelf ?: return
+    val pages = Started.all(started, copies).sorted()
+    fun isHere(other: CollectionType) = type == null || Started.pageOf(other, pages) == type
+    val codes = scans.filter { it.state == ScanState.Review && isHere(it.type.type) }
+    val games = if (isHere(CollectionType.Games)) copies.toReview() else emptyList()
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(R.string.review)) },

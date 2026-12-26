@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Screens of Collecium's test copy on a connected phone, with the status bar cut off. The phone must be unlocked.
 # The release and debug copies aren't touched.
-# Usage: tools/snap-android.sh [pages]   setup, setup1, setup2, home, building, catalog, import, preview, item, scan, add, wishlist, review, settings, backup
+# Usage: tools/snap-android.sh [pages]   setup, setup1, setup2, home, building, catalog, import, preview, item, scan, add, wishlist, review, settings, new, backup
 # scan never opens the camera. CODES=<barcodes, comma separated> looks real ones up (100 a day for the whole network).
 # Shows only made-up copies from shared/import/, in a store of its own. Never starts a download of the catalog.
 # INSTALL=yes puts the last build on the phone first. Ask its owner before: installs over the app while it was on

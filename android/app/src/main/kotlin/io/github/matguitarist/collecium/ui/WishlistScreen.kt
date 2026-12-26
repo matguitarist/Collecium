@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matguitarist.collecium.R
@@ -70,7 +72,16 @@ fun WishlistScreen(
             Modifier.padding(padding).testTag("wishes"), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(wishes, key = { it.copy.id }) { wish -> WishCard(wish, model.covers, { onItem(wish.copy.itemId) }) { buying = wish.copy.id } }
+            val groups = wishes.groupBy { it.copy.kind.type }.toSortedMap()
+            for ((type, group) in groups) {
+                if (groups.size > 1) item(type.name) {
+                    Text(
+                        type.label, Modifier.padding(top = 8.dp).semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                items(group, key = { it.copy.id }) { wish -> WishCard(wish, model.covers, { onItem(wish.copy.itemId) }) { buying = wish.copy.id } }
+            }
         }
     }
     wishes?.firstOrNull { it.copy.id == buying }?.copy?.let { copy ->

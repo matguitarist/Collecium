@@ -22,10 +22,14 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -35,6 +39,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
@@ -49,9 +54,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab as PageTab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -61,7 +69,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,16 +89,17 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.text.NumberFormat
 import io.github.matguitarist.collecium.R
 import io.github.matguitarist.collecium.catalog.CatalogModel
 import io.github.matguitarist.collecium.catalog.CatalogState
+import io.github.matguitarist.collecium.data.CollectionType
 import io.github.matguitarist.collecium.data.CopyStatus
 import io.github.matguitarist.collecium.data.Covers
 import io.github.matguitarist.collecium.data.LibraryModel
@@ -97,34 +108,50 @@ import io.github.matguitarist.collecium.data.ScanState
 import io.github.matguitarist.collecium.data.ShelfCopy
 import io.github.matguitarist.collecium.data.ShelfSearch
 import io.github.matguitarist.collecium.data.ShelfSort
+import io.github.matguitarist.collecium.data.Started
+import java.text.NumberFormat
+import kotlinx.coroutines.launch
 
-/** The collection as covers, with a tile per platform to filter it. [sample] stands in for the catalog's state in snapshots. */
+/** A page per collection, side by side: a tab or a swipe goes from one to the other. [sample] stands in for the catalog's state in snapshots. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     catalog: CatalogModel, library: LibraryModel, sample: CatalogState?, onCatalog: () -> Unit, onImport: () -> Unit,
-    onTab: (Tab) -> Unit, onAdd: (String) -> Unit, onBackup: () -> Unit, onReview: () -> Unit, onSettings: () -> Unit, onItem: (String) -> Unit,
+    onTab: (Tab) -> Unit, onAdd: (String) -> Unit, onBackup: () -> Unit, onReview: (CollectionType) -> Unit, onSettings: () -> Unit, onItem: (String) -> Unit,
+    onNew: () -> Unit, onScanInto: () -> Unit,
     /** Opens on the search, once: from a check, for a box whose barcode isn't known. */
     searchesAtOnce: Boolean, onSearchOpened: () -> Unit,
+    /** Goes to this collection, once: it was just started, or something was added to it. */
+    opensOn: CollectionType?, onOpened: () -> Unit,
 ) {
     val realState by catalog.state.collectAsStateWithLifecycle()
     val state = sample ?: realState
     val info by catalog.info.collectAsStateWithLifecycle()
     val scans by library.scans.collectAsStateWithLifecycle()
     val shelf by library.shelf.collectAsStateWithLifecycle()
+    val started by library.started.collectAsStateWithLifecycle()
+    val copies = shelf ?: return Scaffold(topBar = { TopAppBar({ Text(stringResource(R.string.collection)) }) }, bottomBar = { Tabs(Tab.Collection, onTab) }) { Box(Modifier.padding(it)) }
     // Read when the page opens: a backup runs once a day.
     val backupFailed = remember { library.hasBackupFailed }
     val sort by library.sort.collectAsStateWithLifecycle()
-    var filter by rememberSaveable { mutableStateOf<String?>(null) }
-    var only by rememberSaveable { mutableStateOf(ShelfFilter()) }
+    val types = remember(started, copies) { Started.all(started, copies).sorted() }
+    val pager = rememberPagerState(types.indexOf(library.lastType).coerceAtLeast(0)) { types.size }
+    val current = types.getOrNull(pager.currentPage)
+    var filters by rememberSaveable { mutableStateOf(mapOf<CollectionType, ShelfFilter>()) }
+    val only = filters[current] ?: ShelfFilter()
     var isSearching by rememberSaveable { mutableStateOf(false) }
     var isSorting by rememberSaveable { mutableStateOf(false) }
     val text = rememberTextFieldState()
     val typed = text.text.toString().trim()
-    val grid = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
     fun closeSearch() {
         text.clearText()
         isSearching = false
+    }
+    /** What's added from a collection's page is looked for among its own first. */
+    fun add(title: String) {
+        current?.let { library.searchKind = it.mainKind }
+        onAdd(title)
     }
     LaunchedEffect(searchesAtOnce) {
         if (!searchesAtOnce) return@LaunchedEffect
@@ -132,12 +159,21 @@ fun HomeScreen(
         isSearching = true
         onSearchOpened()
     }
+    LaunchedEffect(opensOn, types) {
+        // The collection may not be there yet: what was added is read again in the background.
+        val page = types.indexOf(opensOn ?: return@LaunchedEffect)
+        if (page < 0) return@LaunchedEffect
+        closeSearch()
+        pager.scrollToPage(page)
+        onOpened()
+    }
+    LaunchedEffect(pager.settledPage, types) { types.getOrNull(pager.settledPage)?.let { library.lastType = it } }
     BackHandler(isSearching, ::closeSearch)
     Scaffold(
         topBar = {
             if (isSearching) SearchBar(text, ::closeSearch)
             else TopAppBar(title = { Text(stringResource(R.string.collection)) }, actions = {
-                if (!shelf.isNullOrEmpty()) {
+                if (copies.isNotEmpty()) {
                     IconButton({ isSearching = true }, Modifier.testTag("search")) { Icon(Icons.Rounded.Search, stringResource(R.string.search_collection)) }
                     IconButton({ isSorting = true }, Modifier.testTag("sort")) {
                         BadgedBox({ if (only.isOn) Badge() }) {
@@ -145,91 +181,148 @@ fun HomeScreen(
                         }
                     }
                 }
-                More(onSettings) { onAdd("") }
+                IconButton({ add("") }, Modifier.testTag("add")) { Icon(Icons.Rounded.Add, stringResource(R.string.add_by_title)) }
+                More(onSettings, onNew)
             })
         },
         bottomBar = { if (!isSearching) Tabs(Tab.Collection, onTab) },
     ) { padding ->
-        val copies = shelf ?: return@Scaffold
         val status: @Composable () -> Unit = {
             CatalogStatus(state, info.takeIf { copies.isEmpty() }, catalog::cancel, onRetry = onCatalog)
         }
-        val owned = copies.filter { it.status == CopyStatus.Owned }
-        if (owned.isEmpty() && !isSearching) {
+        if (current == null && !isSearching) {
             Column(Modifier.padding(padding).padding(horizontal = 16.dp).fillMaxSize()) {
                 status()
-                Empty(Modifier.weight(1f).fillMaxWidth(), onCatalog, onImport, onBackup)
+                Empty(Modifier.weight(1f).fillMaxWidth(), onNew, onCatalog, onImport, onBackup)
             }
             return@Scaffold
         }
-        val platforms = owned.groupingBy { it.tile.orEmpty() }.eachCount().entries.sortedByDescending { it.value }
-        // A filter whose last copy is gone shows everything.
-        val current = filter?.takeIf { platforms.any { entry -> entry.key == it } }
+        val places = rememberSaveableStateHolder()
         val search = remember(copies) { ShelfSearch(copies) }
-        // A search looks everywhere, the wishlist too, whatever is filtered.
-        val shown = remember(copies, typed, current, only, sort) {
-            sort.of(
-                if (typed.isNotEmpty()) search.find(typed)
-                else when (current) {
-                    null -> owned
-                    else -> owned.filter { it.tile.orEmpty() == current }
-                }.filter { (only.kinds.isEmpty() || it.kind in only.kinds) && (only.completeness.isEmpty() || it.completeness in only.completeness) }
+        Column(Modifier.padding(padding).consumeWindowInsets(padding)) {
+            if (typed.isNotEmpty()) {
+                val found = remember(search, typed, sort) { sort.of(search.find(typed)) }
+                Found(found, types, current, sort, library.covers, onItem) { Nothing(stringResource(R.string.no_match, typed), R.string.add_it) { add(typed) } }
+                return@Column
+            }
+            if (types.size > 1) PrimaryScrollableTabRow(pager.currentPage.coerceAtMost(types.lastIndex), edgePadding = 0.dp) {
+                for ((index, type) in types.withIndex()) {
+                    val count = copies.count { it.status == CopyStatus.Owned && it.kind.type == type }
+                    val words = pluralStringResource(R.plurals.filter_copies, count, type.label, count)
+                    PageTab(
+                        index == pager.currentPage, { scope.launch { pager.animateScrollToPage(index) } }, Modifier.testTag("collection-${type.name}"),
+                        text = {
+                            Text(
+                                "${type.label}  ${NumberFormat.getIntegerInstance(LocalLocale.current.platformLocale).format(count)}",
+                                Modifier.semantics { contentDescription = words }, maxLines = 1,
+                            )
+                        },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            // Kept while a search stands in its place.
+            places.SaveableStateProvider("pages") {
+                HorizontalPager(pager, Modifier.weight(1f).testTag("collections"), key = { types[it].name }, verticalAlignment = Alignment.Top) { index ->
+                    val type = types[index]
+                    val owned = copies.filter { it.status == CopyStatus.Owned && it.kind.type == type }
+                    // Games are only missing once there's a whole catalog to look in.
+                    val games = if (type == Started.pageOf(CollectionType.Games, types) && info != null && state == CatalogState.Idle) copies.toReview().size else 0
+                    CollectionPage(
+                        owned, sort, filters[type] ?: ShelfFilter(), library.covers, onItem, onClear = { filters = filters - type },
+                        notices = {
+                            val toReview = games + scans.count { it.state == ScanState.Review && Started.pageOf(it.type.type, types) == type }
+                            if (toReview > 0) Surface({ onReview(type) }, Modifier.fillMaxWidth().testTag("review"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+                                Text(pluralStringResource(R.plurals.to_review, toReview, toReview), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                            }
+                            if (backupFailed) Surface(onBackup, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
+                                Text(stringResource(R.string.backup_trouble), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                            }
+                            if (type == CollectionType.Games && state != CatalogState.Idle) status()
+                        },
+                    ) {
+                        FirstOf(
+                            type, onScanInto, onAdd = { add("") }, onImport = onImport.takeIf { type == CollectionType.Games },
+                            onRestore = onBackup.takeIf { copies.isEmpty() }, onRemove = { library.forget(type) },
+                        )
+                    }
+                }
+            }
+        }
+        if (isSorting) {
+            val own = copies.filter { it.status == CopyStatus.Owned && it.kind.type == current }
+            SortSheet(
+                sort, library::sortBy, only, { chosen -> current?.let { filters = filters + (it to chosen) } },
+                own.map { it.kind }.toSet(), own.mapNotNull { it.completeness }.toSet(), onClose = { isSorting = false },
             )
         }
-        var last by rememberSaveable { mutableStateOf("") }
-        LaunchedEffect(typed, current, only, sort) {
-            // Not when coming back from an item: it's the same list, at the same place.
-            val now = "$typed|$current|$only|$sort"
-            if (last.isNotEmpty() && last != now) grid.scrollToItem(0)
-            last = now
+    }
+}
+
+private val whole: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+
+@Composable
+private fun CoverGrid(tag: String, state: LazyGridState, content: LazyGridScope.() -> Unit) = LazyVerticalGrid(
+    GridCells.Adaptive(92.dp), Modifier.fillMaxSize().imePadding().testTag(tag), state,
+    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(20.dp), content = content,
+)
+
+/** One collection, [owned], with a tile per platform when there are several. [notices] stand above the covers, [first] in the place of none. */
+@Composable
+private fun CollectionPage(
+    owned: List<ShelfCopy>, sort: ShelfSort, only: ShelfFilter, covers: Covers, onItem: (String) -> Unit, onClear: () -> Unit,
+    notices: @Composable () -> Unit, first: @Composable () -> Unit,
+) {
+    var filter by rememberSaveable { mutableStateOf<String?>(null) }
+    val grid = rememberLazyGridState()
+    val platforms = remember(owned) { owned.groupingBy { it.tile.orEmpty() }.eachCount().entries.sortedByDescending { it.value } }
+    // A filter whose last copy is gone shows everything.
+    val current = filter?.takeIf { platforms.any { entry -> entry.key == it } }
+    val shown = remember(owned, current, only, sort) {
+        sort.of(owned.filter {
+            (current == null || it.tile.orEmpty() == current) && (only.kinds.isEmpty() || it.kind in only.kinds) && (only.completeness.isEmpty() || it.completeness in only.completeness)
+        })
+    }
+    var last by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(current, only, sort) {
+        // Not when coming back from an item: it's the same list, at the same place.
+        val now = "$current|$only|$sort"
+        if (last.isNotEmpty() && last != now) grid.scrollToItem(0)
+        last = now
+    }
+    CoverGrid("covers", grid) {
+        if (platforms.size > 1) item("filters", span = whole) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                item("all") {
+                    FilterTile(stringResource(R.string.filter_all), owned.size, current == null, { filter = null }) {
+                        Icon(Icons.Rounded.Apps, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                items(platforms, key = { it.key }) { (platform, count) ->
+                    val name = if (platform.isEmpty()) stringResource(R.string.without_platform) else platformLabel(platform)
+                    FilterTile(name, count, current == platform, { filter = platform }) { PlatformTile(platform) }
+                }
+            }
         }
-        if (isSorting) SortSheet(
-            sort, library::sortBy, only, { only = it }, copies.map { it.kind }.toSet(), copies.mapNotNull { it.completeness }.toSet(), onClose = { isSorting = false },
-        )
-        val whole: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-        LazyVerticalGrid(
-            GridCells.Adaptive(92.dp), Modifier.consumeWindowInsets(padding).imePadding().testTag("covers"), grid,
-            contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            if (typed.isEmpty()) item("filters", span = whole) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    item("all") {
-                        FilterTile(stringResource(R.string.filter_all), owned.size, current == null, { filter = null }) {
-                            Icon(Icons.Rounded.Apps, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    items(platforms, key = { it.key }) { (platform, count) ->
-                        val name = when (platform) {
-                            "" -> stringResource(R.string.without_platform)
-                            BOOK_TILE -> stringResource(R.string.type_books)
-                            else -> platformLabel(platform)
-                        }
-                        FilterTile(name, count, current == platform, { filter = platform }) { PlatformTile(platform) }
-                    }
-                }
+        item("notices", span = whole) { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { notices() } }
+        if (owned.isEmpty()) item("first", span = whole) { first() }
+        else if (shown.isEmpty()) item("none", span = whole) { Nothing(stringResource(R.string.no_filter_match), R.string.clear_filters, onClear) }
+        items(shown, key = { it.id }) { CoverCell(it, line(it, sort, isSearch = false), covers) { onItem(it.itemId) } }
+    }
+}
+
+/** A search looks in every collection, the wishlist too, whatever is filtered. The one on screen comes first, each under its name. */
+@Composable
+private fun Found(found: List<ShelfCopy>, types: List<CollectionType>, current: CollectionType?, sort: ShelfSort, covers: Covers, onItem: (String) -> Unit, none: @Composable () -> Unit) {
+    val groups = remember(found, current) { found.groupBy { it.kind.type }.toSortedMap(compareBy({ it != current }, { it })) }
+    CoverGrid("found", rememberLazyGridState()) {
+        if (found.isEmpty()) item("none", span = whole) { none() }
+        for ((type, copies) in groups) {
+            if (types.size > 1 || groups.size > 1) item(type.name, span = whole) {
+                Text(type.label, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }
-            // Games are only missing once there's a whole catalog to look in.
-            val games = if (info != null && state == CatalogState.Idle) copies.toReview().size else 0
-            val toReview = games + scans.count { it.state == ScanState.Review }
-            if (toReview > 0 && !isSearching) item("review", span = whole) {
-                Surface(onReview, Modifier.testTag("review"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Text(pluralStringResource(R.plurals.to_review, toReview, toReview), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-            if (backupFailed && !isSearching) item("backup", span = whole) {
-                Surface(onBackup, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
-                    Text(stringResource(R.string.backup_trouble), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-            if (state != CatalogState.Idle) item("status", span = whole) { status() }
-            if (shown.isEmpty()) item("none", span = whole) {
-                if (typed.isNotEmpty()) Nothing(stringResource(R.string.no_match, typed), R.string.add_it) { onAdd(typed) }
-                else Nothing(stringResource(R.string.no_filter_match), R.string.clear_filters) { only = ShelfFilter() }
-            }
-            items(shown, key = { it.id }) { CoverCell(it, line(it, sort, typed.isNotEmpty()), library.covers) { onItem(it.itemId) } }
+            items(copies, key = { it.id }) { CoverCell(it, line(it, sort, isSearch = true), covers) { onItem(it.itemId) } }
         }
     }
 }
@@ -283,20 +376,35 @@ private fun Nothing(text: String, action: Int, onAction: () -> Unit) {
 }
 
 @Composable
-private fun More(onSettings: () -> Unit, onAdd: () -> Unit) {
+private fun More(onSettings: () -> Unit, onNew: () -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     IconButton({ isOpen = true }, Modifier.testTag("more")) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
     DropdownMenu(isOpen, { isOpen = false }) {
-        DropdownMenuItem({ Text(stringResource(R.string.add_by_title)) }, { isOpen = false; onAdd() })
+        DropdownMenuItem({ Text(stringResource(R.string.new_collection)) }, { isOpen = false; onNew() }, Modifier.testTag("to-new"))
         DropdownMenuItem({ Text(stringResource(R.string.settings)) }, { isOpen = false; onSettings() }, Modifier.testTag("to-settings"))
     }
 }
 
+/** A collection just started: how its first item gets in. */
 @Composable
-private fun Empty(modifier: Modifier, onCatalog: () -> Unit, onImport: () -> Unit, onBackup: () -> Unit) {
+private fun FirstOf(type: CollectionType, onScan: () -> Unit, onAdd: () -> Unit, onImport: (() -> Unit)?, onRestore: (() -> Unit)?, onRemove: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 32.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+        Text(type.label, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.empty_title), Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onScan, Modifier.testTag("first-scan")) { Text(stringResource(R.string.scan)) }
+        OutlinedButton(onAdd, Modifier.testTag("first-add")) { Text(stringResource(R.string.add_by_title)) }
+        onImport?.let { OutlinedButton(it, Modifier.testTag("import")) { Text(stringResource(R.string.import_title)) } }
+        onRestore?.let { OutlinedButton(it, Modifier.testTag("restore")) { Text(stringResource(R.string.restore_file)) } }
+        TextButton(onRemove, Modifier.testTag("first-remove")) { Text(stringResource(R.string.remove_collection)) }
+    }
+}
+
+@Composable
+private fun Empty(modifier: Modifier, onNew: () -> Unit, onCatalog: () -> Unit, onImport: () -> Unit, onBackup: () -> Unit) {
     Column(modifier, Arrangement.Center, Alignment.CenterHorizontally) {
         Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleLarge)
-        Button(onImport, Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.import_title)) }
+        Button(onNew, Modifier.padding(top = 16.dp).testTag("new")) { Text(stringResource(R.string.new_collection)) }
+        OutlinedButton(onImport, Modifier.padding(top = 4.dp).testTag("import")) { Text(stringResource(R.string.import_title)) }
         OutlinedButton(onBackup, Modifier.padding(top = 4.dp).testTag("restore")) { Text(stringResource(R.string.restore_file)) }
         OutlinedButton(onCatalog, Modifier.padding(top = 4.dp).testTag("catalog")) { Text(stringResource(R.string.catalog_title)) }
     }

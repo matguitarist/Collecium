@@ -40,6 +40,11 @@
     <string name="type_movies">Films</string>
     <string name="type_coins">Pièces et billets</string>
     <string name="coming_later">À venir</string>
+    <string name="new_collection">Nouvelle collection</string>
+    <string name="new_collection_body">Choisissez ce que vous collectionnez. Il y a une collection par type.</string>
+    <string name="new_collection_row_detail">Jeux vidéo, livres ou films</string>
+    <string name="already_started">Déjà commencée</string>
+    <string name="remove_collection">Retirer cette collection</string>
     <string name="import_title">Importer une collection</string>
     <string name="import_body">Apportez ce que vous avez déjà dans une autre app. Les boîtiers s’ajoutent dès que le catalogue est prêt.</string>
     <string name="gameye_detail">Choisissez le fichier .csv exporté</string>

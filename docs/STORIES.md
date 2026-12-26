@@ -42,7 +42,8 @@ UX:
 - Surface: full screens, one job each, with the buttons along the bottom
 - Words: "What do you collect?" / « Que collectionnez-vous ? », "Coming later" / « À venir », "Start empty" / « Commencer à vide »
 - Access: "Step 1 of 3" is read with the page; types are checkboxes
-Status: in progress. Left: adding a type later (with the first other type, S-021), a unit test of the steps, and real taps through it.
+Result (2026-12-26): "New collection" / « Nouvelle collection » is in the menu, on the empty page and in Settings. The new one gets its page at once, with Scan and Add by title, and can be removed while it's empty. By taps on the Pixel, on sample data: started, removed, started again, a first movie added.
+Status: in progress. Left: a unit test of the steps, and real taps through the setup.
 
 ### S-002 Import a GAMEYE export
 As the user, I open my GAMEYE .csv and my collection appears with covers, prices paid and values.
@@ -433,9 +434,15 @@ As the user, I switch between games, books and movies, and each shows what matte
 Screens: collection-kinds
 Depends: S-021, S-022
 Acceptance:
-- [snap] A kind appears only when I own one.
+- [snap] A collection has a page once it's started or I own something of its type. They are never mixed in one list.
+- [self] A tab or a swipe goes from one to the other, and the app opens on the last one.
 - [unit] Totals can be read by kind.
-Status: todo
+UX:
+- Flow: Collection → a tab per collection, with its count → its own platforms or formats, sort, filters and things to review. + adds to the one on screen
+- Surface: tabs under the title; none with a single collection
+- Search looks in all of them, and the wishlist holds all of them, each under its collection's name
+Result (2026-12-26): built on Android, asked for by the owner. By taps on the Pixel, on sample data: tabs, a swipe, + on the movies, a search, back to the same page.
+Status: in progress. Left: the Mac, where "Collection" in the sidebar still shows every type together.
 
 ## M5 Coins and banknotes (0.5.0)
 

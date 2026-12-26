@@ -41,6 +41,11 @@
     <string name="type_movies">Movies</string>
     <string name="type_coins">Coins and banknotes</string>
     <string name="coming_later">Coming later</string>
+    <string name="new_collection">New collection</string>
+    <string name="new_collection_body">Pick what you collect. There is one collection of each type.</string>
+    <string name="new_collection_row_detail">Video games, books or movies</string>
+    <string name="already_started">Already started</string>
+    <string name="remove_collection">Remove this collection</string>
     <string name="import_title">Import a collection</string>
     <string name="import_body">Bring what you already have in another app. Covers are added as soon as the catalog is ready.</string>
     <string name="gameye_detail">Choose the .csv file it exported</string>
