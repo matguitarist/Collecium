@@ -66,7 +66,8 @@ UX:
 Notes: test files in `shared/import/` are made up, with the same quirks as a real export. No real collection goes in a public repo.
 Done 2026-12-25 on the owner's export, on the Pixel: 71 rows read, 60 games (62 copies) all found, 58 with a cover, covers 8.5 MB in WebP; a second import added nothing.
 The review list (2026-12-25): the collection says how many are to review, barcodes and games together. A tap searches the catalog, games on the same platform first; "Leave as is" takes a game off the list until a newer catalog finds it. Both have Undo. Tried on the Pixel on sample data.
-Status: in progress. Left: opening the .csv from the Files app, and Undo by real taps (its queries were checked on a copy of the database).
+Result (2026-12-25): a .csv opened or shared from another app goes straight to the preview. On the Pixel, on the made-up sample, sent the way the Files app does: preview, import, Undo import by taps (nothing left), Collecium already open behind it (its list follows), a file that isn't GAMEYE's (the message). Not yet: tapping the file in the Files app itself, sharing it.
+Status: in progress. Left: a tap on the file in the Files app itself, and a share.
 
 ### S-003 Browse the covers
 As the user, I open the app and see my collection as covers, by platform, and find anything by typing a few letters.
@@ -140,16 +141,18 @@ As the user, I add a loose cartridge or anything the catalog doesn't have.
 Screens: add-search, add-by-hand
 Depends: S-001
 Acceptance:
-- [self] Typing three letters lists catalog matches with cover, platform and year; one tap adds.
+- [self] Typing three letters lists catalog matches with their platform's tile and year; one tap adds. (No covers: each search would download dozens that aren't yours.)
 - [self] "Add by hand" needs only a title and a kind, and takes a photo as the cover.
 - [unit] An item added by hand can be linked to the catalog later and keeps its copies.
 UX:
 - Flow: + on Collection → type → pick → the copy's details, already filled → Done
 - Surface: a full screen (it uses the keyboard)
-- States: no match shows "Add “…” by hand" as the first row
+- States: no match shows "Add “…” by hand" as the first row; with matches it's the last one
 - Words: "Add" / « Ajouter », "Add by hand" / « Ajouter à la main »
 - Access: the field has the focus at once; results are announced by count
-Status: todo
+Result (2026-12-25): adding by hand is built, for the collection, the wishlist and a barcode nobody knows, 2 unit tests for its photos in backups. What the catalog doesn't have can be corrected from its page ("Edit item") or found ("Find in the catalog"). On the Pixel, on sample data, by taps: a title and a kind, an empty title, a platform, a cover (a test's picture), corrected to a title the catalog knows and matched with its copy and its photo kept, linked by hand to a catalog game (it takes its platform) and Undo, an unknown barcode, a wish, discarding. A backup brought an erased photo back.
+Not yet: the unit test for linking later (the database needs a phone; checked there by taps instead), taking a photo with the camera and choosing one (the tests open neither), TalkBack.
+Status: in progress
 
 ### S-007 Describe a copy
 As the user, I set completeness, condition, price paid, date, place, tags and notes, and I can own two copies of one game.

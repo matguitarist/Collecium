@@ -127,12 +127,29 @@ class LibraryModel(application: Application, private val store: String) : Androi
         withContext(Dispatchers.IO) { library.buy(copy, completeness, paid) }
 
     suspend fun link(item: String, hit: CatalogHit): Library.Before? = catalog { it.get(hit.id) }?.let { match ->
-        withContext(Dispatchers.IO) { library.link(item, match) }
+        withContext(Dispatchers.IO) { library.link(item, match, hit.platform) }
     }
 
     suspend fun leave(item: String): Library.Before? = withContext(Dispatchers.IO) { library.leave(item) }
 
     fun putBack(before: Library.Before) = write { library.putBack(before) }
+
+    // By hand
+
+    private val photos = Photos(application)
+
+    suspend fun keepPhoto(uri: Uri): String? = photos.keep(uri)
+    fun dropPhoto(name: String) = write { photos.drop(name) }
+
+    suspend fun addByHand(edit: ItemEdit): String = withContext(Dispatchers.IO) { library.addByHand(edit, Region.country) }
+    suspend fun wishByHand(edit: ItemEdit) = withContext(Dispatchers.IO) { library.wishByHand(edit, Region.country) }
+    suspend fun chooseByHand(scan: String, edit: ItemEdit) = withContext(Dispatchers.IO) { library.chooseByHand(scan, edit, Region.country) }
+
+    /** With its title corrected, the catalog may know it. */
+    suspend fun editItem(item: String, edit: ItemEdit) {
+        withContext(Dispatchers.IO) { library.editItem(item, edit) }
+        match()
+    }
 
     // "Do I already own this?"
 

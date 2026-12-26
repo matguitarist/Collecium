@@ -9,10 +9,12 @@ import io.github.matguitarist.androidlib.shell.AutoBackup
 import io.github.matguitarist.androidlib.shell.BackupFolder
 import io.github.matguitarist.androidlib.shell.SafFolder
 import io.github.matguitarist.collecium.data.Library
+import io.github.matguitarist.collecium.data.Photos
 import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Base64
 
 /** A backup in the folder, by its name's day. */
 data class BackupCopy(val day: LocalDate, val name: String, val uri: Uri)
@@ -27,6 +29,14 @@ class Backups(private val context: Context, private val store: String) {
     private val folders = BackupFolder(context, policy)
     private val files = SafFolder(context)
     val library: Library get() = Library.open(context, store)
+    private val photos = Photos(context)
+
+    /** The collection now, with the photos it shows. */
+    fun current(): Backup {
+        val backup = library.backup()
+        val names = backup.rows("item").filter { "deletedAt" !in it }.mapNotNull { it["cover"] as? String }.filter(Photos::isPhoto).distinct()
+        return backup.copy(photos = names.mapNotNull { name -> photos.read(name)?.let { name to Base64.getEncoder().encodeToString(it) } }.toMap())
+    }
 
     val folder: Uri? get() = settings.getString(FOLDER, null)?.toUri()
     val last: Instant? get() = settings.getString(LAST, null)?.let(Instant::parse)
@@ -44,7 +54,7 @@ class Backups(private val context: Context, private val store: String) {
     /** Today's file. An empty collection is never written: it would push the good ones out. */
     suspend fun backUp(): Boolean {
         val tree = folder ?: return false
-        val backup = library.backup()
+        val backup = current()
         if (backup.copies == 0) return true
         val isDone = folders.save(tree, "$name ${LocalDate.now()}.json", backup.text())
         if (!isDone) Log.w("Backup", "The folder can't be written to")
@@ -90,9 +100,15 @@ class Backups(private val context: Context, private val store: String) {
         val partial = File(before.path + ".part")
         partial.writeText(library.backup().text())
         if (!partial.renameTo(before)) throw IOException("Can't keep the collection before a restore")
+        for ((name, data) in backup.photos) try {
+            photos.write(name, Base64.getDecoder().decode(data))
+        } catch (error: IllegalArgumentException) {
+            throw IOException(error)
+        }
         library.restore(backup)
     }
 
+    /** The photos that were here still are: a restore removes none. */
     fun undoRestore() {
         val reading = Backup.read(before.readText(), Library.VERSION)
         if (reading is Backup.Reading.Read) library.restore(reading.backup)

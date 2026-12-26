@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +51,7 @@ import io.github.matguitarist.collecium.data.CopyDetail
 import io.github.matguitarist.collecium.data.CopyStatus
 import io.github.matguitarist.collecium.data.Covers
 import io.github.matguitarist.collecium.data.ItemDetail
+import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.ItemValue
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Money
@@ -58,7 +60,10 @@ import io.github.matguitarist.collecium.data.Region
 /** One item: its cover, your copies, then what the catalog knows. What isn't known isn't shown. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ItemScreen(model: LibraryModel, id: String, onBack: () -> Unit, onBuy: (String, Completeness?, Money?) -> Unit, onEdit: (String?) -> Unit) {
+fun ItemScreen(
+    model: LibraryModel, id: String, onBack: () -> Unit, onBuy: (String, Completeness?, Money?) -> Unit,
+    onFind: () -> Unit, onEditItem: () -> Unit, onEdit: (String?) -> Unit,
+) {
     var buying by rememberSaveable { mutableStateOf<String?>(null) }
     val changes by model.changes.collectAsStateWithLifecycle()
     val detail by produceState<ItemDetail?>(null, id, changes) { value = model.item(id) }
@@ -79,6 +84,13 @@ fun ItemScreen(model: LibraryModel, id: String, onBack: () -> Unit, onBuy: (Stri
             items(wanted, key = { it.id }) { Copy(it, item.values[it.completeness], onBuy = { buying = it.id }) { onEdit(it.id) } }
             item("another") {
                 TextButton({ onEdit(null) }, Modifier.padding(horizontal = 8.dp).testTag("another")) { Text(stringResource(R.string.another_copy)) }
+            }
+            // The catalog's facts aren't the person's to change; what they or another app wrote is.
+            if (item.catalogId == null) item("item") {
+                FlowRow(Modifier.padding(horizontal = 8.dp)) {
+                    TextButton(onEditItem, Modifier.testTag("edit-item")) { Text(stringResource(R.string.edit_item)) }
+                    if (item.kind == ItemKind.Game) TextButton(onFind, Modifier.testTag("find-item")) { Text(stringResource(R.string.find_in_catalog)) }
+                }
             }
             val facts = listOf(
                 R.string.year to item.year?.toString(), R.string.developer to item.developer,

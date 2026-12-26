@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -57,13 +59,13 @@ private class Results(val hits: List<CatalogHit>?)
 /**
  * Pick a game of the catalog by its title. The search starts from [startsWith], or from [name], as a shop or another app
  * wrote it. Games on [platform] come first. With [isBox], the platform is read from the name, and a game the catalog only
- * has on others is offered for it: [onPick] then gets that platform.
+ * has on others is offered for it: [onPick] then gets that platform. [onByHand] gets what was typed.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     model: LibraryModel, title: Int, onBack: () -> Unit, startsWith: String = "", name: String? = null, platform: String? = null, isBox: Boolean = false,
-    onPick: suspend (CatalogHit, String?) -> Unit,
+    onByHand: ((String) -> Unit)? = null, onPick: suspend (CatalogHit, String?) -> Unit,
 ) {
     val text = rememberTextFieldState()
     var isStarted by rememberSaveable { mutableStateOf(false) }
@@ -99,6 +101,12 @@ fun SearchScreen(
                 Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Read aloud as it changes.
+            if (!hits.isNullOrEmpty()) Text(
+                pluralStringResource(R.plurals.games, hits.size, hits.size),
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             fun pick(hit: CatalogHit, forPlatform: String?) {
                 if (isPicking) return
                 isPicking = true
@@ -111,6 +119,12 @@ fun SearchScreen(
                 }
                 items(hits.orEmpty(), key = { it.id }) { hit ->
                     Hit(hit.title, hit.platform, hit.year?.toString()) { pick(hit, null) }
+                }
+                // Right under the field when nothing was found, else after the games.
+                if (onByHand != null && results != null) item("by-hand") {
+                    TextButton({ onByHand(typed.trim()) }, Modifier.padding(horizontal = 4.dp).testTag("by-hand")) {
+                        Text(stringResource(R.string.add_by_hand, typed.trim()))
+                    }
                 }
             }
         }

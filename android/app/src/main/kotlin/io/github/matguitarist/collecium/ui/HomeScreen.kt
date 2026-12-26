@@ -200,7 +200,7 @@ fun HomeScreen(
                         }
                     }
                     items(platforms, key = { it.key }) { (platform, count) ->
-                        FilterTile(platformLabel(platform), count, current == platform, { filter = platform }) { PlatformTile(platform) }
+                        FilterTile(if (platform.isEmpty()) stringResource(R.string.without_platform) else platformLabel(platform), count, current == platform, { filter = platform }) { PlatformTile(platform) }
                     }
                 }
             }

@@ -121,3 +121,6 @@ data class Scan(
 )
 
 data class KnownCode(val name: String?, val itemId: String?, val isRefused: Boolean)
+
+/** What the person says of an item the catalog doesn't have. [cover]: a photo of theirs. */
+data class ItemEdit(val title: String, val kind: ItemKind, val platform: String?, val cover: String?)

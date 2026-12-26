@@ -1,6 +1,8 @@
 package io.github.matguitarist.collecium
 
 import android.app.UiModeManager
+import android.content.ContentResolver
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
@@ -21,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
@@ -41,10 +45,15 @@ import io.github.matguitarist.collecium.backup.BackupModel
 import io.github.matguitarist.collecium.catalog.CatalogModel
 import io.github.matguitarist.collecium.catalog.CatalogState
 import io.github.matguitarist.collecium.data.Completeness
+import io.github.matguitarist.collecium.data.ItemDetail
+import io.github.matguitarist.collecium.data.ItemEdit
+import io.github.matguitarist.collecium.data.ItemKind
 import io.github.matguitarist.collecium.data.LibraryModel
 import io.github.matguitarist.collecium.data.Money
+import io.github.matguitarist.collecium.scanning.ProductTitle
 import io.github.matguitarist.collecium.settings.AppSettings
 import io.github.matguitarist.collecium.ui.BackupScreen
+import io.github.matguitarist.collecium.ui.ByHandScreen
 import io.github.matguitarist.collecium.ui.CatalogScreen
 import io.github.matguitarist.collecium.ui.ColleciumTheme
 import io.github.matguitarist.collecium.ui.EditCopyScreen
@@ -79,7 +88,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val snapshot = testExtra("page")
         settings.accent
-        if (savedInstanceState == null) prepareTest()
+        val opened = openedFile()
+        if (savedInstanceState == null) {
+            prepareTest()
+            opened?.let(library::open)
+        }
         setContent {
             val accent by settings.accent.collectAsStateWithLifecycle()
             ColleciumTheme(accent) {
@@ -87,7 +100,7 @@ class MainActivity : ComponentActivity() {
                     val isSetUp by catalog.isSetUp.collectAsStateWithLifecycle()
                     val info by catalog.info.collectAsStateWithLifecycle()
                     // The pages above the collection, the one on screen last: "scan", "item/<id>"…
-                    var pages by rememberSaveable { mutableStateOf(if (snapshot in PAGES) listOf(snapshot!!) else emptyList()) }
+                    var pages by rememberSaveable { mutableStateOf(listOfNotNull(snapshot?.takeIf { it in PAGES } ?: "import".takeIf { opened != null })) }
                     val saved = rememberSaveableStateHolder()
                     var searches by rememberSaveable { mutableStateOf(false) }
                     val messages = remember { SnackbarHostState() }
@@ -112,7 +125,7 @@ class MainActivity : ComponentActivity() {
                     val page = pages.lastOrNull().orEmpty()
                     val argument = page.substringAfter('/', "")
                     if (snapshot?.startsWith("setup") == true || (!isSetUp && snapshot == null)) {
-                        Setup(catalog, library, startsAt = snapshot?.removePrefix("setup")?.toIntOrNull() ?: 0, onDone = catalog::finishSetup)
+                        Setup(catalog, library, startsAt = snapshot?.removePrefix("setup")?.toIntOrNull() ?: 0, onDone = { pages = emptyList(); catalog.finishSetup() })
                     } else when (page.substringBefore('/')) {
                         "catalog" -> CatalogScreen(catalog, step = null, onBack = ::back, onNext = {})
                         "import" -> ImportScreen(library, step = null, onBack = ::back, onDone = { library.closeImport(); pages = emptyList() })
@@ -120,7 +133,7 @@ class MainActivity : ComponentActivity() {
                             val shelf by library.shelf.collectAsStateWithLifecycle()
                             // Without an id: the snapshot of the first copy.
                             val id = argument.ifEmpty { shelf?.firstOrNull { it.title == testExtra("title") }?.itemId ?: shelf?.firstOrNull()?.itemId }
-                            if (id != null) ItemScreen(library, id, ::back, ::buy) { copy -> pages = pages + "edit/$id/${copy.orEmpty()}" }
+                            if (id != null) ItemScreen(library, id, ::back, ::buy, onFind = { pages = pages + "find/$id" }, onEditItem = { pages = pages + "hand/item/$id/" }) { copy -> pages = pages + "edit/$id/${copy.orEmpty()}" }
                         }
                         "edit" -> {
                             val item = argument.substringBefore('/')
@@ -140,7 +153,7 @@ class MainActivity : ComponentActivity() {
                         "search" -> {
                             val scans by library.scans.collectAsStateWithLifecycle()
                             val scan = scans.firstOrNull { it.id == argument }
-                            SearchScreen(library, R.string.choose_game, ::back, name = scan?.title, isBox = true) { hit, platform ->
+                            SearchScreen(library, R.string.choose_game, ::back, name = scan?.title, isBox = true, onByHand = { pages = pages + "hand/scan/$argument/$it" }) { hit, platform ->
                                 library.pick(hit, scan?.id, platform)
                                 pages = pages.dropLast(1)
                             }
@@ -164,15 +177,35 @@ class MainActivity : ComponentActivity() {
                                 onAdd = { pages = pages + "wish" }, onItem = { pages = pages + "item/$it" }, onBuy = ::buy,
                             )
                         }
-                        "wish" -> SearchScreen(library, R.string.wish_by_title, ::back) { hit, _ ->
+                        "wish" -> SearchScreen(library, R.string.wish_by_title, ::back, onByHand = { pages = pages + "hand/wish//$it" }) { hit, _ ->
                             library.wish(hit)
                             pages = pages.dropLast(1)
+                        }
+                        "hand" -> {
+                            val (goal, id, title) = argument.split('/', limit = 3)
+                            val scans by library.scans.collectAsStateWithLifecycle()
+                            val scan = scans.firstOrNull { goal == "scan" && it.id == id }
+                            val item by produceState<ItemDetail?>(null, id) { if (goal == "item") value = library.item(id) }
+                            val first = when (goal) {
+                                "item" -> item?.let { ItemEdit(it.title, it.kind, it.platform, it.cover) }
+                                "scan" -> scan?.let { ItemEdit(title, ItemKind.Game, it.title?.let(ProductTitle::guesses)?.firstOrNull()?.platform?.catalogName, null) }
+                                else -> ItemEdit(title, ItemKind.Game, null, null)
+                            }
+                            if (first != null) ByHandScreen(library, first, isNew = goal != "item", ::back, sample = testExtra("photo")?.let { Uri.fromFile(File(filesDir, it)) }) { edit ->
+                                when (goal) {
+                                    "item" -> { library.editItem(id, edit); pages = pages.dropLast(1) }
+                                    // Past the search too.
+                                    "scan" -> { library.chooseByHand(id, edit); pages = pages.dropLast(2) }
+                                    "wish" -> { library.wishByHand(edit); pages = pages.dropLast(2) }
+                                    else -> { val added = library.addByHand(edit); pages = pages.dropLast(2) + "item/$added" }
+                                }
+                            }
                         }
                         "settings" -> SettingsScreen(
                             settings, ::back, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
                         )
                         "backup" -> BackupScreen(backup, ::back, onRestored = library::match)
-                        "add" -> SearchScreen(library, R.string.add_by_title, ::back, startsWith = argument) { hit, _ ->
+                        "add" -> SearchScreen(library, R.string.add_by_title, ::back, startsWith = argument, onByHand = { pages = pages + "hand/add//$it" }) { hit, _ ->
                             val item = library.pick(hit, scan = null)
                             pages = pages.dropLast(1) + listOfNotNull(item?.let { "item/$it" })
                         }
@@ -196,6 +229,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** A .csv another app opened or shared with Collecium. Only from other apps: never a path into this one's files. */
+    private fun openedFile(): Uri? = when (intent.action) {
+        Intent.ACTION_VIEW -> intent.data
+        Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        else -> null
+    }?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
 
     /** What tools/snap-android.sh asks of a debug or test copy: a page, another store, a file to open, barcodes, light or dark. */
     private fun testExtra(name: String): String? = if (BuildConfig.BUILD_TYPE == "debug") intent.getStringExtra(name) else null

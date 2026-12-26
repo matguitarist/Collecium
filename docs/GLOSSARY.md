@@ -17,6 +17,7 @@ One name per idea, on every system.
 | Value | What a copy is worth now, with its source and date | price, worth | Valeur |
 | Place | Where the copy is: a shelf, a box | location, storage | Emplacement |
 | Tile | A platform's two letters, color and count, used as a filter | chip, badge | Tuile |
+| Add by hand | Add something the catalog doesn't have, in your own words | manual entry, custom item | Ajouter à la main |
 | Covers / Spines | The two ways to look at the collection | grid, list | Boîtiers / Tranches |
 | Sealed | A New copy never opened | mint | Scellé |
 | Catalog | The game facts downloaded to the device | database, index | Catalogue |

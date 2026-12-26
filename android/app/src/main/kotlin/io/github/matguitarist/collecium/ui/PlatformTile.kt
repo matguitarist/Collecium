@@ -29,7 +29,7 @@ fun PlatformTile(platform: Platform, modifier: Modifier = Modifier, size: Dp = 3
 fun PlatformTile(name: String?, modifier: Modifier = Modifier, size: Dp = 36.dp) {
     val platform = name?.let(Platform::named)
     if (platform != null) PlatformTile(platform, modifier, size)
-    else Tile(name?.take(2) ?: "?", Color(0xFF5F5B58), Color.White, modifier, size)
+    else Tile(name?.take(2)?.ifBlank { null } ?: "?", Color(0xFF5F5B58), Color.White, modifier, size)
 }
 
 @Composable

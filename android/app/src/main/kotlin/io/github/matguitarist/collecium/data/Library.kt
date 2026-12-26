@@ -70,9 +70,12 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     ).map { UnmatchedItem(it.getString(0), it.getString(1), it.getString(2), it.getString(3)) }
 
     /** What the catalog knows fills what the item doesn't: a title or a publisher already there stays. */
-    fun match(found: List<Pair<UnmatchedItem, CatalogMatch>>) = writing { database ->
+    fun match(found: List<Pair<UnmatchedItem, CatalogMatch>>) = match(found, "COALESCE(CASE WHEN cover LIKE '${Photos.PREFIX}%' THEN cover END, ?)")
+
+    /** [cover]: what becomes of the cover, with a ? for the catalog's. A photo of the person's own stays, unless they picked the game. */
+    private fun match(found: List<Pair<UnmatchedItem, CatalogMatch>>, cover: String) = writing { database ->
         for ((item, match) in found) database.execSQL(
-            """UPDATE item SET catalogId = ?, cover = ?, year = COALESCE(year, ?), developer = COALESCE(developer, ?),
+            """UPDATE item SET catalogId = ?, cover = $cover, year = COALESCE(year, ?), developer = COALESCE(developer, ?),
                publisher = COALESCE(publisher, ?), genres = COALESCE(genres, ?), updatedAt = ? WHERE id = ?""",
             arrayOf<Any?>(match.id, match.cover(item.country), match.year, match.developer, match.publisher, match.genres, now(), item.id),
         )
@@ -256,12 +259,14 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     }
 
     /** The person says which of the catalog's games an item is. */
-    fun link(item: String, match: CatalogMatch): Before? {
+    fun link(item: String, match: CatalogMatch, platform: String): Before? {
         val (was, country) = writing { database ->
-            before(database, "item", item, "catalogId", "cover", "year", "developer", "publisher", "genres") to
+            before(database, "item", item, "catalogId", "platform", "cover", "year", "developer", "publisher", "genres") to
                 database.rawQuery("SELECT country FROM item WHERE id = ?", arrayOf(item)).map { it.getString(0) }.firstOrNull()
         }
-        match(listOf(UnmatchedItem(item, match.title, "", country) to match))
+        match(listOf(UnmatchedItem(item, match.title, "", country) to match), "COALESCE(?, cover)")
+        // One added by hand may have none.
+        writing { it.execSQL("UPDATE item SET platform = ? WHERE id = ? AND IFNULL(platform, '') = ''", arrayOf(platform, item)) }
         return was
     }
 
@@ -315,8 +320,10 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     ).map { it.getString(0) }
 
     /** What the service said of [code], kept so it's never asked again, and the game that is, when the catalog has it. */
-    fun answer(code: String, name: String?, match: FoundGame?) = writing { database ->
-        val item = match?.let { itemFor(database, it) }
+    fun answer(code: String, name: String?, match: FoundGame?) = answer(code, name) { database -> match?.let { itemFor(database, it) } }
+
+    private fun answer(code: String, name: String?, itemOf: (SQLiteDatabase) -> String?) = writing { database ->
+        val item = itemOf(database)
         database.execSQL("DELETE FROM barcode WHERE code = ?", arrayOf(code))
         database.insertOrThrow("barcode", null, record(null).apply {
             put("code", code)
@@ -328,11 +335,62 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     }
 
     /** The person says which game a scan is. */
-    fun choose(scan: String, match: FoundGame) {
+    fun choose(scan: String, match: FoundGame) = choose(scan) { database -> itemFor(database, match) }
+
+    private fun choose(scan: String, itemOf: (SQLiteDatabase) -> String) {
         val (code, name) = readableDatabase.rawQuery(
             "SELECT scan.code, barcode.name FROM scan LEFT JOIN barcode ON barcode.code = scan.code WHERE scan.id = ?", arrayOf(scan),
         ).map { it.getString(0) to it.getString(1) }.firstOrNull() ?: return
-        answer(code, name, match)
+        answer(code, name, itemOf)
+    }
+
+    // By hand
+
+    /** Something the catalog doesn't have, in the collection. Gives its item. */
+    fun addByHand(edit: ItemEdit, country: String?): String = writing { database ->
+        val item = itemFor(database, edit, country)
+        if (copyOf(database, item, null) == null) addCopy(database, item)
+        item
+    }
+
+    fun wishByHand(edit: ItemEdit, country: String?) {
+        take(writing { itemFor(it, edit, country) }, CopyStatus.Wanted)
+    }
+
+    /** The barcode is this one's from now on. */
+    fun chooseByHand(scan: String, edit: ItemEdit, country: String?) = choose(scan) { database -> itemFor(database, edit, country) }
+
+    fun editItem(item: String, edit: ItemEdit) = writing { database ->
+        database.update("item", record(edit), "id = ?", arrayOf(item))
+        Unit
+    }
+
+    private fun record(edit: ItemEdit) = ContentValues().apply {
+        put("kind", edit.kind.id)
+        put("title", edit.title)
+        put("platform", edit.platform)
+        put("cover", edit.cover)
+        put("updatedAt", now())
+    }
+
+    /** One already here under the same name is the same. A new one isn't to review: the person knows the catalog doesn't have it. */
+    private fun itemFor(database: SQLiteDatabase, edit: ItemEdit, country: String?): String {
+        val known = database.rawQuery(
+            """SELECT item.id FROM item LEFT JOIN copy ON copy.itemId = item.id AND copy.deletedAt IS NULL
+               WHERE kind = ? AND title = ? COLLATE NOCASE AND IFNULL(platform, '') = ? AND item.deletedAt IS NULL ORDER BY copy.id IS NULL LIMIT 1""",
+            arrayOf(edit.kind.id, edit.title, edit.platform.orEmpty()),
+        ).map { it.getString(0) }.firstOrNull()
+        if (known != null) {
+            if (edit.cover != null) database.execSQL("UPDATE item SET cover = ?, updatedAt = ? WHERE id = ?", arrayOf(edit.cover, now(), known))
+            return known
+        }
+        val item = record(null).apply {
+            putAll(record(edit))
+            put("country", country)
+            put("isLeft", 1)
+        }
+        database.insertOrThrow("item", null, item)
+        return item.getAsString("id")
     }
 
     /** Names the service gave that no game was found for, to try again with a newer catalog. */

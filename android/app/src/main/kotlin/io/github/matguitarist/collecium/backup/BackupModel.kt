@@ -57,7 +57,7 @@ class BackupModel(application: Application, private val store: String) : Android
 
     fun backUp() = work { if (backups.backUp()) BackupNews.BackedUp else null }
 
-    fun save(uri: Uri) = work { saved(uri, backups.library.backup().text()) }
+    fun save(uri: Uri) = work { saved(uri, backups.current().text()) }
 
     fun export(uri: Uri) = work { saved(uri, CsvExport.text(backups.library.backup())) }
 

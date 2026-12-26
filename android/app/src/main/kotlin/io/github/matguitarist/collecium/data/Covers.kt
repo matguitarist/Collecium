@@ -33,7 +33,9 @@ class Covers(private val context: Context) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
-    private fun file(name: String) = File(folder, name.substringBeforeLast('.') + ".webp")
+    private val photos = Photos(context)
+
+    private fun file(name: String) = if (Photos.isPhoto(name)) photos.file(name) else File(folder, name.substringBeforeLast('.') + ".webp")
 
     fun cached(name: String, width: Int): ImageBitmap? = memory.get("$name@$width")
 
@@ -45,7 +47,8 @@ class Covers(private val context: Context) {
                 decoder.setTargetSampleSize((info.size.width / width.coerceAtLeast(1)).coerceAtLeast(1))
             }.asImageBitmap().also { memory.put("$name@$width", it) }
         } catch (_: IOException) {
-            file(name).delete()
+            // Fetched again next time. The person's own can't be.
+            if (!Photos.isPhoto(name)) file(name).delete()
             null
         }
     }
@@ -54,6 +57,7 @@ class Covers(private val context: Context) {
     suspend fun fetch(name: String): Boolean = withContext(Dispatchers.IO) {
         val target = file(name)
         if (target.isFile) return@withContext true
+        if (Photos.isPhoto(name)) return@withContext false
         locks.getOrPut(name) { Mutex() }.withLock {
             if (target.isFile) return@withLock true
             fewAtATime.withPermit { if (isFree()) download(name, target) else false }

@@ -1,5 +1,6 @@
 package io.github.matguitarist.collecium.backup
 
+import io.github.matguitarist.collecium.data.Photos
 import io.github.matguitarist.collecium.importing.Csv
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,6 +32,25 @@ class BackupTest {
     fun whatIsWrittenReadsBackTheSame() {
         assertEquals(Backup.Reading.Read(backup), Backup.read(backup.text(), version = 2))
         assertEquals(2, backup.copies)
+    }
+
+    @Test
+    fun photosAreInIt() {
+        val name = "photo-0f8fad5b-d9cb-469f-a165-70867728950e.webp"
+        val with = backup.copy(photos = mapOf(name to "UklGRg=="))
+        assertEquals(Backup.Reading.Read(with), Backup.read(with.text(), version = 2))
+        // One made before there were photos.
+        assertEquals(Backup.Reading.Read(backup), Backup.read(backup.text().replace(",\"photos\":{}", ""), version = 2))
+        assertEquals(Backup.Reading.NotABackup, Backup.read(backup.text().replace("\"photos\":{}", "\"photos\":[1]"), version = 2))
+    }
+
+    /** A backup is a file from anywhere: its names can't reach another folder. */
+    @Test
+    fun onlyAPhotosNameIsOne() {
+        assertTrue(Photos.isPhoto("photo-0f8fad5b-d9cb-469f-a165-70867728950e.webp"))
+        for (bad in listOf("../databases/library.db", "photo-../../library.db.webp", "photo-0f8fad5b-d9cb-469f-a165-70867728950e.webp/..", "cover.png")) {
+            assertEquals(bad, false, Photos.isPhoto(bad))
+        }
     }
 
     @Test
