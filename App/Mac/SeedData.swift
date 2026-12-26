@@ -5,6 +5,14 @@ import PictureKit
 
 /// A made-up collection for snapshots and the self-test, with covers drawn here: nobody's games, nobody's box art.
 enum SeedData {
+    /// What a search finds, without going online.
+    @Sendable nonisolated static func find(_ kind: ItemKind, _ text: String, _ language: String) async throws -> [NewItem] {
+        if text == "offline" { throw URLError(.notConnectedToInternet) }
+        let all = [NewItem(kind: .movie, title: "Willow Station", author: "Ana Blé", year: 1998), NewItem(kind: .movie, title: "Willow Station: The Long Way Home", author: "Tom Quai", year: 2004),
+                   NewItem(kind: .book, title: "Willow Almanac", author: "Tom Quai", publisher: "Tin Press", year: 2011)]
+        return all.filter { $0.kind == kind && TitleKey.of($0.title).contains(TitleKey.of(text)) }
+    }
+
     static func fill(_ library: Library, covers: URL) throws {
         guard try library.shelf().isEmpty else { return }
         try FileManager.default.createDirectory(at: covers, withIntermediateDirectories: true)

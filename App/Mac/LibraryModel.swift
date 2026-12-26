@@ -39,8 +39,17 @@ final class LibraryModel {
         let backup: Backup
     }
 
+    /// What the Add sheet is for.
+    struct Adding: Identifiable {
+        let id = UUID()
+        let kind: ItemKind
+        var platform: String?
+        /// Already typed.
+        var text = ""
+    }
+
     enum Trouble: Identifiable {
-        case notABackup, tooNew, notRestored
+        case notABackup, tooNew, notRestored, notSaved, notDeleted
         var id: Self { self }
     }
 
@@ -74,6 +83,15 @@ final class LibraryModel {
     var isChoosing = false
     var opened: Opened?
     var trouble: Trouble?
+    var adding: Adding?
+    /// A backup on its way to a file.
+    var saving: BackupFile?
+    /// Collections started here that may have nothing yet, by their saved name.
+    private var started: Set<String> { didSet { defaults?.set(started.sorted(), forKey: "startedCollections") } }
+    /// The disc or tape of the last movie added: a shelf is mostly of one.
+    var movieFormat: String { didSet { defaults?.set(movieFormat, forKey: "movieFormat") } }
+    /// Finds books and movies online. A test's are made up.
+    @ObservationIgnored var find: @Sendable (ItemKind, String, String) async throws -> [NewItem] = { try await Online.search($0, $1, language: $2) }
 
     /// Without `defaults`, nothing is remembered: a test's choices aren't the person's.
     init(library: Library, covers: Covers, safety: URL, defaults: UserDefaults?) {
@@ -83,6 +101,8 @@ final class LibraryModel {
         self.defaults = defaults
         sort = defaults?.string(forKey: "shelfSort").flatMap(ShelfSort.init) ?? .title
         look = defaults?.string(forKey: "look").flatMap(Look.init) ?? .covers
+        started = Set(defaults?.stringArray(forKey: "startedCollections") ?? [])
+        movieFormat = defaults?.string(forKey: "movieFormat") ?? "DVD"
         if let name = defaults?.string(forKey: "collection"), let last = Place.collections.first(where: { $0.savedName == name }) { place = last }
         reload()
     }
@@ -94,11 +114,11 @@ final class LibraryModel {
             .map { (name: $0, count: $1.count) }.sorted { ($1.count, $0.name) < ($0.count, $1.name) }
         if !shelf.contains(where: { $0.id == selected }) { selected = nil }
         if case .platform(let name) = place, !platforms.contains(where: { $0.name == name }) { place = home }
-        if Place.collections.contains(place), count(place) == 0 { place = home }
+        if Place.collections.contains(place), !collections.contains(place) { place = home }
     }
 
-    /// The collections there are.
-    var collections: [Place] { Place.collections.filter { count($0) > 0 } }
+    /// The collections there are: with something in them, or started here.
+    var collections: [Place] { Place.collections.filter { count($0) > 0 || started.contains($0.savedName ?? "") } }
     private var home: Place { collections.first ?? .games }
 
     /// What the place can be filtered by. Books and movies are all of one kind.
@@ -145,7 +165,82 @@ final class LibraryModel {
         look == .list ? (tableOrder.isEmpty ? copies : copies.sorted(using: tableOrder)) : sort.of(copies)
     }
 
+    // MARK: Collections
+
+    /// A new collection, on screen at once, or the one there already is of that type.
+    func start(_ collection: Place) {
+        if let name = collection.savedName { started.insert(name) }
+        place = collection
+    }
+
+    /// Only while it's empty: nothing owned goes with it.
+    func canRemove(_ collection: Place) -> Bool { collections.contains(collection) && count(collection) == 0 }
+
+    func remove(_ collection: Place) {
+        guard canRemove(collection), let name = collection.savedName else { return }
+        started.remove(name)
+        if place == collection { place = home }
+    }
+
+    // MARK: Adding
+
+    /// Something is added to the collection on screen, or to its platform.
+    var canAdd: Bool {
+        if case .platform = place { return true }
+        return collections.contains(place)
+    }
+
+    func startAdding() {
+        guard canAdd else { return }
+        switch place {
+        case .books: adding = Adding(kind: .book)
+        case .movies: adding = Adding(kind: .movie)
+        case .platform(let name): adding = Adding(kind: .game, platform: name.isEmpty ? nil : name)
+        default: adding = Adding(kind: .game)
+        }
+    }
+
+    /// False when it was already here: nothing is added twice. The copy is chosen either way.
+    func add(_ new: NewItem, isByHand: Bool, undo: UndoManager?) throws -> Bool {
+        let country = Locale.current.region.flatMap { Locale(identifier: "en").localizedString(forRegionCode: $0.identifier) }
+        let added = try library.add(new, isByHand: isByHand, country: country)
+        text = ""
+        kind = nil
+        reload()
+        selected = added.copy
+        if added.isNew, let undo { offerDeleted(true, added.copy, String(localized: "Add"), undo) }
+        return added.isNew
+    }
+
+    func delete(_ copy: String, undo: UndoManager?) {
+        guard setDeleted(copy, true) else { return }
+        if let undo { offerDeleted(false, copy, String(localized: "Delete"), undo) }
+    }
+
+    private func setDeleted(_ copy: String, _ isDeleted: Bool) -> Bool {
+        do {
+            try library.setDeleted(copy, isDeleted)
+            reload()
+            return true
+        } catch {
+            trouble = .notDeleted
+            return false
+        }
+    }
+
+    private func offerDeleted(_ isDeleted: Bool, _ copy: String, _ name: String, _ undo: UndoManager) {
+        undo.registerUndo(withTarget: self) { model in
+            if model.setDeleted(copy, isDeleted) { model.offerDeleted(!isDeleted, copy, name, undo) }
+        }
+        undo.setActionName(name)
+    }
+
     // MARK: Backups
+
+    /// The same file as the phone's, which the phone can restore.
+    func save() async {
+        do { saving = BackupFile(data: try await covers.withPhotos(try library.backup()).data()) } catch { trouble = .notSaved }
+    }
 
     func open(_ url: URL) async {
         let isOurs = url.startAccessingSecurityScopedResource()

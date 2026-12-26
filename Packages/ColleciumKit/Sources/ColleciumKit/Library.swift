@@ -94,6 +94,69 @@ public final class Library: Sendable {
     private static func day(_ row: Row, _ column: String) -> Day? { (row[column] as String?).flatMap { Day($0) } }
     private static func paid(_ row: Row) -> Money? { (row["paidCents"] as Int64?).map { Money($0, row["currency"] ?? "USD") } }
 
+    // MARK: Adding
+
+    /// The copy of something added. isNew is false when it was already there: nothing was added.
+    public struct Added: Equatable, Sendable {
+        public let copy: String
+        public let isNew: Bool
+    }
+
+    /// Found online, or by hand when isByHand: then the person knows the catalog doesn't have it, and it isn't to review.
+    /// Something already here isn't added twice, but what's owned can be wanted again. The rules are Android's.
+    public func add(_ new: NewItem, isByHand: Bool, status: CopyStatus = .owned, country: String? = nil) throws -> Added {
+        try database.write { db in
+            let item = try Self.known(new, isByHand: isByHand, db) ?? Self.insert("item", [
+                "kind": new.kind.rawValue, "title": new.title, "platform": new.platform, "author": new.author, "series": new.series, "publisher": new.publisher,
+                "year": new.year, "cover": new.cover, "country": isByHand ? country : nil, "isLeft": isByHand ? 1 : 0,
+            ], db)
+            let copy = try String.fetchOne(db, sql: "SELECT id FROM copy WHERE itemId = ? AND deletedAt IS NULL AND status LIKE ? LIMIT 1",
+                                           arguments: [item, status == .wanted ? status.rawValue : "%"])
+            if let copy { return Added(copy: copy, isNew: false) }
+            let today = Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
+            return Added(copy: try Self.insert("copy", ["itemId": item, "status": status.rawValue, "addedOn": status == .owned ? today : nil], db), isNew: true)
+        }
+    }
+
+    /// The same thing, already here: one with a copy before one left without.
+    private static func known(_ new: NewItem, isByHand: Bool, _ db: Database) throws -> String? {
+        var isIt = "kind = ? AND title = ? COLLATE NOCASE"
+        var arguments: StatementArguments = [new.kind.rawValue, new.title]
+        if isByHand || new.kind != .movie {
+            isIt += " AND IFNULL(author, '') = ? COLLATE NOCASE"
+            arguments += [new.author ?? ""]
+        }
+        if isByHand || new.kind == .movie {
+            isIt += " AND IFNULL(platform, '') = ?"
+            arguments += [new.platform ?? ""]
+        }
+        if !isByHand, new.kind == .movie, let year = new.year {
+            isIt += " AND (year IS NULL OR year = ?)"
+            arguments += [year]
+        }
+        return try String.fetchOne(db, sql: """
+            SELECT item.id FROM item LEFT JOIN copy ON copy.itemId = item.id AND copy.deletedAt IS NULL
+            WHERE \(isIt) AND item.deletedAt IS NULL ORDER BY copy.id IS NULL, copy.status, item.createdAt LIMIT 1
+            """, arguments: arguments)
+    }
+
+    private static func insert(_ table: String, _ values: [String: (any DatabaseValueConvertible)?], _ db: Database) throws -> String {
+        let id = UUID().uuidString.lowercased()
+        let cells = (values.compactMapValues(\.self).merging(["id": id, "createdAt": moment, "updatedAt": moment]) { old, _ in old }).sorted { $0.key < $1.key }
+        try db.execute(sql: "INSERT INTO \(table) (\(cells.map(\.key).joined(separator: ", "))) VALUES (\(cells.map { _ in "?" }.joined(separator: ", ")))",
+                       arguments: StatementArguments(cells.map(\.value.databaseValue)))
+        return id
+    }
+
+    /// A deleted copy stays in the file, so it can come back, and so other devices can know.
+    public func setDeleted(_ copy: String, _ isDeleted: Bool) throws {
+        try database.write { db in
+            try db.execute(sql: "UPDATE copy SET deletedAt = ?, updatedAt = ? WHERE id = ?", arguments: [isDeleted ? Self.moment : nil, Self.moment, copy])
+        }
+    }
+
+    private static var moment: String { Date.now.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
+
     // MARK: Backups
 
     /// Everything but the scans, which are each phone's own.

@@ -43,6 +43,7 @@ UX:
 - Words: "What do you collect?" / « Que collectionnez-vous ? », "Coming later" / « À venir », "Start empty" / « Commencer à vide »
 - Access: "Step 1 of 3" is read with the page; types are checkboxes
 Result (2026-12-26): "New collection" / « Nouvelle collection » is in the menu, on the empty page and in Settings. The new one gets its page at once, with Scan and Add by title, and can be removed while it's empty. By taps on the Pixel, on sample data: started, removed, started again, a first movie added.
+On the Mac the same day: New Collection is in the File menu, at the bottom of the sidebar and on the empty page. 14 self-test checks, and the searches tried on the real Open Library and Wikipedia.
 Status: in progress. Left: a unit test of the steps, and real taps through the setup.
 
 ### S-002 Import a GAMEYE export
@@ -259,13 +260,15 @@ Acceptance:
 - [self] The table sorts by any column; ⌘F searches.
 - [snap] Grid, table and item page, light and dark, in English and French.
 UX:
-- Flow: File › Restore Backup… (⌘O), or drop the phone's backup file on the window → a yes that says what it replaces → the collection; ⌘Z brings back what was here
+- Flow: File › Restore Backup… (⌘O), or drop the phone's backup file on the window → a yes that says what it replaces, and how many copies here aren't in it → the collection; ⌘Z brings back what was here
+- Add: + or ⌘N adds to the collection on screen. Books and movies by title, anything by hand; the sheet stays open for the next one. Delete takes a copy out. ⌘Z undoes both
+- File › Save Backup… (⌘S) writes the file the phone restores
 - Surface: one window. Sidebar: Collection, Wishlist, To Review, then the platforms. Covers (⌘1) or list (⌘2). The chosen copy in the inspector
 - States: empty says how to bring the phone's backup; no result; a filter with nothing, with "Show All Kinds"; a file that isn't a backup, or comes from a newer Collecium
 - Words: the phone's, in Title Case; "Restore Backup…" / « Restaurer une sauvegarde… »
 - Access: arrows move between covers; a cell reads "title, platform, value"
 Result (2026-12-25): built. 11 Swift tests, on a library and a backup from Android and the case files Android's tests read too; 18 self-test checks; pages looked at in light and dark, English and French. One real cover came from LaunchBox and was kept as HEIC.
-Not yet: a real collection on the Mac, the sandboxed Release build opened by hand, VoiceOver, an icon. Nothing can be edited on the Mac.
+Not yet: a real collection on the Mac, the sandboxed Release build opened by hand, VoiceOver. A copy's price, completeness and notes can't be edited on the Mac, games can't be found by title there (no catalog), and nothing can be added to the wishlist.
 Status: in review
 
 ### S-029 Browse on the iPhone

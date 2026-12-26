@@ -1,5 +1,6 @@
 package io.github.matguitarist.collecium.backup
 
+import io.github.matguitarist.collecium.data.Library
 import io.github.matguitarist.collecium.data.Photos
 import io.github.matguitarist.collecium.importing.Csv
 import org.junit.Assert.assertEquals
@@ -61,6 +62,14 @@ class BackupTest {
         val shared = (Backup.read(text, version = 3) as Backup.Reading.Read).backup
         assertEquals(6, shared.copies)
         assertEquals(text, shared.text())
+    }
+
+    /** The one the Mac saves, for the phone to restore: a deleted book is in it, and doesn't count. */
+    @Test
+    fun aBackupFromTheMacIsRead() {
+        val mac = (Backup.read(File(System.getProperty("shared")!!, "library/backup-mac.json").readText(), Library.VERSION) as Backup.Reading.Read).backup
+        assertEquals(2, mac.copies)
+        assertEquals(setOf("Le Port de papier", "Tin Whistle", "Été de papier"), mac.rows("item").map { it["title"] }.toSet())
     }
 
     @Test

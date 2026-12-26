@@ -39,15 +39,6 @@ public actor Covers {
         return try JSONDecoder().decode(Answer.self, from: answer).query.pages.first?.original?.source
     }
 
-    /// Nothing about the person goes with the request.
-    public static func online(_ url: URL) async throws -> Data {
-        var request = URLRequest(url: url, timeoutInterval: 30)
-        request.setValue("Mac", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession(configuration: .ephemeral).data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        return data
-    }
-
     /// The cover, at most `maxPixels` on its long side. Nil when it isn't here and can't be fetched now.
     public func image(_ name: String, maxPixels: Int) async -> CGImage? {
         guard let file = file(name) else { return nil }

@@ -37,12 +37,15 @@ struct ShelfPage: View {
             if copies.isEmpty { empty } else if model.look == .covers { CoverGrid(model: model, groups: groups) } else { CopyTable(model: model, groups: groups) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle(model.place.name)
+        .navigationTitle(isUnstarted ? Text(verbatim: "Collecium") : model.place.name)
         .navigationSubtitle(subtitle(copies))
         .searchable(text: $model.text, prompt: "Search")
         .searchFocused($isSearchFocused)
         .onChange(of: model.isSearching) { if model.isSearching { isSearchFocused = true; model.isSearching = false } }
         .toolbar {
+            ToolbarItem {
+                Button("Add…", systemImage: "plus") { model.startAdding() }.disabled(!model.canAdd).help("Add to this collection (⌘N)")
+            }
             ToolbarItem {
                 Picker("View As", selection: $model.look) {
                     Label("Covers", systemImage: "square.grid.2x2").tag(LibraryModel.Look.covers).help("Show the covers (⌘1)")
@@ -89,7 +92,11 @@ struct ShelfPage: View {
         .help("Sort the covers, or show one kind")
     }
 
+    /// Not one collection yet, and the place is where it would be.
+    private var isUnstarted: Bool { model.collections.isEmpty && LibraryModel.Place.collections.contains(model.place) }
+
     private func subtitle(_ copies: [ShelfCopy]) -> Text {
+        if isUnstarted { return Text(verbatim: "") }
         let count = Text("\(copies.count) copies")
         let worth = ShelfTotal.of(copies).map { $0.rounded(.app) }
         guard model.place != .wishlist, !worth.isEmpty else { return count }
@@ -97,13 +104,17 @@ struct ShelfPage: View {
     }
 
     @ViewBuilder private var empty: some View {
-        if model.shelf.isEmpty {
+        if isUnstarted {
             ContentUnavailableView {
                 Label("Your Collection Goes Here", systemImage: "books.vertical")
             } description: {
-                Text("On your phone, open Collecium’s Settings, then Backup, and save a copy. Bring the file here and restore it.")
+                Text("Start one here, or bring the one on your phone: open Collecium’s Settings there, then Backup, save a copy, and restore that file here.")
             } actions: {
-                Button("Restore Backup…") { model.isChoosing = true }.buttonStyle(.borderedProminent)
+                // One above the other: side by side, they are wider than the page of a small window.
+                VStack(spacing: Space.sm) {
+                    Menu("New Collection") { NewCollectionItems(model: model) }.menuStyle(.button).buttonStyle(.borderedProminent).fixedSize()
+                    Button("Restore Backup…") { model.isChoosing = true }
+                }
             }
         } else if !model.text.isEmpty {
             ContentUnavailableView.search(text: model.text)
@@ -118,7 +129,14 @@ struct ShelfPage: View {
         } else if model.place == .review {
             ContentUnavailableView("Nothing Left to Review", systemImage: "checkmark.circle")
         } else {
-            ContentUnavailableView("Nothing Here Yet", systemImage: model.place.symbol)
+            ContentUnavailableView {
+                Label("Nothing Here Yet", systemImage: model.place.symbol)
+            } actions: {
+                VStack(spacing: Space.sm) {
+                    Button("Add…") { model.startAdding() }.buttonStyle(.borderedProminent)
+                    if model.canRemove(model.place) { Button("Remove Collection") { model.remove(model.place) } }
+                }
+            }
         }
     }
 }
@@ -126,6 +144,7 @@ struct ShelfPage: View {
 private struct CoverGrid: View {
     @Bindable var model: LibraryModel
     let groups: [LibraryModel.Group]
+    @Environment(\.undoManager) private var undo
     @State private var width: CGFloat = 0
 
     private static let cell: CGFloat = 132
@@ -139,7 +158,7 @@ private struct CoverGrid: View {
                         Section {
                             ForEach(group.copies) { copy in
                                 CoverCell(copy: copy, isSelected: copy.id == model.selected) { model.selected = copy.id }
-                                    .contextMenu { CopyMenu(copy: copy, model: model) }
+                                    .contextMenu { CopyMenu(copy: copy, model: model, undo: undo) }
                             }
                         } header: {
                             if model.isSearchingAll {
@@ -153,6 +172,7 @@ private struct CoverGrid: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .focusable()
             .focusEffectDisabled()
+            .onDeleteCommand { if let copy = model.selected { model.delete(copy, undo: undo) } }
             .onMoveCommand { direction in
                 guard let next = next(direction) else { return }
                 model.selected = next
@@ -220,6 +240,7 @@ private struct CoverCell: View {
 private struct CopyTable: View {
     @Bindable var model: LibraryModel
     let groups: [LibraryModel.Group]
+    @Environment(\.undoManager) private var undo
 
     private var copies: [ShelfCopy] { groups.flatMap(\.copies) }
 
@@ -262,14 +283,16 @@ private struct CopyTable: View {
             }
         }
         .contextMenu(forSelectionType: String.self) { ids in
-            if let copy = copies.first(where: { ids.contains($0.id) }) { CopyMenu(copy: copy, model: model) }
+            if let copy = copies.first(where: { ids.contains($0.id) }) { CopyMenu(copy: copy, model: model, undo: undo) }
         } primaryAction: { _ in model.isInspecting = true }
+        .onDeleteCommand { if let copy = model.selected { model.delete(copy, undo: undo) } }
     }
 }
 
 private struct CopyMenu: View {
     let copy: ShelfCopy
     let model: LibraryModel
+    let undo: UndoManager?
 
     var body: some View {
         Button("Show Details") {
@@ -280,5 +303,7 @@ private struct CopyMenu: View {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(copy.title, forType: .string)
         }
+        Divider()
+        Button("Delete") { model.delete(copy.id, undo: undo) }
     }
 }

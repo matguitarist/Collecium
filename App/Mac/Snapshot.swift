@@ -20,6 +20,9 @@ enum Snapshot {
             await run.shoot("search", show: { model.text = "c" }, hide: { model.text = "" })
             await run.shoot("search-table", show: { model.look = .list; model.text = "c" }, hide: { model.look = .covers; model.text = "" })
             await run.shoot("no-match", show: { model.text = "zzz" }, hide: { model.text = "" })
+            await run.shoot("add", window: { WindowShot.mainWindow()?.attachedSheet }, settle: .seconds(2), show: { model.place = .movies; model.adding = .init(kind: .movie, text: "willow") }, hide: { model.adding = nil; model.place = .games })
+            await run.shoot("add-hand", window: { WindowShot.mainWindow()?.attachedSheet }, show: { model.place = .games; model.startAdding() }, hide: { model.adding = nil })
+            if model.shelf.isEmpty { await run.shoot("started", show: { model.start(.books) }, hide: { model.remove(.books) }) }
             await run.shootSettings(tabs: SettingsTab.allCases.map(\.rawValue), open: { openSettings() },
                                     select: { UserDefaults.standard.set($0, forKey: "settingsTab") })
             run.finish()

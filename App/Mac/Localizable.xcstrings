@@ -51,6 +51,46 @@
         }
       }
     },
+    "%lld copies here aren’t in the backup, and will be gone.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld copy here isn’t in the backup, and will be gone."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld copies here aren’t in the backup, and will be gone."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld exemplaire d’ici n’est pas dans la sauvegarde et disparaîtra."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld exemplaires d’ici ne sont pas dans la sauvegarde et disparaîtront."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of 5": {
       "localizations": {
         "fr": {
@@ -81,12 +121,102 @@
         }
       }
     },
+    "Accessory": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessoire"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter"
+          }
+        }
+      }
+    },
+    "Add by Hand": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à la main"
+          }
+        }
+      }
+    },
+    "Add to Books": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter aux livres"
+          }
+        }
+      }
+    },
+    "Add to Movies": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter aux films"
+          }
+        }
+      }
+    },
+    "Add to Video Games": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter aux jeux vidéo"
+          }
+        }
+      }
+    },
+    "Add to this collection (⌘N)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à cette collection (⌘N)"
+          }
+        }
+      }
+    },
     "Added": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ajouté le"
+          }
+        }
+      }
+    },
+    "Added “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » a été ajouté"
+          }
+        }
+      }
+    },
+    "Add…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter…"
           }
         }
       }
@@ -151,12 +281,32 @@
         }
       }
     },
+    "Check the connection, or add it by hand.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifiez la connexion, ou ajoutez-le à la main."
+          }
+        }
+      }
+    },
     "Choose one to see its details.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Choisissez-en un pour voir sa fiche."
+          }
+        }
+      }
+    },
+    "Coins (Coming Later)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pièces et billets (à venir)"
           }
         }
       }
@@ -180,6 +330,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contenu"
+          }
+        }
+      }
+    },
+    "Console": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Console"
           }
         }
       }
@@ -224,6 +384,16 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
     "Details": {
       "localizations": {
         "fr": {
@@ -264,6 +434,16 @@
         }
       }
     },
+    "Done": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé"
+          }
+        }
+      }
+    },
     "E-Book": {
       "localizations": {
         "fr": {
@@ -284,12 +464,32 @@
         }
       }
     },
+    "Finding games by their title needs the catalog, which is only on the phone for now.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour trouver un jeu par son titre, il faut le catalogue, qui n’est que sur le téléphone pour l’instant."
+          }
+        }
+      }
+    },
     "Format": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Format"
+          }
+        }
+      }
+    },
+    "Game": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeu"
           }
         }
       }
@@ -350,6 +550,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inspecteur"
+          }
+        }
+      }
+    },
+    "It couldn’t be added": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’ajout n’a pas fonctionné"
           }
         }
       }
@@ -514,6 +724,16 @@
         }
       }
     },
+    "New Collection": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle collection"
+          }
+        }
+      }
+    },
     "New or Used": {
       "localizations": {
         "fr": {
@@ -584,6 +804,16 @@
         }
       }
     },
+    "Nothing by That Title": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien de ce titre"
+          }
+        }
+      }
+    },
     "Nothing on Your Wishlist": {
       "localizations": {
         "fr": {
@@ -620,16 +850,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dans vos souhaits"
-          }
-        }
-      }
-    },
-    "On your phone, open Collecium’s Settings, then Backup, and save a copy. Bring the file here and restore it.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sur votre téléphone, ouvrez les paramètres de Collecium, puis Sauvegarde, et enregistrez une copie. Apportez le fichier ici et restaurez-le."
           }
         }
       }
@@ -714,6 +934,16 @@
         }
       }
     },
+    "Remove Collection": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer la collection"
+          }
+        }
+      }
+    },
     "Restore": {
       "localizations": {
         "fr": {
@@ -754,12 +984,32 @@
         }
       }
     },
+    "Save Backup…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer une sauvegarde…"
+          }
+        }
+      }
+    },
     "Search": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Rechercher"
+          }
+        }
+      }
+    },
+    "Search by Title": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher par titre"
           }
         }
       }
@@ -854,6 +1104,26 @@
         }
       }
     },
+    "Start a collection of video games, books or movies": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer une collection de jeux vidéo, de livres ou de films"
+          }
+        }
+      }
+    },
+    "Start one here, or bring the one on your phone: open Collecium’s Settings there, then Backup, save a copy, and restore that file here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencez-en une ici, ou apportez celle de votre téléphone : ouvrez-y les paramètres de Collecium, puis Sauvegarde, enregistrez une copie et restaurez ce fichier ici."
+          }
+        }
+      }
+    },
     "Status": {
       "localizations": {
         "fr": {
@@ -880,6 +1150,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "La restauration a échoué"
+          }
+        }
+      }
+    },
+    "The Backup Couldn’t Be Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sauvegarde n’a pas pu être enregistrée"
+          }
+        }
+      }
+    },
+    "The Search Didn’t Work": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La recherche n’a pas fonctionné"
+          }
+        }
+      }
+    },
+    "The title you type is sent to Open Library.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le titre que vous tapez est envoyé à Open Library."
+          }
+        }
+      }
+    },
+    "The title you type is sent to Wikipedia.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le titre que vous tapez est envoyé à Wikipédia."
           }
         }
       }
@@ -914,12 +1224,62 @@
         }
       }
     },
+    "Title of a movie or series": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titre d’un film ou d’une série"
+          }
+        }
+      }
+    },
+    "Title or author": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titre ou auteur"
+          }
+        }
+      }
+    },
     "To Review": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "À vérifier"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
+          }
+        }
+      }
+    },
+    "Try again, or choose another folder.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayez, ou choisissez un autre dossier."
+          }
+        }
+      }
+    },
+    "Try fewer words, or add it by hand.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayez moins de mots, ou ajoutez-le à la main."
           }
         }
       }
@@ -1004,6 +1364,16 @@
         }
       }
     },
+    "Your Collection Couldn’t Be Changed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre collection n’a pas pu être modifiée"
+          }
+        }
+      }
+    },
     "Your Collection Goes Here": {
       "localizations": {
         "fr": {
@@ -1030,6 +1400,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre exemplaire"
+          }
+        }
+      }
+    },
+    "“%@” is already here": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est déjà ici"
           }
         }
       }

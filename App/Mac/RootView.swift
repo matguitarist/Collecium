@@ -22,6 +22,10 @@ struct RootView: View {
         .fileImporter(isPresented: $model.isChoosing, allowedContentTypes: [.json]) { result in
             if case .success(let url) = result { Task { await model.open(url) } }
         }
+        .fileExporter(isPresented: isPresent($model.saving), document: model.saving, contentType: .json, defaultFilename: BackupFile.name) { result in
+            if case .failure = result { model.trouble = .notSaved }
+        }
+        .sheet(item: $model.adding) { AddSheet(model: model, adding: $0, undo: undo).environment(\.covers, model.covers).themed() }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first(where: { $0.pathExtension.lowercased() == "json" }) else { return false }
             Task { await model.open(url) }
@@ -33,7 +37,9 @@ struct RootView: View {
         } message: { opened in
             let has = String(localized: "It has \(opened.backup.copies) copies.")
             let replaces = String(localized: "It replaces the \(model.shelf.count) copies here now. You can undo this.")
-            Text(verbatim: model.shelf.isEmpty ? has : "\(has) \(replaces)")
+            let missing = opened.backup.missing(from: model.shelf)
+            let loses = missing > 0 ? " " + String(localized: "\(missing) copies here aren’t in the backup, and will be gone.") : ""
+            Text(verbatim: model.shelf.isEmpty ? has : "\(has)\(loses) \(replaces)")
         }
         .alert(troubleTitle, isPresented: isPresent($model.trouble)) { Button("OK") {} } message: { Text(troubleMessage) }
         #if DEBUG
@@ -57,6 +63,8 @@ struct RootView: View {
         switch model.trouble {
         case .tooNew: Text("This Backup Is From a Newer Collecium")
         case .notRestored: Text("The Backup Couldn’t Be Restored")
+        case .notSaved: Text("The Backup Couldn’t Be Saved")
+        case .notDeleted: Text("Your Collection Couldn’t Be Changed")
         default: Text("This Isn’t a Collecium Backup")
         }
     }
@@ -64,7 +72,8 @@ struct RootView: View {
     private var troubleMessage: LocalizedStringKey {
         switch model.trouble {
         case .tooNew: "Update the app first."
-        case .notRestored: "Nothing was changed."
+        case .notRestored, .notDeleted: "Nothing was changed."
+        case .notSaved: "Try again, or choose another folder."
         default: "Or it’s damaged. Choose a file named “Collecium Backup” with a date."
         }
     }
@@ -75,8 +84,9 @@ private struct Sidebar: View {
 
     var body: some View {
         List(selection: Binding { model.place } set: { model.place = $0 ?? .games }) {
-            ForEach(model.collections.isEmpty ? [.games] : model.collections, id: \.self) { place in
+            ForEach(model.collections, id: \.self) { place in
                 Label { place.name } icon: { Image(systemName: place.symbol) }.badge(model.count(place)).tag(place)
+                    .contextMenu { Button("Remove Collection") { model.remove(place) }.disabled(!model.canRemove(place)) }
             }
             Label("Wishlist", systemImage: "heart").badge(model.count(.wishlist)).tag(LibraryModel.Place.wishlist)
             let toReview = model.count(.review)
@@ -90,6 +100,15 @@ private struct Sidebar: View {
                             .badge(platform.count).tag(LibraryModel.Place.platform(platform.name))
                     }
                 }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Nothing left to start: it's out of the way.
+            if model.collections.count < LibraryModel.Place.collections.count {
+                Menu { NewCollectionItems(model: model) } label: { Label("New Collection", systemImage: "plus") }
+                    .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+                    .help("Start a collection of video games, books or movies")
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(Space.md)
             }
         }
     }

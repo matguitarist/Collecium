@@ -4,11 +4,11 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
-	<!-- For the covers, from LaunchBox. -->
+	<!-- For the covers, and for finding books and movies. -->
 	<key>com.apple.security.network.client</key>
 	<true/>
-	<!-- For the backup the person chooses. -->
-	<key>com.apple.security.files.user-selected.read-only</key>
+	<!-- For the backup the person opens or saves. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
 </dict>
 </plist>

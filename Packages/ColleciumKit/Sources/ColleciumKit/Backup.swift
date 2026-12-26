@@ -39,6 +39,12 @@ public struct Backup: Sendable, Equatable {
 
     public var copies: Int { (tables["copy"] ?? []).count { $0["deletedAt"] == nil } }
 
+    /// How many of these copies it knows nothing of, not even that they were deleted: restoring it loses them.
+    public func missing(from shelf: [ShelfCopy]) -> Int {
+        let known = Set((tables["copy"] ?? []).compactMap { $0["id"] })
+        return shelf.count { !known.contains(.text($0.id)) }
+    }
+
     private struct File: Codable {
         var app: String
         var version: Int

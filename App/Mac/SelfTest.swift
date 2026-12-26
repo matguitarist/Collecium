@@ -57,8 +57,57 @@ extension SelfTest {
             check("⌘F is in the menu", press.map { NSApp.mainMenu?.performKeyEquivalent(with: $0) == true } ?? false)
             await check("⌘F goes to the search field", within: .seconds(3)) { NSApp.windows.contains { ($0.firstResponder as? NSTextView)?.isFieldEditor == true } }
 
+            await adding(model)
             await restoring(model)
         }
+    }
+
+    /// Ends as it began: every step is undone.
+    private static func adding(_ model: LibraryModel) async {
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        func step(_ change: () -> Void) {
+            undo.beginUndoGrouping()
+            change()
+            undo.endUndoGrouping()
+        }
+        model.place = .movies
+        check("a collection with something in it can't be removed", !model.canRemove(.movies))
+        step { model.delete("copy-20", undo: undo) }
+        check("one left with nothing goes, and the games show", model.place == .games && !model.collections.contains(.movies), "\(model.place)")
+        model.start(.movies)
+        model.reload()
+        check("a new collection is on screen, with nothing in it", model.place == .movies && model.collections == [.games, .books, .movies] && model.shown.isEmpty)
+        model.remove(.movies)
+        check("it can be removed while it's empty", model.place == .games && model.collections == [.games, .books])
+        model.start(.movies)
+
+        let press = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil,
+                                     characters: "n", charactersIgnoringModifiers: "n", isARepeat: false, keyCode: 45)
+        check("⌘N is in the menu", press.map { NSApp.mainMenu?.performKeyEquivalent(with: $0) == true } ?? false)
+        await check("⌘N opens the Add sheet for movies", within: .seconds(3)) { model.adding?.kind == .movie && NSApp.windows.contains { $0.attachedSheet != nil } }
+        model.adding = nil
+        await check("and it closes", within: .seconds(3)) { !NSApp.windows.contains { $0.attachedSheet != nil } }
+
+        guard var movie = try? await model.find(.movie, "willow", "en").first else {
+            check("a movie is found", false)
+            return
+        }
+        movie.platform = "DVD"
+        step { check("a movie found by its title is added", (try? model.add(movie, isByHand: false, undo: undo)) == true) }
+        check("it's in the collection, and chosen", model.shown.map(\.title) == ["Willow Station"] && model.selected == model.shown.first?.id)
+        check("the same one isn't added twice", (try? model.add(movie, isByHand: false, undo: undo)) == false && model.shown.count == 1)
+        model.place = .platform("Nintendo Switch")
+        let switchGames = model.shown.count
+        step { _ = try? model.add(NewItem(kind: .game, title: "Tin Whistle", platform: "Nintendo Switch"), isByHand: true, undo: undo) }
+        check("a game is added by hand, and isn't to review", model.shown.count == switchGames + 1 && model.shelf.first { $0.title == "Tin Whistle" }?.isToReview == false)
+        undo.undo()
+        check("⌘Z takes it back", model.shown.count == switchGames)
+        undo.redo()
+        check("⇧⌘Z adds it again", model.shown.count == switchGames + 1)
+        for _ in 0..<3 { undo.undo() }
+        check("all of it can be undone", model.shelf.count == 22 && model.shelf.contains { $0.id == "copy-20" }, "\(model.shelf.count) copies")
+        model.place = .games
     }
 
     /// With the file the Android tests check too: tools/selftest.sh says where it is.

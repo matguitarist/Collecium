@@ -21,6 +21,10 @@ public struct Platform: Hashable, Sendable {
         return 0.2126 * part(16) + 0.7152 * part(8) + 0.0722 * part(0)
     }
 
+    /// What a movie is on. The rest is what a game runs on.
+    public static let formats = ["4K Ultra HD", "Blu-ray", "DVD", "VHS", "LaserDisc"].compactMap(named)
+    public static let games = all.filter { !formats.contains($0) }
+
     private static let byName = Dictionary(uniqueKeysWithValues: all.map { ($0.catalogName, $0) })
 
     public static let all: [Platform] = [

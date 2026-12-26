@@ -1,0 +1,315 @@
+{
+  "books": [
+    {
+      "typed": "ete papier",
+      "answer": {
+        "docs": [
+          {
+            "title": "Paper Summer",
+            "author_name": [
+              "Ana Blé"
+            ],
+            "first_publish_year": 1990,
+            "cover_i": 1,
+            "editions": {
+              "docs": [
+                {
+                  "title": "Été de papier",
+                  "cover_i": 2,
+                  "publish_date": [
+                    "2013-07"
+                  ],
+                  "publisher": [
+                    "Tin Press"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "title": "Alone"
+          }
+        ]
+      },
+      "finds": [
+        {
+          "title": "Été de papier",
+          "author": "Ana Blé",
+          "publisher": "Tin Press",
+          "year": 2013,
+          "cover": "openlibrary-2.jpg"
+        },
+        {
+          "title": "Alone"
+        }
+      ]
+    },
+    {
+      "typed": "paper summer",
+      "answer": {
+        "docs": [
+          {
+            "title": "Paper Summer",
+            "author_name": [
+              "Ana Blé"
+            ],
+            "first_publish_year": 1990,
+            "cover_i": 1,
+            "editions": {
+              "docs": [
+                {
+                  "title": "Été de papier",
+                  "cover_i": 2,
+                  "publish_date": [
+                    "2013-07"
+                  ],
+                  "publisher": [
+                    "Tin Press"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "finds": [
+        {
+          "title": "Paper Summer",
+          "author": "Ana Blé",
+          "year": 1990,
+          "cover": "openlibrary-1.jpg"
+        }
+      ]
+    },
+    {
+      "typed": "seul",
+      "answer": {
+        "docs": [
+          {
+            "title": "Seul",
+            "author_name": [
+              "Blé, Ana",
+              "Tom Quai",
+              "Ana Blé"
+            ],
+            "cover_i": -1
+          },
+          {
+            "author_name": [
+              "Nobody"
+            ]
+          }
+        ]
+      },
+      "finds": [
+        {
+          "title": "Seul",
+          "author": "Ana Blé, Tom Quai"
+        }
+      ]
+    }
+  ],
+  "movies": [
+    {
+      "site": "en",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "pageid": 30,
+              "index": 3,
+              "title": "Paper Harbor (TV series)",
+              "description": "American crime drama TV series (2008–2013)"
+            },
+            {
+              "pageid": 10,
+              "index": 1,
+              "title": "Paper Harbor (2007 film)",
+              "description": "2007 film directed by Ana Blé",
+              "thumbnail": {
+                "width": 259,
+                "height": 384
+              }
+            },
+            {
+              "pageid": 20,
+              "index": 2,
+              "title": "Paper Harbor",
+              "description": "1990 novel by Tom Quai"
+            },
+            {
+              "pageid": 40,
+              "index": 4,
+              "title": "Ana Blé",
+              "description": "American film director (born 1970)"
+            },
+            {
+              "pageid": 50,
+              "index": 5,
+              "title": "Paper Harbor (franchise)",
+              "description": "American media franchise"
+            },
+            {
+              "pageid": 60,
+              "index": 6,
+              "title": "Paper Harbor (soundtrack)",
+              "description": "2007 film soundtrack album"
+            },
+            {
+              "pageid": 70,
+              "index": 7,
+              "title": "Paper Harbor (1950 film)",
+              "description": "American drama by Tom Quai"
+            },
+            {
+              "pageid": 80,
+              "index": 8,
+              "title": "List of Paper Harbor films",
+              "description": "film list"
+            }
+          ]
+        }
+      },
+      "finds": [
+        {
+          "title": "Paper Harbor",
+          "director": "Ana Blé",
+          "year": 2007,
+          "cover": "wikipedia-10.jpg"
+        },
+        {
+          "title": "Paper Harbor",
+          "year": 2008,
+          "isSeries": true
+        },
+        {
+          "title": "Paper Harbor",
+          "year": 1950
+        }
+      ]
+    },
+    {
+      "site": "fr",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "pageid": 10,
+              "index": 1,
+              "title": "Le Port de papier (film, 2005)",
+              "description": "film québécois réalisé par Ana Blé et sorti en 2005",
+              "langlinks": [
+                {
+                  "lang": "en",
+                  "title": "Paper Harbor (film)"
+                }
+              ],
+              "thumbnail": {
+                "width": 600,
+                "height": 205
+              }
+            },
+            {
+              "pageid": 20,
+              "index": 2,
+              "title": "Ana Blé",
+              "description": "actrice et réalisatrice de films"
+            },
+            {
+              "pageid": 30,
+              "index": 3,
+              "title": "Port",
+              "description": "page d'homonymie de Wikimédia"
+            }
+          ]
+        }
+      },
+      "finds": [
+        {
+          "title": "Le Port de papier",
+          "director": "Ana Blé",
+          "year": 2005,
+          "english": "Paper Harbor (film)"
+        }
+      ]
+    },
+    {
+      "site": "en",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "pageid": 10,
+              "index": 1,
+              "title": "Paper Harbor",
+              "description": "2005 film based on the novel",
+              "thumbnail": {
+                "width": 600,
+                "height": 200
+              }
+            }
+          ]
+        }
+      },
+      "finds": [
+        {
+          "title": "Paper Harbor",
+          "year": 2005
+        }
+      ]
+    },
+    {
+      "site": "en",
+      "answer": {
+        "batchcomplete": true
+      },
+      "finds": []
+    }
+  ],
+  "directors": [
+    [
+      "2010 superhero film by Ana Blé",
+      "en",
+      "Ana Blé"
+    ],
+    [
+      "2010 film by Ana Blé and Tom Quai",
+      "en",
+      "Ana Blé, Tom Quai"
+    ],
+    [
+      "2010 film based on the novel by Tom Quai",
+      "en",
+      null
+    ],
+    [
+      "film français de 2001",
+      "fr",
+      null
+    ],
+    [
+      "film d'Ana Blé, sorti en 2006",
+      "fr",
+      "Ana Blé"
+    ],
+    [
+      "film de Jean-Tom Quai sorti en 2014",
+      "fr",
+      "Jean-Tom Quai"
+    ]
+  ],
+  "titles": [
+    [
+      "The Office (American TV series) season 3",
+      "The Office season 3"
+    ],
+    [
+      "(500) Days of Paper",
+      "(500) Days of Paper"
+    ],
+    [
+      "Dune (film, 1984)",
+      "Dune"
+    ]
+  ]
+}

@@ -46,12 +46,16 @@ enum Boot {
         do {
             let library = try Library(at: file)
             // Each library has its covers beside it. A test never goes online.
-            let covers = Covers(folder: isTest ? file.deletingPathExtension() : folder, fetch: isTest ? nil : Covers.online)
+            let covers = Covers(folder: isTest ? file.deletingPathExtension() : folder, fetch: isTest ? nil : Online.get)
             #if DEBUG
             if TestRun.isSeeded() { try SeedData.fill(library, covers: file.deletingPathExtension().appending(path: "covers")) }
             #endif
-            return .ready(LibraryModel(library: library, covers: covers, safety: file.deletingLastPathComponent().appending(path: "Before Restore.json"),
-                                       defaults: isTest ? nil : .standard))
+            let model = LibraryModel(library: library, covers: covers, safety: file.deletingLastPathComponent().appending(path: "Before Restore.json"),
+                                     defaults: isTest ? nil : .standard)
+            #if DEBUG
+            if isTest { model.find = SeedData.find }
+            #endif
+            return .ready(model)
         } catch Library.Failure.tooNew {
             return .failed(String(localized: "It was made by a newer Collecium. Update the app first."))
         } catch {
@@ -73,7 +77,11 @@ struct LibraryCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
+            Button("Add…") { model.startAdding() }.keyboardShortcut("n").disabled(!model.canAdd)
+            Menu("New Collection") { NewCollectionItems(model: model) }
+            Divider()
             Button("Restore Backup…") { model.isChoosing = true }.keyboardShortcut("o")
+            Button("Save Backup…") { Task { await model.save() } }.keyboardShortcut("s").disabled(model.shelf.isEmpty)
         }
         CommandGroup(after: .textEditing) {
             Button("Find") { model.isSearching = true }.keyboardShortcut("f")
