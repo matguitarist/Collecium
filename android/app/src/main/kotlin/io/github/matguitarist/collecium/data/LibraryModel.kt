@@ -90,7 +90,11 @@ class LibraryModel(application: Application, private val store: String) : Androi
     private val scansNow = MutableStateFlow<List<Scan>>(emptyList())
     val scans: StateFlow<List<Scan>> = scansNow.asStateFlow()
 
+    private val photos = Photos(application)
+
     init {
+        // A test's store shares the folder, and knows nothing of the real one's.
+        if (store == "library.db") write { photos.sweep(library) }
         // Read again after each write, by this page or by the lookups in the background.
         viewModelScope.launch { library.changes.collect { reload() } }
         viewModelScope.launch { if (withContext(Dispatchers.IO) { library.waitingCodes() }.isNotEmpty()) ScanWorker.start(application, store) }
@@ -190,15 +194,20 @@ class LibraryModel(application: Application, private val store: String) : Androi
 
     // By hand
 
-    private val photos = Photos(application)
-
     suspend fun keepPhoto(uri: Uri): String? = photos.keep(uri)
     fun dropPhoto(name: String) = write { photos.drop(name) }
 
     /** The person's own picture. Without one, the catalog's comes back. */
     suspend fun setCover(item: String, photo: String?) {
-        withContext(Dispatchers.IO) { library.setCovers(mapOf(item to photo)) }
+        replacingCover(item) { library.setCovers(mapOf(item to photo)) }
         if (photo == null) match()
+    }
+
+    /** The photo it had goes, once nothing shows it. */
+    private suspend fun replacingCover(item: String, change: () -> Unit) = withContext(Dispatchers.IO) {
+        val before = library.item(item)?.cover
+        change()
+        if (before != null && Photos.isPhoto(before)) photos.dropUnused(before, library)
     }
 
     suspend fun addByHand(edit: ItemEdit): String = withContext(Dispatchers.IO) { library.addByHand(edit, Region.country) }
@@ -207,7 +216,7 @@ class LibraryModel(application: Application, private val store: String) : Androi
 
     /** With its title corrected, the catalog may know it. */
     suspend fun editItem(item: String, edit: ItemEdit) {
-        withContext(Dispatchers.IO) { library.editItem(item, edit) }
+        replacingCover(item) { library.editItem(item, edit) }
         match()
     }
 

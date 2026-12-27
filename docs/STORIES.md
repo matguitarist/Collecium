@@ -346,7 +346,8 @@ Acceptance:
 - [live] Phone: a photo is taken or chosen, or a picture copied in the browser is pasted.
 - [live] A cover chosen on the Mac shows on Android, and the other way around.
 Notes: "Find on the web" opens an image search in the person's browser, and they pick the picture. Collecium takes nothing off the web by itself: those pictures belong to others, and search engines forbid it. On 2026-12-26, 52,526 of LaunchBox's 194,269 games had no scan of the box, and about half of those had one of the others.
-On a Pixel 7 Pro (2026-12-26), a photo taken and one chosen: 1200 px at most, no place in them, nothing left in the camera's cache or the gallery. Left: a picture pasted from the browser. A photo replaced or removed on the item's page leaves its file in the app's storage.
+On a Pixel 7 Pro (2026-12-26), a photo taken and one chosen: 1200 px at most, no place in them, nothing left in the camera's cache or the gallery. Left: a picture pasted from the browser.
+A photo replaced or removed leaves the phone, unless another item, or what a restore or the first sync replaced, still names it; older strays go when the app starts (2026-12-26, 3 unit tests, not tried by taps). The Mac still keeps them.
 Status: doing
 
 ### S-015 Photos of a copy

@@ -91,6 +91,10 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         "SELECT id, catalogId, country FROM item WHERE kind = 'game' AND catalogId IS NOT NULL AND cover IS NULL AND deletedAt IS NULL", null,
     ).map { Coverless(it.getString(0), it.getLong(1), it.getString(2)) }
 
+    /** The person's own that items show, deleted ones too: they can come back. */
+    fun photos(): Set<String> =
+        readableDatabase.rawQuery("SELECT DISTINCT cover FROM item WHERE cover LIKE '${Photos.PREFIX}%'", null).map { it.getString(0) }.toSet()
+
     /** By item. A photo of the person's own, or the catalog's. Null for none. */
     fun setCovers(covers: Map<String, String?>) = writing { database ->
         for ((item, cover) in covers) database.execSQL("UPDATE item SET cover = ?, updatedAt = ? WHERE id = ?", arrayOf<Any?>(cover, now(), item))
