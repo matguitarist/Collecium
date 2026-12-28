@@ -28,6 +28,18 @@ public struct IncompleteBook: Equatable, Sendable {
     public let title: String
     public let author: String?
     public let isbn: String?
+
+    /// A title alone is the name of too many books.
+    public var canBeFound: Bool { isbn != nil || author != nil }
+}
+
+/// The books there are, those that can be looked up, those still to be, and the ones without a description, by title.
+public struct BookDetails: Equatable, Sendable {
+    public var all = 0, findable = 0, left = 0
+    public var without: [IncompleteBook] = []
+
+    public init() {}
+    init(all: Int, findable: Int, left: Int, without: [IncompleteBook]) { (self.all, self.findable, self.left, self.without) = (all, findable, left, without) }
 }
 
 /// A book's description, page count, genres and a cover: Open Library's, then Wikipedia's description when that one isn't

@@ -457,6 +457,19 @@ Notes: Two to four requests a book, one a second. Only the ISBN, or the title an
 Through Android's own code on 2026-12-28, 12 well-known books, one of them both ways, so 13 lookups: a cover for all, pages for 9 of the 10 with an ISBN, genres for 11, a description for 9 in English and 7 in French, where a book under its English title rarely has one. The Mac's code gave the same for the 4 tried on both. On the Pixel 7 Pro the same day (Collecium Test): four books added in the version before were filled in within 22 seconds of the update, and one added in French by its number got Wikipedia's French text. The numbers were given to the scan page, not read by the camera.
 Status: doing
 
+### S-035 Look books up again
+As the user, I ask for a book's details again, or for all of them, and see which ones nothing was found for.
+Screens: item-book, settings-books, mac-inspector
+Depends: S-034
+Acceptance:
+- [unit] What's found replaces the description, genres and pages. What isn't found stays, and so does the cover.
+- [unit] One book's lookup can be undone, on both.
+- [unit] All of them: each is asked about once, one that can't be read doesn't hold up the others, and without a connection it waits.
+- [live] It counts the books done, goes on after Collecium is closed and opened again, and can be stopped.
+- [snap] Books without a description are listed, with why when they can't be looked up, and open from there.
+Notes: Which books were asked about since the person pressed the button is in `lookup`, so there's nothing more to keep than when that was. A lookup of all the books can't be undone.
+Status: doing
+
 ### S-022 Add a movie by its barcode
 As the user, I scan a DVD, Blu-ray or 4K disc and get the movie and its format.
 Screens: item-movie

@@ -163,21 +163,38 @@ public final class Library: Sendable {
 
     /// Books that lack something Open Library may have, the last added first. Not those asked about since then.
     public func booksToComplete(since: Date) throws -> [IncompleteBook] {
+        try books("\(Self.findable) AND (summary IS NULL OR genres IS NULL OR cover IS NULL OR (pages IS NULL AND isbn IS NOT NULL)) AND \(Self.notAsked)", [Self.text(since)])
+    }
+
+    /// Every book that can be asked about and wasn't since then, whatever is known of it.
+    public func booksToRefresh(since: Date) throws -> [IncompleteBook] { try books("\(Self.findable) AND \(Self.notAsked)", [Self.text(since)]) }
+
+    public func book(_ id: String) throws -> IncompleteBook? { try books("id = ?", [id]).first }
+
+    /// How far a lookup of every book is, started at that moment, and what's left without a description.
+    public func bookDetails(since: Date?) throws -> BookDetails {
+        let all = try books("1", [])
+        return BookDetails(all: all.count, findable: all.count(where: \.canBeFound), left: try since.map { try booksToRefresh(since: $0).count } ?? 0,
+                           without: try books("summary IS NULL", []).sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending })
+    }
+
+    private static let findable = "(isbn IS NOT NULL OR author IS NOT NULL)"
+    private static let notAsked = "id NOT IN (SELECT itemId FROM lookup WHERE askedAt > ?)"
+
+    private func books(_ which: String, _ values: [String]) throws -> [IncompleteBook] {
         try database.read { db in
             try Row.fetchAll(db, sql: """
                 SELECT id, title, author, isbn FROM (SELECT item.*, (SELECT code FROM barcode WHERE itemId = item.id AND LENGTH(code) = 13
                 AND SUBSTR(code, 1, 3) IN ('978', '979') ORDER BY code LIMIT 1) AS isbn FROM item WHERE kind = 'book' AND deletedAt IS NULL)
-                WHERE (isbn IS NOT NULL OR author IS NOT NULL) AND (summary IS NULL OR genres IS NULL OR cover IS NULL OR (pages IS NULL AND isbn IS NOT NULL))
-                AND id IN (SELECT itemId FROM copy WHERE deletedAt IS NULL) AND id NOT IN (SELECT itemId FROM lookup WHERE askedAt > ?)
-                ORDER BY createdAt DESC, id
-                """, arguments: [since.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))])
+                WHERE id IN (SELECT itemId FROM copy WHERE deletedAt IS NULL) AND \(which) ORDER BY createdAt DESC, id
+                """, arguments: StatementArguments(values))
                 .map { IncompleteBook(id: $0["id"], title: $0["title"], author: $0["author"], isbn: $0["isbn"]) }
         }
     }
 
-    /// Fills what the book lacks, and only that. One whose title or author was corrected meanwhile is asked about again.
-    /// True when something changed.
-    public func complete(_ book: IncompleteBook, with facts: BookFacts) throws -> Bool {
+    /// Fills what the book lacks, and only that. When it replaces, what was found takes the place of what was there, but
+    /// never of a cover. One whose title or author was corrected meanwhile is asked about again. True when something changed.
+    public func complete(_ book: IncompleteBook, with facts: BookFacts, replaces: Bool = false) throws -> Bool {
         try database.write { db in
             guard try Bool.fetchOne(db, sql: "SELECT 1 FROM item WHERE id = ? AND title = ? AND IFNULL(author, '') = ? AND deletedAt IS NULL",
                                     arguments: [book.id, book.title, book.author ?? ""]) == true else { return false }
@@ -185,10 +202,20 @@ public final class Library: Sendable {
             var hasChanged = false
             for (column, value) in [("pages", facts.pages), ("genres", facts.genres), ("summary", facts.summary), ("cover", facts.cover)] as [(String, (any DatabaseValueConvertible)?)] {
                 guard let value else { continue }
-                try db.execute(sql: "UPDATE item SET \(column) = ?, updatedAt = ? WHERE id = ? AND \(column) IS NULL", arguments: [value, Self.moment, book.id])
-                if db.changesCount > 0 { hasChanged = true }
+                let old: DatabaseValue = try DatabaseValue.fetchOne(db, sql: "SELECT \(column) FROM item WHERE id = ?", arguments: [book.id]) ?? .null
+                guard old.isNull || (replaces && column != "cover" && old != value.databaseValue) else { continue }
+                try db.execute(sql: "UPDATE item SET \(column) = ?, updatedAt = ? WHERE id = ?", arguments: [value, Self.moment, book.id])
+                hasChanged = true
             }
             return hasChanged
+        }
+    }
+
+    /// Puts back what was known before a lookup replaced it.
+    public func setFacts(_ item: String, _ facts: BookFacts) throws {
+        try database.write { db in
+            try db.execute(sql: "UPDATE item SET pages = ?, genres = ?, summary = ?, cover = ?, updatedAt = ? WHERE id = ?",
+                           arguments: [facts.pages, facts.genres, facts.summary, facts.cover, Self.moment, item])
         }
     }
 
@@ -199,7 +226,8 @@ public final class Library: Sendable {
         }
     }
 
-    private static var moment: String { Date.now.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
+    private static var moment: String { text(.now) }
+    private static func text(_ date: Date) -> String { date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
 
     // MARK: Backups
 

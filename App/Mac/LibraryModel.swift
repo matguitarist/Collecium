@@ -95,10 +95,7 @@ final class LibraryModel {
     /// Finds books and movies online. A test's are made up.
     @ObservationIgnored var find: @Sendable (ItemKind, String, String) async throws -> [NewItem] = { try await Online.search($0, $1, language: $2) }
 
-    /// What's known of a book. Nil in a test, which never goes online.
-    @ObservationIgnored var facts: (@Sendable (IncompleteBook, String) async throws -> BookFacts)?
-    @ObservationIgnored private var completing: Task<Void, Never>?
-    @ObservationIgnored private var restsUntil = Date.distantPast
+    let books: BookLookups
 
     /// Without `defaults`, nothing is remembered: a test's choices aren't the person's.
     init(library: Library, covers: Covers, sync: SyncKeeper, safety: URL, defaults: UserDefaults?) {
@@ -107,11 +104,16 @@ final class LibraryModel {
         self.sync = sync
         self.safety = safety
         self.defaults = defaults
+        books = BookLookups(library: library, defaults: defaults)
         sort = defaults?.string(forKey: "shelfSort").flatMap(ShelfSort.init) ?? .title
         look = defaults?.string(forKey: "look").flatMap(Look.init) ?? .covers
         started = Set(defaults?.stringArray(forKey: "startedCollections") ?? [])
         movieFormat = defaults?.string(forKey: "movieFormat") ?? "DVD"
         if let name = defaults?.string(forKey: "collection"), let last = Place.collections.first(where: { $0.savedName == name }) { place = last }
+        books.onChange = { [weak self] in
+            self?.reload()
+            self?.sync.changed()
+        }
         reload()
         sync.onArrival = { [weak self] in self?.reload() }
     }
@@ -124,36 +126,8 @@ final class LibraryModel {
         if !shelf.contains(where: { $0.id == selected }) { selected = nil }
         if case .platform(let name) = place, !platforms.contains(where: { $0.name == name }) { place = home }
         if Place.collections.contains(place), !collections.contains(place) { place = home }
-        completeBooks()
+        books.fill()
     }
-
-    /// Fills in the books that lack a description, their pages, genres or a cover, one by one. What nobody knew is asked
-    /// again a month later; without a network, a minute later at the soonest.
-    func completeBooks() {
-        guard let facts, completing == nil, restsUntil < .now, !waitingBooks.isEmpty else { return }
-        completing = Task {
-            let language = Bundle.main.preferredLocalizations.first?.prefix(2) == "fr" ? "fr" : "en"
-            // One that can't be read doesn't hold up the others. Several in a row, and it's the network.
-            var failed: Set<String> = [], inARow = 0
-            // Read again each time: books are added meanwhile.
-            while inARow < 3, let book = waitingBooks.first(where: { !failed.contains($0.id) }) {
-                do {
-                    let hasChanged = try library.complete(book, with: try await facts(book, language))
-                    inARow = 0
-                    guard hasChanged else { continue }
-                    reload()
-                    sync.changed()
-                } catch {
-                    failed.insert(book.id)
-                    inARow += 1
-                }
-            }
-            if !failed.isEmpty { restsUntil = .now + 60 }
-            completing = nil
-        }
-    }
-
-    private var waitingBooks: [IncompleteBook] { (try? library.booksToComplete(since: .now - 30 * 24 * 3600)) ?? [] }
 
     /// The collections there are: with something in them, or started here.
     var collections: [Place] { Place.collections.filter { count($0) > 0 || started.contains($0.savedName ?? "") } }
@@ -201,6 +175,16 @@ final class LibraryModel {
 
     private func sorted(_ copies: [ShelfCopy]) -> [ShelfCopy] {
         look == .list ? (tableOrder.isEmpty ? copies : copies.sorted(using: tableOrder)) : sort.of(copies)
+    }
+
+    /// An item, wherever it is: owned, or only wanted.
+    func show(_ item: String) {
+        guard let copy = shelf.filter({ $0.itemId == item }).min(by: { $0.status == .owned && $1.status != .owned }) else { return }
+        text = ""
+        kind = nil
+        place = [.books, .movies, .games, .wishlist].first { isIn($0, copy) } ?? place
+        selected = copy.id
+        isInspecting = true
     }
 
     // MARK: Collections

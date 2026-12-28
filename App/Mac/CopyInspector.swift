@@ -33,11 +33,39 @@ struct CopyInspector: View {
                             if let page = summary.page { Link("From Wikipedia (CC BY-SA)", destination: page).font(.callout) }
                         }
                     }
+                    if item.kind == .book { LookUpAgain(books: model.books, item: item.id) }
                 }
                 .padding(Space.margin)
             }
         } else {
             ContentUnavailableView("No Copy Chosen", systemImage: "square.dashed", description: Text("Choose one to see its details."))
+        }
+    }
+}
+
+/// Asks for one book's details now, and says what came of it.
+private struct LookUpAgain: View {
+    let books: BookLookups
+    let item: String
+    @Environment(\.undoManager) private var undo
+
+    var body: some View {
+        HStack(spacing: Space.sm) {
+            Button("Look Up Again") { Task { await books.lookUp(item, undo: undo) } }
+                .disabled(books.running.contains(item))
+                .help("Finds the description, genres and pages again, in Collecium’s language. The cover stays.")
+            if books.running.contains(item) { ProgressView().controlSize(.small) }
+            if let answer = books.answers[item] { Text(words(answer)).font(.callout).foregroundStyle(.secondary) }
+        }
+    }
+
+    private func words(_ answer: BookLookups.Answer) -> LocalizedStringKey {
+        switch answer {
+        case .updated: "Updated"
+        case .same: "Already up to date"
+        case .nothing: "Nothing found"
+        case .noAuthor: "It has no author or ISBN to look for"
+        case .offline: "Open Library can’t be reached"
         }
     }
 }

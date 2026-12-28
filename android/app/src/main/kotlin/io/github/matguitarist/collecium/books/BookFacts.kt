@@ -2,6 +2,8 @@ package io.github.matguitarist.collecium.books
 
 import io.github.matguitarist.collecium.catalog.TitleKey
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -60,13 +62,17 @@ object BookFactsService {
     private fun encoded(text: String) = URLEncoder.encode(text, "UTF-8")
     private fun firstOf(author: String) = author.substringBefore(',').trim()
 
+    private val turn = Mutex()
     private var last = 0L
 
     /** Null when there's nothing at that address. One request a second: these services are free, and ask for it. */
     private suspend fun get(address: String): String? {
         repeat(3) {
-            delay((last + 1_000 - System.currentTimeMillis()).coerceIn(0, 1_000))
-            last = System.currentTimeMillis()
+            // One book asked about now, and the others in the background, take turns.
+            turn.withLock {
+                delay((last + 1_000 - System.currentTimeMillis()).coerceIn(0, 1_000))
+                last = System.currentTimeMillis()
+            }
             val connection = URL(address).openConnection() as HttpURLConnection
             try {
                 connection.connectTimeout = 15_000

@@ -185,14 +185,26 @@ extension SelfTest {
         undo.beginUndoGrouping()
         for title in ["Willow Tides", "Broken Tides"] { _ = try? model.add(NewItem(kind: .book, title: title, author: "Tom Quai"), isByHand: true, undo: undo) }
         undo.endUndoGrouping()
-        model.facts = { book, _ in
+        model.books.find = { book, _ in
             if book.title == "Broken Tides" { throw URLError(.cannotParseResponse) }
             return BookFacts(pages: 96, summary: "About \(book.title).")
         }
-        model.completeBooks()
+        model.books.fill()
         func summary() -> String? { model.shelf.first { $0.title == "Willow Tides" }.flatMap { try? model.library.item($0.itemId) }?.summary }
         await check("a book gets its description, past one that can't be read", within: .seconds(3)) { summary() == "About Willow Tides." }
-        model.facts = nil
+        // Asked for again: what's found replaces it, and ⌘Z puts it back.
+        guard let willow = model.shelf.first(where: { $0.title == "Willow Tides" })?.itemId else { return _ = check("the book is there", false) }
+        let again = UndoManager()
+        model.books.find = { book, _ in BookFacts(summary: "\(book.title), again.") }
+        await model.books.lookUp(willow, undo: again)
+        check("a book looked up again gets the new description, and keeps its pages", summary() == "Willow Tides, again." && model.books.answers[willow] == .updated && (try? model.library.item(willow))??.pages == 96)
+        again.undo()
+        check("⌘Z puts the old one back", summary() == "About Willow Tides.")
+        let old = model.shelf.filter { $0.kind == .book }.map { ($0.itemId, try? model.library.item($0.itemId)) }
+        model.books.startAll()
+        await check("all the books are looked up, then it ends", within: .seconds(3)) { model.books.askedAt == nil && summary() == "Willow Tides, again." }
+        model.books.find = nil
+        for case (let id, let item??) in old { try? model.library.setFacts(id, BookFacts(pages: item.pages, genres: item.genres, summary: item.summary, cover: item.cover)) }
         undo.undo()
         check("and what was added is undone", model.shelf.count == 22, "\(model.shelf.count) copies")
     }

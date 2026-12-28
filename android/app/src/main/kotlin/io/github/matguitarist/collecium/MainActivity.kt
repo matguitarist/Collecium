@@ -75,6 +75,7 @@ import io.github.matguitarist.collecium.settings.AppSettings
 import io.github.matguitarist.collecium.sync.Sync
 import io.github.matguitarist.collecium.sync.SyncWorker
 import io.github.matguitarist.collecium.ui.BackupScreen
+import io.github.matguitarist.collecium.ui.BooksScreen
 import io.github.matguitarist.collecium.ui.ByHandScreen
 import io.github.matguitarist.collecium.ui.CatalogScreen
 import io.github.matguitarist.collecium.ui.ColleciumTheme
@@ -174,6 +175,14 @@ class MainActivity : ComponentActivity() {
                             if (messages.showSnackbar(getString(text), getString(R.string.undo), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) onUndo()
                         }
                     }
+                    fun lookUp(item: String) {
+                        scope.launch {
+                            val (answer, before) = library.books.lookUp(item, resources.configuration.locales[0].language)
+                            if (before != null) return@launch say(answer.text) { library.putBack(before) }
+                            messages.currentSnackbarData?.dismiss()
+                            messages.showSnackbar(getString(answer.text))
+                        }
+                    }
                     fun buy(copy: String, completeness: Completeness?, paid: Money?) {
                         scope.launch { library.buy(copy, completeness, paid)?.let { before -> say(R.string.scan_bought) { library.putBack(before) } } }
                     }
@@ -200,7 +209,7 @@ class MainActivity : ComponentActivity() {
                         val id = argument.ifEmpty { shelf?.firstOrNull { it.title == testExtra("title") }?.itemId ?: shelf?.firstOrNull()?.itemId }
                         if (id != null) key(id) {
                             ItemScreen(
-                                library, id, ::back, ::buy, ::sell, ::keep, onFind = { pages = pages + "find/$id" }, onEditItem = { pages = pages + "hand/item/$id//" },
+                                library, id, ::back, ::buy, ::sell, ::keep, onFind = { pages = pages + "find/$id" }, onEditItem = { pages = pages + "hand/item/$id//" }, onLookUp = { lookUp(id) },
                                 isPane = showsPane,
                             ) { copy -> pages = pages + "edit/$id/${copy.orEmpty()}" }
                         }
@@ -295,8 +304,9 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                        "books" -> BooksScreen(library.books, ::back) { pages = pages + "item/$it" }
                         "settings" -> SettingsScreen(
-                            settings, ::back, onNew = { pages = pages + "new" }, onSync = { pages = pages + "sync" }, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
+                            settings, ::back, onBooks = { pages = pages + "books" }.takeIf { library.shelf.collectAsStateWithLifecycle().value.orEmpty().any { copy -> copy.kind == ItemKind.Book } }, onNew = { pages = pages + "new" }, onSync = { pages = pages + "sync" }, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
                         )
                         "sync" -> SyncScreen(
                             sampleSync() ?: syncNow, offersDrive = sync.google != null || testExtra("sync") != null,
@@ -388,6 +398,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        val PAGES = setOf("catalog", "import", "item", "scan", "add", "backup", "wishlist", "review", "settings", "new", "sync")
+        val PAGES = setOf("catalog", "import", "item", "scan", "add", "backup", "wishlist", "review", "settings", "books", "new", "sync")
     }
 }

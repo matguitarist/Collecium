@@ -2,6 +2,8 @@ package io.github.matguitarist.collecium.data
 
 import android.content.Context
 import io.github.matguitarist.collecium.books.BookFacts
+import io.github.matguitarist.collecium.books.BooksWorker
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -10,6 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -67,6 +70,52 @@ class BookFactsTest {
         library.complete(old, facts)
         assertNull(library.item(id)?.summary)
         assertEquals(listOf("Zinc Tides"), waiting().map { it.title })
+    }
+
+    @Test
+    fun lookedUpAgainItIsReplacedButNotItsCover() {
+        val id = byHand("Zinc Tides", "Ana Blé", "photo-1.webp")
+        val book = library.book(id)!!
+        library.complete(book, facts)
+        assertNull("the same again", library.refresh(book, facts))
+        val before = library.refresh(book, BookFacts(genres = "Mystery", summary = "Une gardienne trouve une carte.", cover = "openlibrary-9.jpg"))!!
+        fun known() = library.item(id)!!.let { listOf(it.pages, it.genres, it.summary, it.cover) }
+        assertEquals("what wasn't found stays", listOf(212, "Mystery", "Une gardienne trouve une carte.", "photo-1.webp"), known())
+        library.putBack(before)
+        assertEquals(listOf(212, "Fantasy", "A keeper finds a map.", "photo-1.webp"), known())
+    }
+
+    @Test
+    fun allTheBooksAreLookedUpOnceEachAndOneThatCantBeReadIsLeft() = runBlocking {
+        val ids = listOf("Zinc Tides", "Broken Tides", "Willow Tides").associateWith { byHand(it, "Ana Blé") }
+        for (id in ids.values) library.complete(library.book(id)!!, facts)
+        byHand("Seul", null)
+        var asked: Instant? = Instant.now()
+        assertEquals(BookDetails(all = 4, findable = 3, left = 3, without = listOf(library.bookDetails(null).without.single())), library.bookDetails(asked))
+        val found = mutableListOf<String>()
+        suspend fun run(isLastTry: Boolean) = BooksWorker.run(library, { asked }, { asked = null }, isLastTry) { book ->
+            if (book.title == "Broken Tides") throw IOException("unreadable")
+            found += book.title
+            BookFacts(summary = "About ${book.title}.")
+        }
+        run(isLastTry = false)
+        assertEquals(setOf("Zinc Tides", "Willow Tides"), found.toSet())
+        assertEquals("each once", 2, found.size)
+        assertEquals("About Zinc Tides.", library.item(ids.getValue("Zinc Tides"))?.summary)
+        assertEquals("the one that failed keeps what it had", "A keeper finds a map.", library.item(ids.getValue("Broken Tides"))?.summary)
+        run(isLastTry = true)
+        assertNull("it isn't waited for forever", asked)
+        assertEquals(2, found.size)
+    }
+
+    @Test
+    fun withoutAConnectionAllTheBooksStillWait() = runBlocking {
+        repeat(4) { library.complete(library.book(byHand("Tides $it", "Ana Blé"))!!, facts) }
+        var asked: Instant? = Instant.now()
+        var tries = 0
+        assertEquals(false, BooksWorker.run(library, { asked }, { asked = null }, isLastTry = true) { tries++; throw IOException("offline") })
+        assertEquals(3, tries)
+        assertEquals(4, library.bookDetails(asked).left)
     }
 
     @Test

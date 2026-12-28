@@ -1,7 +1,7 @@
 import AppShellDesign
 import SwiftUI
 
-enum SettingsTab: String, CaseIterable { case general, appearance, sync }
+enum SettingsTab: String, CaseIterable { case general, appearance, books, sync }
 
 struct SettingsView: View {
     /// Nil when the collection can't be opened.
@@ -19,6 +19,10 @@ struct SettingsView: View {
             }
             Tab("Appearance", systemImage: "paintpalette", value: SettingsTab.appearance) {
                 Form { AppearanceSettings() }.formStyle(.grouped).fitsContent()
+            }
+            // Only for someone who has books.
+            if let model, model.books.details.all > 0 {
+                Tab("Books", systemImage: "book.closed", value: SettingsTab.books) { BookSettings(model: model) }
             }
             if let model {
                 Tab("Sync", systemImage: "arrow.triangle.2.circlepath", value: SettingsTab.sync) { SyncSettings(model: model) }

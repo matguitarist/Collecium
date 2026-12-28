@@ -429,4 +429,22 @@
     <string name="genre_business">Affaires</string>
     <string name="genre_self_help">Développement personnel</string>
     <string name="genre_computers">Informatique</string>
+    <string name="look_up_again">Relancer la recherche</string>
+    <string name="looking_up">Recherche en cours…</string>
+    <string name="lookup_updated">Détails mis à jour</string>
+    <string name="lookup_same">Les détails sont déjà à jour</string>
+    <string name="lookup_nothing">Rien trouvé pour ce livre</string>
+    <string name="lookup_no_author">Ajoutez d’abord son auteur avec Modifier la fiche</string>
+    <string name="lookup_offline">Impossible de joindre Open Library. Réessayez plus tard.</string>
+    <string name="books_title">Détails des livres</string>
+    <string name="books_row_detail">Descriptions, genres et pages</string>
+    <string name="books_all">Relancer pour tous les livres</string>
+    <string name="books_body">Recherche à nouveau la description, les genres et les pages de chaque livre, dans la langue de Collecium. Les images que vous avez restent.</string>
+    <string name="books_have">Livres avec une description : %1$d sur %2$d</string>
+    <string name="books_progress">%1$d sur %2$d</string>
+    <string name="books_running">Recherche de vos livres</string>
+    <string name="books_waiting">En attente d’Open Library. La recherche reprendra d’elle-même.</string>
+    <string name="books_stop">Arrêter</string>
+    <string name="books_without">Sans description</string>
+    <string name="books_cant">Sans auteur ni ISBN, la recherche est impossible</string>
 </resources>

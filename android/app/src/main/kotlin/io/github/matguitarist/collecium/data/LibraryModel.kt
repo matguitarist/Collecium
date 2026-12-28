@@ -9,6 +9,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.matguitarist.collecium.backup.Backups
+import io.github.matguitarist.collecium.books.BookLookups
 import io.github.matguitarist.collecium.books.BookService
 import io.github.matguitarist.collecium.books.BooksWorker
 import io.github.matguitarist.collecium.books.Isbn
@@ -47,6 +48,7 @@ sealed interface ImportState {
 class LibraryModel(application: Application, private val store: String) : AndroidViewModel(application) {
     private val library = Library.open(application, store)
     val covers = Covers(application)
+    val books = BookLookups(application, library, store)
 
     /** Null until it's read: an empty collection is an empty list. */
     private val shelfNow = MutableStateFlow<List<ShelfCopy>?>(null)

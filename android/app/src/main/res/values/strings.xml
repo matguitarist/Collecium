@@ -415,4 +415,22 @@
     <string name="genre_business">Business</string>
     <string name="genre_self_help">Self-Help</string>
     <string name="genre_computers">Computers</string>
+    <string name="look_up_again">Look up again</string>
+    <string name="looking_up">Looking it up…</string>
+    <string name="lookup_updated">Details updated</string>
+    <string name="lookup_same">The details are already up to date</string>
+    <string name="lookup_nothing">Nothing found for this book</string>
+    <string name="lookup_no_author">Add its author first, with Edit item</string>
+    <string name="lookup_offline">Open Library can’t be reached. Try again later.</string>
+    <string name="books_title">Book details</string>
+    <string name="books_row_detail">Descriptions, genres and pages</string>
+    <string name="books_all">Look up all books</string>
+    <string name="books_body">Finds each book’s description, genres and pages again, in Collecium’s language. The covers you have stay.</string>
+    <string name="books_have">Books with a description: %1$d of %2$d</string>
+    <string name="books_progress">%1$d of %2$d</string>
+    <string name="books_running">Looking up your books</string>
+    <string name="books_waiting">Waiting to reach Open Library. It goes on by itself.</string>
+    <string name="books_stop">Stop</string>
+    <string name="books_without">Without a description</string>
+    <string name="books_cant">No author or ISBN, so it can’t be looked up</string>
 </resources>

@@ -61,8 +61,8 @@ enum Boot {
             if isTest { model.find = SeedData.find }
             #endif
             if !isTest {
-                model.facts = { try await BookFactsSearch.shared.find($0, language: $1) }
-                model.completeBooks()
+                model.books.find = { try await BookFactsSearch.shared.find($0, language: $1) }
+                model.books.fill()
             }
             return .ready(model)
         } catch Library.Failure.tooNew {

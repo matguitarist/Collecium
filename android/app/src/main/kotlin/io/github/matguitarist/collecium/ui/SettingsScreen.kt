@@ -60,7 +60,7 @@ import io.github.matguitarist.collecium.settings.ThemeChoice
 /** How Collecium looks and speaks, applied at once, then what's done now and then with the collection. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onNew: () -> Unit, onSync: () -> Unit, onBackup: () -> Unit, onImport: () -> Unit, onCatalog: () -> Unit) {
+fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onBooks: (() -> Unit)?, onNew: () -> Unit, onSync: () -> Unit, onBackup: () -> Unit, onImport: () -> Unit, onCatalog: () -> Unit) {
     val theme by settings.theme.collectAsStateWithLifecycle()
     val accent by settings.accent.collectAsStateWithLifecycle()
     val currency by settings.currency.collectAsStateWithLifecycle()
@@ -91,6 +91,8 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onNew: () -> Unit,
                 SettingsRow(stringResource(R.string.sync), stringResource(R.string.sync_row_detail), "to-sync", onSync)
                 SettingsRow(stringResource(R.string.backup), stringResource(R.string.backup_row_detail), "to-backup", onBackup)
                 SettingsRow(stringResource(R.string.import_title), stringResource(R.string.import_row_detail), "to-import", onImport)
+                // Only for someone who has books.
+                onBooks?.let { SettingsRow(stringResource(R.string.books_title), stringResource(R.string.books_row_detail), "to-books", it) }
                 SettingsRow(stringResource(R.string.catalog_title), stringResource(R.string.catalog_row_detail), "to-catalog", onCatalog)
             }
             item("about") {

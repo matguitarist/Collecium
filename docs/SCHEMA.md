@@ -46,7 +46,7 @@ Money is whole cents with an ISO 4217 currency. Empty means not known, never 0 o
 code, state (`waiting`, `added`, `owned`, `wanted`, `bought`, `review`), itemId, copyId. Settled ones go at the next scanning session.
 
 ## lookup: books asked about on this device (since version 5, never synced or backed up)
-itemId, askedAt. A book that lacks something is asked about again a month later, or once its title, author or cover changes.
+itemId, askedAt. A book that lacks something is asked about again a month later, or once its title, author or cover changes. When the person looks up all the books, the ones not asked about since then are left to do; that moment is a setting, `booksAskedAt`.
 
 ## value: what an item is worth
 itemId, completeness, cents, currency, source (`import`, `typed`), asOf (a day). A new value is a new row: the old ones are the history.

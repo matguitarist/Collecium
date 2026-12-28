@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.text.Collator
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -29,7 +30,13 @@ data class UnmatchedItem(val id: String, val title: String, val platform: String
 data class Coverless(val id: String, val catalogId: Long, val country: String?)
 
 /** A book something isn't known of. [isbn] when its barcode was scanned or typed. */
-data class IncompleteBook(val id: String, val title: String, val author: String?, val isbn: String?)
+data class IncompleteBook(val id: String, val title: String, val author: String?, val isbn: String?) {
+    /** A title alone is the name of too many books. */
+    val canBeFound: Boolean get() = isbn != null || author != null
+}
+
+/** The books there are, those that can be looked up, those still to be, and the ones without a description, by title. */
+data class BookDetails(val all: Int, val findable: Int, val left: Int, val without: List<IncompleteBook>)
 
 /** The person's collection. docs/SCHEMA.md says what each column holds; a change here is a change there. */
 class Library private constructor(context: Context, name: String) : SQLiteOpenHelper(context, name, null, VERSION) {
@@ -112,23 +119,53 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     // What's known of a book
 
     /** Books that lack something Open Library may have, the last added first. Not those asked about since [since]. */
-    fun booksToComplete(since: Instant): List<IncompleteBook> = readableDatabase.rawQuery(
+    fun booksToComplete(since: Instant): List<IncompleteBook> =
+        books("$FINDABLE AND (summary IS NULL OR genres IS NULL OR cover IS NULL OR (pages IS NULL AND isbn IS NOT NULL)) AND $NOT_ASKED", since.toString())
+
+    /** Every book that can be asked about and wasn't since [since], whatever is known of it. */
+    fun booksToRefresh(since: Instant): List<IncompleteBook> = books("$FINDABLE AND $NOT_ASKED", since.toString())
+
+    fun book(id: String): IncompleteBook? = books("id = ?", id).firstOrNull()
+
+    /** How far a lookup of every book is, started at [since], and what's left without a description. */
+    fun bookDetails(since: Instant?): BookDetails {
+        val all = books("1")
+        val names = Collator.getInstance()
+        return BookDetails(all.size, all.count { it.canBeFound }, since?.let { booksToRefresh(it).size } ?: 0, books("summary IS NULL").sortedWith { a, b -> names.compare(a.title, b.title) })
+    }
+
+    private fun books(which: String, vararg values: String): List<IncompleteBook> = readableDatabase.rawQuery(
         """SELECT id, title, author, isbn FROM (SELECT item.*, (SELECT code FROM barcode WHERE itemId = item.id AND LENGTH(code) = 13
            AND SUBSTR(code, 1, 3) IN ('978', '979') ORDER BY code LIMIT 1) AS isbn FROM item WHERE kind = 'book' AND deletedAt IS NULL)
-           WHERE (isbn IS NOT NULL OR author IS NOT NULL) AND (summary IS NULL OR genres IS NULL OR cover IS NULL OR (pages IS NULL AND isbn IS NOT NULL))
-           AND id IN (SELECT itemId FROM copy WHERE deletedAt IS NULL) AND id NOT IN (SELECT itemId FROM lookup WHERE askedAt > ?)
-           ORDER BY createdAt DESC, id""", arrayOf(since.toString()),
+           WHERE id IN (SELECT itemId FROM copy WHERE deletedAt IS NULL) AND $which ORDER BY createdAt DESC, id""", values,
     ).map { IncompleteBook(it.getString(0), it.getString(1), it.getString(2), it.getString(3)) }
 
-    /** Fills what [book] lacks, and only that. One whose title or author was corrected meanwhile is asked about again. */
-    fun complete(book: IncompleteBook, facts: BookFacts) = writing({ it }) { database ->
+    private val lookupsNow = MutableStateFlow(0)
+
+    /** Counts the books asked about, those nothing was found for too. */
+    val lookups: StateFlow<Int> = lookupsNow.asStateFlow()
+
+    /**
+     * Fills what [book] lacks, and only that. When it [replaces], what was found takes the place of what was there, but
+     * never of a cover. One whose title or author was corrected meanwhile is asked about again.
+     */
+    fun complete(book: IncompleteBook, facts: BookFacts, replaces: Boolean = false) =
+        writing({ it }) { database -> fill(database, book, facts, replaces) }.also { lookupsNow.update { it + 1 } }
+
+    /** The same for one the person asked about. Null when nothing changed, or else what to put back. */
+    fun refresh(book: IncompleteBook, facts: BookFacts): Before? = writing({ it != null }) { database ->
+        before(database, "item", book.id, "pages", "genres", "summary", "cover")?.takeIf { fill(database, book, facts, replaces = true) }
+    }.also { lookupsNow.update { it + 1 } }
+
+    private fun fill(database: SQLiteDatabase, book: IncompleteBook, facts: BookFacts, replaces: Boolean): Boolean {
         val here = "id = ? AND title = ? AND IFNULL(author, '') = ? AND deletedAt IS NULL"
         val key = arrayOf(book.id, book.title, book.author.orEmpty())
-        if (database.rawQuery("SELECT 1 FROM item WHERE $here", key).map { true }.isEmpty()) return@writing false
+        if (database.rawQuery("SELECT 1 FROM item WHERE $here", key).map { true }.isEmpty()) return false
         database.execSQL("INSERT OR REPLACE INTO lookup (itemId, askedAt) VALUES (?, ?)", arrayOf(book.id, now()))
         val found = mapOf("pages" to facts.pages, "genres" to facts.genres, "summary" to facts.summary, "cover" to facts.cover).filterValues { it != null }
-        found.count { (column, value) ->
-            database.compileStatement("UPDATE item SET $column = ?, updatedAt = ? WHERE id = ? AND $column IS NULL").use {
+        return found.count { (column, value) ->
+            val isDue = if (replaces && column != "cover") "$column IS NOT ?1" else "$column IS NULL"
+            database.compileStatement("UPDATE item SET $column = ?1, updatedAt = ?2 WHERE id = ?3 AND $isDue").use {
                 if (value is Int) it.bindLong(1, value.toLong()) else it.bindString(1, value.toString())
                 it.bindString(2, now())
                 it.bindString(3, book.id)
@@ -779,6 +816,8 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
         /** In the order they refer to each other. */
         private val KEPT = listOf("item", "copy", "value", "barcode")
+        private const val FINDABLE = "(isbn IS NOT NULL OR author IS NOT NULL)"
+        private const val NOT_ASKED = "id NOT IN (SELECT itemId FROM lookup WHERE askedAt > ?)"
         private val open = HashMap<String, Library>()
 
         /** One for each file, whoever asks: two would lock each other out. */

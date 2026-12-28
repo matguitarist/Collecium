@@ -150,6 +150,22 @@ struct AddingTests {
         #expect(try library.item(item)?.summary == "A map.")
     }
 
+    @Test func lookedUpAgainItIsReplacedButNotItsCover() throws {
+        _ = try library.add(NewItem(kind: .book, title: "Zinc Tides", author: "Ana Blé", cover: "photo-1.heic"), isByHand: true)
+        _ = try library.add(NewItem(kind: .book, title: "Seul"), isByHand: true)
+        let start = Date.now, book = try #require(try library.booksToRefresh(since: start).first)
+        #expect(try library.bookDetails(since: start) == BookDetails(all: 2, findable: 1, left: 1, without: try ["Seul", "Zinc Tides"].map { title in try #require(try library.bookDetails(since: nil).without.first { $0.title == title }) }))
+        let facts = BookFacts(pages: 212, genres: "Fantasy", summary: "A map.", cover: "openlibrary-5.jpg")
+        #expect(try library.complete(book, with: facts))
+        #expect(try library.booksToRefresh(since: start).isEmpty)
+        #expect(try library.complete(book, with: facts, replaces: true) == false)
+        #expect(try library.complete(book, with: BookFacts(summary: "Une carte.", cover: "openlibrary-9.jpg"), replaces: true))
+        let item = try #require(try library.item(book.id))
+        // What wasn't found stays.
+        #expect(item.pages == 212 && item.genres == "Fantasy" && item.summary == "Une carte." && item.cover == "photo-1.heic")
+        #expect(try library.bookDetails(since: start).without.map(\.title) == ["Seul"])
+    }
+
     @Test func aGameAddedByHandIsntToReview() throws {
         let game = NewItem(kind: .game, title: "Tin Keeper", platform: "Nintendo Switch")
         let added = try library.add(game, isByHand: true, country: "Canada")

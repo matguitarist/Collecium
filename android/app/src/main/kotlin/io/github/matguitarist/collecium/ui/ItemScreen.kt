@@ -72,7 +72,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ItemScreen(
     model: LibraryModel, id: String, onBack: () -> Unit, onBuy: (String, Completeness?, Money?) -> Unit,
-    onSell: (String, Money?) -> Unit, onKeep: (String) -> Unit, onFind: () -> Unit, onEditItem: () -> Unit,
+    onSell: (String, Money?) -> Unit, onKeep: (String) -> Unit, onFind: () -> Unit, onEditItem: () -> Unit, onLookUp: () -> Unit,
     /** Beside the covers, on a wide display: closed rather than gone back from. */
     isPane: Boolean = false,
     onEdit: (String?) -> Unit,
@@ -83,6 +83,7 @@ fun ItemScreen(
     val scope = rememberCoroutineScope()
     val links = LocalUriHandler.current
     val changes by model.changes.collectAsStateWithLifecycle()
+    val lookingUp by model.books.running.collectAsStateWithLifecycle()
     val detail by produceState<ItemDetail?>(null, id, changes) { value = model.item(id) }
     val summary by produceState<String?>(null, detail?.catalogId) { value = detail?.catalogId?.let { model.summary(it) } }
     Scaffold(topBar = {
@@ -118,6 +119,9 @@ fun ItemScreen(
             if (item.catalogId == null) item("item") {
                 FlowRow(Modifier.padding(horizontal = 8.dp)) {
                     TextButton(onEditItem, Modifier.testTag("edit-item")) { Text(stringResource(R.string.edit_item)) }
+                    if (item.kind == ItemKind.Book) (id in lookingUp).let { isRunning ->
+                        TextButton(onLookUp, Modifier.testTag("look-up"), enabled = !isRunning) { Text(stringResource(if (isRunning) R.string.looking_up else R.string.look_up_again)) }
+                    }
                     if (item.kind == ItemKind.Game) TextButton(onFind, Modifier.testTag("find-item")) { Text(stringResource(R.string.find_in_catalog)) }
                 }
             }

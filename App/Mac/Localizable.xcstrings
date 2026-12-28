@@ -91,6 +91,16 @@
         }
       }
     },
+    "%lld of %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sur %2$lld"
+          }
+        }
+      }
+    },
     "%lld of 5": {
       "localizations": {
         "fr": {
@@ -287,6 +297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tous les genres"
+          }
+        }
+      }
+    },
+    "Already up to date": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjà à jour"
           }
         }
       }
@@ -734,6 +754,26 @@
         }
       }
     },
+    "Finds each book’s description, genres and pages again, in Collecium’s language. The covers you have stay.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche à nouveau la description, les genres et les pages de chaque livre, dans la langue de Collecium. Les images que vous avez restent."
+          }
+        }
+      }
+    },
+    "Finds the description, genres and pages again, in Collecium’s language. The cover stays.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche à nouveau la description, les genres et les pages, dans la langue de Collecium. L’image reste."
+          }
+        }
+      }
+    },
     "Format": {
       "localizations": {
         "fr": {
@@ -964,6 +1004,16 @@
         }
       }
     },
+    "It has no author or ISBN to look for": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’a ni auteur ni ISBN à rechercher"
+          }
+        }
+      }
+    },
     "It replaces the %lld copies here now. You can undo this.": {
       "localizations": {
         "en": {
@@ -1024,6 +1074,16 @@
         }
       }
     },
+    "Keep Collecium open until it’s done.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez Collecium ouvert jusqu’à la fin."
+          }
+        }
+      }
+    },
     "Kind": {
       "localizations": {
         "fr": {
@@ -1040,6 +1100,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liste"
+          }
+        }
+      }
+    },
+    "Look Up Again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relancer la recherche"
+          }
+        }
+      }
+    },
+    "Look Up All Books": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relancer pour tous les livres"
+          }
+        }
+      }
+    },
+    "Looking Up Your Books": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche de vos livres"
           }
         }
       }
@@ -1124,6 +1214,16 @@
         }
       }
     },
+    "No author or ISBN, so it can’t be looked up": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans auteur ni ISBN, la recherche est impossible"
+          }
+        }
+      }
+    },
     "No Copy Chosen": {
       "localizations": {
         "fr": {
@@ -1150,6 +1250,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes"
+          }
+        }
+      }
+    },
+    "Nothing found": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien trouvé"
           }
         }
       }
@@ -1230,6 +1340,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dans vos souhaits"
+          }
+        }
+      }
+    },
+    "Open Library can’t be reached": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de joindre Open Library"
           }
         }
       }
@@ -1564,6 +1684,26 @@
         }
       }
     },
+    "Show": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher"
+          }
+        }
+      }
+    },
+    "Show %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher %@"
+          }
+        }
+      }
+    },
     "Show All Kinds": {
       "localizations": {
         "fr": {
@@ -1690,6 +1830,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Statut"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter"
           }
         }
       }
@@ -2084,6 +2234,16 @@
         }
       }
     },
+    "Updated": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis à jour"
+          }
+        }
+      }
+    },
     "Used": {
       "localizations": {
         "fr": {
@@ -2134,12 +2294,42 @@
         }
       }
     },
+    "Waiting to reach Open Library. It goes on by itself.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente d’Open Library. La recherche reprendra d’elle-même."
+          }
+        }
+      }
+    },
     "Wishlist": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Liste de souhaits"
+          }
+        }
+      }
+    },
+    "With a Description": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec une description"
+          }
+        }
+      }
+    },
+    "Without a Description": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans description"
           }
         }
       }

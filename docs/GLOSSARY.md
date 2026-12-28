@@ -18,6 +18,7 @@ One name per idea, on every system.
 | Director | Who directed a movie | author, maker | Réalisation |
 | Author | Who wrote a book, shown where a game shows its platform | writer, creator | Auteur |
 | Series | What a book is part of, with its number | collection (a publisher's line) | Série |
+| Look up | Ask Open Library and Wikipedia about a book: "Look up again", "Look up all books" | refresh, fetch, scrape | Rechercher, « Relancer la recherche » |
 | Condition | How worn a part is, from 1 to 5 | grade, quality | État |
 | Price paid | What you paid for this copy | cost | Prix payé |
 | Sold | A copy that was yours: out of the collection and its value, still on its item's page. "I sold it" marks it, "Back to my collection" takes that back | gone, archived | Vendu |
