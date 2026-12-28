@@ -454,7 +454,7 @@ Acceptance:
 - [live] A book scanned on the phone gets its description by itself.
 - [live] Books added before get theirs, one by one, while Collecium is open.
 Notes: Two to four requests a book, one a second. Only the ISBN, or the title and author, are sent, for books added by hand too. Nothing is taken from Amazon: see S-021. Library version 5: an app from before can't open this one's backups.
-Through Android's own code on 2026-12-28, 12 well-known books, one of them both ways, so 13 lookups: a cover for all, pages for 9 of the 10 with an ISBN, genres for 11, a description for 9 in English and 7 in French, where a book under its English title rarely has one. The Mac's code gave the same for the 4 tried on both. Left: both [live] lines, and Android's page looked at on a phone.
+Through Android's own code on 2026-12-28, 12 well-known books, one of them both ways, so 13 lookups: a cover for all, pages for 9 of the 10 with an ISBN, genres for 11, a description for 9 in English and 7 in French, where a book under its English title rarely has one. The Mac's code gave the same for the 4 tried on both. On the Pixel 7 Pro the same day (Collecium Test): four books added in the version before were filled in within 22 seconds of the update, and one added in French by its number got Wikipedia's French text. The numbers were given to the scan page, not read by the camera.
 Status: doing
 
 ### S-022 Add a movie by its barcode
