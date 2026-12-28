@@ -15,7 +15,8 @@ public enum Merging {
 
     private static let tables = [
         Table(name: "item", needed: ["kind", "title"], columns: ["createdAt", "updatedAt", "kind", "title", "platform", "country", "year", "developer", "publisher",
-                                                                "genres", "catalogId", "cover", "isLeft", "author", "series"]),
+                                                                "genres", "catalogId", "cover", "isLeft", "author", "series",
+                                                                "pages", "summary"]),
         Table(name: "copy", needed: ["itemId", "status"], columns: ["createdAt", "updatedAt", "itemId", "status", "completeness", "conditionItem", "conditionBox", "conditionManual",
                                                                    "conditionOther", "paidCents", "soldCents", "currency", "addedOn", "place", "tags", "notes", "importKey"]),
         Table(name: "value", needed: ["itemId", "completeness", "cents", "currency", "source", "asOf"],

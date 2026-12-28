@@ -43,7 +43,7 @@ struct LibraryTests {
         for bad in ["", "{}", "[]", String(text.dropLast(20)), text.replacing("\"collecium\"", with: "\"other\""), text.replacing("\"id\":", with: "\"x\":")] {
             #expect(throws: Backup.Failure.notABackup) { try Backup(reading: Data(bad.utf8)) }
         }
-        #expect(throws: Backup.Failure.tooNew) { try Backup(reading: Data(text.replacing("\"version\":3", with: "\"version\":5").utf8)) }
+        #expect(throws: Backup.Failure.tooNew) { try Backup(reading: Data(text.replacing("\"version\":3", with: "\"version\":\(Library.version + 1)").utf8)) }
 
         let library = try Library(at: Shared.scratch().appending(path: "library.db"))
         try library.restore(try Backup(reading: good))
@@ -53,14 +53,15 @@ struct LibraryTests {
         #expect(try library.shelf().count == 6)
     }
 
-    /// Android's versions 1 to 3: before barcodes, the review list, and books.
-    @Test(arguments: [1, 2, 3]) func anOlderLibraryIsBroughtUpToDate(version: Int) throws {
+    /// Android's versions 1 to 4: before barcodes, the review list, books, and what's known of them.
+    @Test(arguments: [1, 2, 3, 4]) func anOlderLibraryIsBroughtUpToDate(version: Int) throws {
         let file = Shared.scratch().appending(path: "library.db")
         do {
             _ = try Library(at: file)
             let queue = try DatabaseQueue(path: file.path)
             try queue.write { db in
-                try db.execute(sql: "ALTER TABLE item DROP COLUMN author; ALTER TABLE item DROP COLUMN series")
+                try db.execute(sql: "ALTER TABLE item DROP COLUMN pages; ALTER TABLE item DROP COLUMN summary; DROP TABLE lookup")
+                if version < 4 { try db.execute(sql: "ALTER TABLE item DROP COLUMN author; ALTER TABLE item DROP COLUMN series") }
                 if version < 3 { try db.execute(sql: "ALTER TABLE item DROP COLUMN isLeft") }
                 if version == 1 { try db.execute(sql: "DROP TABLE barcode; DROP TABLE scan") }
                 try db.execute(sql: "INSERT INTO item (id, createdAt, updatedAt, kind, title) VALUES ('i', '', '', 'game', 'Kept')")
@@ -135,7 +136,7 @@ struct LibraryTests {
         #expect(await asked.urls.count == 1)
     }
 
-    private actor Counter {
+    actor Counter {
         var urls: [URL] = []
         func add(_ url: URL) { urls.append(url) }
     }

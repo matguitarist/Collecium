@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.matguitarist.collecium.backup.Backups
 import io.github.matguitarist.collecium.books.BookService
+import io.github.matguitarist.collecium.books.BooksWorker
 import io.github.matguitarist.collecium.books.Isbn
 import io.github.matguitarist.collecium.catalog.CatalogHit
 import io.github.matguitarist.collecium.catalog.CatalogLookup
@@ -96,7 +97,12 @@ class LibraryModel(application: Application, private val store: String) : Androi
         // A test's store shares the folder, and knows nothing of the real one's.
         if (store == "library.db") write { photos.sweep(library) }
         // Read again after each write, by this page or by the lookups in the background.
-        viewModelScope.launch { library.changes.collect { reload() } }
+        viewModelScope.launch {
+            library.changes.collect {
+                reload()
+                withContext(Dispatchers.IO) { BooksWorker.startIfNeeded(application, library, store) }
+            }
+        }
         viewModelScope.launch { if (withContext(Dispatchers.IO) { library.waitingCodes() }.isNotEmpty()) ScanWorker.start(application, store) }
     }
 

@@ -19,10 +19,19 @@ struct CopyInspector: View {
                     Text(item.copies.count == 1 ? "Your Copy" : "Your Copies").font(.headline)
                         .padding(.bottom, -Space.sm)
                     ForEach(item.copies) { each in CopyCard(copy: each, kind: item.kind, value: each.completeness.flatMap { item.values[$0] }) }
-                    let facts = [("Director", item.kind == .movie ? item.author : nil), ("Series", item.series), ("Developer", item.developer), ("Publisher", item.publisher), ("Genres", item.genres)] as [(LocalizedStringKey, String?)]
+                    let facts = [("Director", item.kind == .movie ? item.author : nil), ("Series", item.series), ("Developer", item.developer), ("Publisher", item.publisher),
+                                 ("Pages", item.pages.map(String.init)), ("Genres", item.kind == .book ? item.genres.map(genreNames) : item.genres)] as [(LocalizedStringKey, String?)]
+                    let summary = item.summary.map(BookFacts.parts)
+                    if summary != nil || facts.contains(where: { $0.1 != nil }) { Text("About").font(.headline).padding(.bottom, -Space.sm) }
                     if facts.contains(where: { $0.1 != nil }) {
-                        Text("About").font(.headline).padding(.bottom, -Space.sm)
                         Rows { ForEach(facts.indices, id: \.self) { if let fact = facts[$0].1 { Line(facts[$0].0) { Text(fact) } } } }
+                    }
+                    if let summary {
+                        VStack(alignment: .leading, spacing: Space.sm) {
+                            Text(summary.text).textSelection(.enabled)
+                            // Its licence asks for the source to be named.
+                            if let page = summary.page { Link("From Wikipedia (CC BY-SA)", destination: page).font(.callout) }
+                        }
                     }
                 }
                 .padding(Space.margin)
@@ -31,6 +40,20 @@ struct CopyInspector: View {
             ContentUnavailableView("No Copy Chosen", systemImage: "square.dashed", description: Text("Choose one to see its details."))
         }
     }
+}
+
+/// The ones Collecium finds have a name in each language. Any other stays as it is.
+private func genreNames(_ genres: String) -> String {
+    let names: [String: LocalizedStringResource] = [
+        "Fantasy": "Fantasy", "Science Fiction": "Science Fiction", "Mystery": "Mystery", "Thriller": "Thriller",
+        "Horror": "Horror", "Romance": "Romance", "Historical Fiction": "Historical Fiction", "Comics": "Comics",
+        "Children’s Books": "Children’s Books", "Short Stories": "Short Stories", "Poetry": "Poetry", "Theater": "Theater",
+        "Humor": "Humor", "Biography": "Biography", "History": "History", "Science": "Science",
+        "Philosophy": "Philosophy", "Psychology": "Psychology", "Religion": "Religion", "Art": "Art",
+        "Cooking": "Cooking", "Travel": "Travel", "Business": "Business", "Self-Help": "Self-Help",
+        "Computers": "Computers",
+    ]
+    return genres.components(separatedBy: "; ").map { name in names[name].map { String(localized: $0) } ?? name }.joined(separator: ", ")
 }
 
 private struct CopyCard: View {
@@ -104,7 +127,7 @@ private struct Line<Value: View>: View {
         HStack(alignment: .firstTextBaseline) {
             Text(name)
             Spacer(minLength: Space.md)
-            value.foregroundStyle(.secondary).multilineTextAlignment(.trailing).textSelection(.enabled)
+            value.foregroundStyle(.secondary).multilineTextAlignment(.trailing).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }

@@ -311,5 +311,616 @@
       "Dune (film, 1984)",
       "Dune"
     ]
+  ],
+  "descriptions": [
+    [
+      "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+      "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows."
+    ],
+    [
+      "*Zinc Tides* is the **first** book of the series.\r\nIt goes on\r\n\r\nSecond part.\r\n\r\n----------\r\nAlso contained in:\r\n- [Tides](https://openlibrary.org/works/OL1W)",
+      "Zinc Tides is the first book of the series. It goes on\n\nSecond part."
+    ],
+    [
+      "A keeper finds a map of a sea that nobody knows. ([source][1])\n\n[1]: https://example.org/tides",
+      "A keeper finds a map of a sea that nobody knows."
+    ],
+    [
+      "Read [the first one](https://example.org/1) before <i>this</i> _second_ tale of the harbor.",
+      "Read the first one before this second tale of the harbor."
+    ],
+    [
+      "A novel.",
+      null
+    ],
+    [
+      "----------\nAlso contained in: Tides, the whole series in one book",
+      null
+    ],
+    [
+      "A keeper finds a map of a sea that nobody knows.\r\n\r\n--back cover",
+      "A keeper finds a map of a sea that nobody knows."
+    ],
+    [
+      "A keeper finds a map of a sea that nobody knows (yet). (back cover)",
+      "A keeper finds a map of a sea that nobody knows (yet)."
+    ],
+    [
+      "A keeper finds a map of a sea that nobody knows. --",
+      "A keeper finds a map of a sea that nobody knows."
+    ],
+    [
+      "A keeper finds a map of a sea that nobody knows. (Wikipedia)",
+      "A keeper finds a map of a sea that nobody knows. (Wikipedia)"
+    ]
+  ],
+  "languages": [
+    [
+      "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+      "en"
+    ],
+    [
+      "La gardienne d'un petit port trouve une carte que la marée lui a laissée, et ce n'est la carte d'aucune mer qu'elle connaisse.",
+      "fr"
+    ],
+    [
+      "La guardiana de un puerto pequeño encuentra un mapa que la marea le ha dejado, y no es el mapa de ninguna mar que ella conozca.",
+      "es"
+    ],
+    [
+      "Zinc Tides",
+      null
+    ],
+    [
+      "Ein Buch über das Meer und die Karte, die der Wind mit sich nahm.",
+      "de"
+    ]
+  ],
+  "genres": [
+    [
+      [
+        "Fantasy fiction",
+        "Fiction, fantasy, general",
+        "Science fiction",
+        "Dragons",
+        "Fiction",
+        "Accessible book"
+      ],
+      "Fantasy; Science Fiction"
+    ],
+    [
+      [
+        "Fantasy",
+        "Fantasy fiction",
+        "Fantasy comics",
+        "Fiction, fantasy, general",
+        "Fiction, fantasy, epic",
+        "Travel",
+        "Fantasy fiction, history and criticism"
+      ],
+      "Fantasy"
+    ],
+    [
+      [
+        "Science",
+        "Physics"
+      ],
+      "Science"
+    ],
+    [
+      [
+        "Science fiction"
+      ],
+      "Science Fiction"
+    ],
+    [
+      [
+        "Juvenile fiction",
+        "Children's stories"
+      ],
+      "Children’s Books"
+    ],
+    [
+      [
+        "Harbors",
+        "nyt:fiction=2011-02-05",
+        "Fantasy in literature"
+      ],
+      null
+    ],
+    [
+      [],
+      null
+    ],
+    [
+      [
+        "Cooking",
+        "Cookery, Canadian",
+        "Humor",
+        "Biography",
+        "History"
+      ],
+      "Cooking; Humor; Biography"
+    ],
+    [
+      [
+        "Comics & graphic novels, literary",
+        "Science fiction",
+        "Fiction, science fiction, general"
+      ],
+      "Science Fiction"
+    ],
+    [
+      [
+        "Comic books, strips",
+        "Bandes dessinées",
+        "Humor"
+      ],
+      "Comics; Humor"
+    ],
+    [
+      [
+        "Romance literature"
+      ],
+      null
+    ],
+    [
+      [
+        "Romance fiction"
+      ],
+      "Romance"
+    ],
+    [
+      [
+        "Harbor 0",
+        "Harbor 1",
+        "Harbor 2",
+        "Harbor 3",
+        "Harbor 4",
+        "Harbor 5",
+        "Harbor 6",
+        "Harbor 7",
+        "Harbor 8",
+        "Harbor 9",
+        "Harbor 10",
+        "Harbor 11",
+        "Harbor 12",
+        "Harbor 13",
+        "Harbor 14",
+        "Harbor 15",
+        "Harbor 16",
+        "Harbor 17",
+        "Harbor 18",
+        "Harbor 19",
+        "History"
+      ],
+      null
+    ],
+    [
+      [
+        "Harbor 0",
+        "Harbor 1",
+        "Harbor 2",
+        "Harbor 3",
+        "Harbor 4",
+        "Harbor 5",
+        "Harbor 6",
+        "Harbor 7",
+        "Harbor 8",
+        "Harbor 9",
+        "Harbor 10",
+        "Harbor 11",
+        "Harbor 12",
+        "Harbor 13",
+        "Harbor 14",
+        "Harbor 15",
+        "Harbor 16",
+        "Harbor 17",
+        "Harbor 18",
+        "Harbor 19",
+        "Science fiction",
+        "Science-fiction"
+      ],
+      "Science Fiction"
+    ]
+  ],
+  "facts": [
+    {
+      "about": "a cover from another edition, and a description in the person's language",
+      "edition": {
+        "works": [
+          {
+            "key": "/works/OL7W"
+          }
+        ],
+        "number_of_pages": 212,
+        "covers": [
+          -1
+        ],
+        "description": {
+          "type": "/type/text",
+          "value": "La guardiana de un puerto pequeño encuentra un mapa que la marea le ha dejado, y no es el mapa de ninguna mar que ella conozca."
+        },
+        "subjects": [
+          "Fantasy"
+        ]
+      },
+      "work": {
+        "key": "/works/OL7W",
+        "description": "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+        "covers": [
+          -1,
+          55,
+          56
+        ],
+        "subjects": [
+          "Fantasy fiction",
+          "Horror tales"
+        ]
+      },
+      "language": "en",
+      "finds": {
+        "pages": 212,
+        "genres": "Fantasy; Horror",
+        "summary": "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+        "cover": "openlibrary-55.jpg"
+      }
+    },
+    {
+      "about": "no description in French is no description",
+      "edition": {
+        "works": [
+          {
+            "key": "/works/OL7W"
+          }
+        ],
+        "number_of_pages": 212,
+        "covers": [
+          -1
+        ],
+        "description": {
+          "type": "/type/text",
+          "value": "La guardiana de un puerto pequeño encuentra un mapa que la marea le ha dejado, y no es el mapa de ninguna mar que ella conozca."
+        },
+        "subjects": [
+          "Fantasy"
+        ]
+      },
+      "work": {
+        "key": "/works/OL7W",
+        "description": "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+        "covers": [
+          -1,
+          55,
+          56
+        ],
+        "subjects": [
+          "Fantasy fiction",
+          "Horror tales"
+        ]
+      },
+      "language": "fr",
+      "finds": {
+        "pages": 212,
+        "genres": "Fantasy; Horror",
+        "cover": "openlibrary-55.jpg"
+      }
+    },
+    {
+      "about": "found by its title: which edition isn't known, so neither are its pages",
+      "work": {
+        "key": "/works/OL7W",
+        "description": "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+        "covers": [
+          -1,
+          55,
+          56
+        ],
+        "subjects": [
+          "Fantasy fiction",
+          "Horror tales"
+        ]
+      },
+      "language": "en",
+      "finds": {
+        "genres": "Fantasy; Horror",
+        "summary": "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+        "cover": "openlibrary-55.jpg"
+      }
+    },
+    {
+      "about": "the edition's own before the work's",
+      "edition": {
+        "covers": [
+          9
+        ],
+        "description": "La gardienne d'un petit port trouve une carte que la marée lui a laissée, et ce n'est la carte d'aucune mer qu'elle connaisse.",
+        "number_of_pages": 0
+      },
+      "work": {
+        "key": "/works/OL7W",
+        "description": "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+        "covers": [
+          -1,
+          55,
+          56
+        ],
+        "subjects": [
+          "Fantasy fiction",
+          "Horror tales"
+        ]
+      },
+      "language": "fr",
+      "finds": {
+        "genres": "Fantasy; Horror",
+        "summary": "La gardienne d'un petit port trouve une carte que la marée lui a laissée, et ce n'est la carte d'aucune mer qu'elle connaisse.",
+        "cover": "openlibrary-9.jpg"
+      }
+    },
+    {
+      "about": "nothing",
+      "language": "en",
+      "finds": {}
+    }
+  ],
+  "works": [
+    {
+      "title": "zinc tides",
+      "author": "Ana Blé, Tom Quai",
+      "answer": {
+        "docs": [
+          {
+            "key": "/works/OL1W",
+            "title": "Zinc Tides",
+            "author_name": [
+              "Somebody Else"
+            ]
+          },
+          {
+            "key": "/works/OL2W",
+            "title": "Zinc Tides: a guide",
+            "author_name": [
+              "Ana Blé"
+            ]
+          },
+          {
+            "key": "/works/OL3W",
+            "title": "Zinc Tides",
+            "author_name": [
+              "Ble, Ana"
+            ]
+          }
+        ]
+      },
+      "finds": "/works/OL3W"
+    },
+    {
+      "title": "Marées de zinc",
+      "author": "Ana Blé",
+      "answer": {
+        "docs": [
+          {
+            "key": "/works/OL3W",
+            "title": "Zinc Tides",
+            "author_name": [
+              "Ana Blé"
+            ],
+            "editions": {
+              "docs": [
+                {
+                  "title": "Marées de zinc"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "finds": "/works/OL3W"
+    },
+    {
+      "title": "Zinc Tides",
+      "author": "Ana Blé",
+      "answer": {
+        "docs": []
+      },
+      "finds": null
+    }
+  ],
+  "articles": [
+    {
+      "about": "the novel, not its film or its author",
+      "title": "Zinc Tides",
+      "author": "Ana Blé",
+      "language": "en",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "index": 3,
+              "title": "Zinc Tides (novel)",
+              "extract": "Zinc Tides is a 2007 fantasy novel by Ana Blé.\nThe keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.\nIt was read a lot.",
+              "fullurl": "https://en.wikipedia.org/wiki/Zinc_Tides_(novel)",
+              "description": "2007 novel by Ana Blé"
+            },
+            {
+              "index": 1,
+              "title": "Zinc Tides (film)",
+              "extract": "Zinc Tides is a 2010 film based on the novel by Ana Blé, and it is quite long.",
+              "fullurl": "https://en.wikipedia.org/wiki/Zinc_Tides_(film)",
+              "description": "2010 film by Tom Quai"
+            },
+            {
+              "index": 2,
+              "title": "Ana Blé",
+              "extract": "Ana Blé is a writer of novels, the best known of which is Zinc Tides.",
+              "fullurl": "https://en.wikipedia.org/wiki/Ana_Bl%C3%A9",
+              "description": "Canadian writer"
+            }
+          ]
+        }
+      },
+      "finds": "Zinc Tides is a 2007 fantasy novel by Ana Blé.\n\nThe keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.\n\nhttps://en.wikipedia.org/wiki/Zinc_Tides_(novel)"
+    },
+    {
+      "about": "in French",
+      "title": "Marées de zinc",
+      "author": "Ana Blé",
+      "language": "fr",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "index": 1,
+              "title": "Marées de zinc",
+              "extract": "Marées de zinc est un roman d'Ana Blé, paru en 2007 et traduit en huit langues.",
+              "fullurl": "https://fr.wikipedia.org/wiki/Mar%C3%A9es_de_zinc"
+            }
+          ]
+        }
+      },
+      "finds": "Marées de zinc est un roman d'Ana Blé, paru en 2007 et traduit en huit langues.\n\nhttps://fr.wikipedia.org/wiki/Mar%C3%A9es_de_zinc"
+    },
+    {
+      "about": "another author's book of that name",
+      "title": "Zinc Tides",
+      "author": "Ana Blé",
+      "language": "en",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "index": 1,
+              "title": "Zinc Tides",
+              "extract": "Zinc Tides is a novel by somebody else entirely, from long ago.",
+              "fullurl": "https://en.wikipedia.org/wiki/Zinc_Tides"
+            }
+          ]
+        }
+      },
+      "finds": null
+    },
+    {
+      "about": "a list of what has that name",
+      "title": "Zinc Tides",
+      "author": "Ana Blé",
+      "language": "en",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "index": 1,
+              "title": "Zinc Tides (disambiguation)",
+              "extract": "Zinc Tides is a 2007 novel by Ana Blé.\n\nZinc Tides may also refer to:",
+              "fullurl": "https://en.wikipedia.org/wiki/Zinc_Tides_(disambiguation)"
+            }
+          ]
+        }
+      },
+      "finds": null
+    },
+    {
+      "about": "nothing",
+      "title": "Zinc Tides",
+      "author": "Ana Blé",
+      "language": "en",
+      "answer": {
+        "batchcomplete": true
+      },
+      "finds": null
+    },
+    {
+      "about": "a radio series after the novel",
+      "title": "Marées",
+      "author": "Ana Blé",
+      "language": "fr",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "index": 1,
+              "title": "Marées",
+              "extract": "Marées est un feuilleton radiophonique en huit épisodes, tiré du roman d'Ana Blé et diffusé en 1968.",
+              "fullurl": "https://fr.wikipedia.org/wiki/Mar%C3%A9es",
+              "description": "feuilleton radiophonique"
+            }
+          ]
+        }
+      },
+      "finds": null
+    },
+    {
+      "about": "the same, without a description",
+      "title": "Marées",
+      "author": "Ana Blé",
+      "language": "fr",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "index": 1,
+              "title": "Marées",
+              "extract": "Marées est une émission de radio en huit épisodes, adaptée pour la première fois en 1968 par la radio publique du pays, d'un roman d'Ana Blé.",
+              "fullurl": "https://fr.wikipedia.org/wiki/Mar%C3%A9es"
+            }
+          ]
+        }
+      },
+      "finds": null
+    },
+    {
+      "about": "what surrounds the books",
+      "title": "Marées",
+      "author": "Ana Blé",
+      "language": "fr",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "index": 1,
+              "title": "Marées",
+              "extract": "Lancé par les romans d'Ana Blé, l'univers de Marées est à la base d'une franchise de jeux, de films et de musique.",
+              "fullurl": "https://fr.wikipedia.org/wiki/Mar%C3%A9es"
+            }
+          ]
+        }
+      },
+      "finds": null
+    },
+    {
+      "about": "the book, after what's in brackets",
+      "title": "Marées",
+      "author": "Ana Blé",
+      "language": "fr",
+      "answer": {
+        "query": {
+          "pages": [
+            {
+              "index": 1,
+              "title": "Marées",
+              "extract": "Marées (titre original : Tides) est le premier roman de l'autrice Ana Blé, paru en 2007.",
+              "fullurl": "https://fr.wikipedia.org/wiki/Mar%C3%A9es"
+            }
+          ]
+        }
+      },
+      "finds": "Marées (titre original : Tides) est le premier roman de l'autrice Ana Blé, paru en 2007.\n\nhttps://fr.wikipedia.org/wiki/Mar%C3%A9es"
+    }
+  ],
+  "sources": [
+    [
+      "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+      "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+      null
+    ],
+    [
+      "One.\n\nTwo.\n\nhttps://fr.wikipedia.org/wiki/Zinc",
+      "One.\n\nTwo.",
+      "https://fr.wikipedia.org/wiki/Zinc"
+    ],
+    [
+      "One.\n\nhttps://example.org/a",
+      "One.\n\nhttps://example.org/a",
+      null
+    ]
   ]
 }

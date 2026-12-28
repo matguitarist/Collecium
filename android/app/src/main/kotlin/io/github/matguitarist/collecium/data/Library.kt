@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import io.github.matguitarist.androidlib.sync.SyncRecords
 import io.github.matguitarist.collecium.backup.Backup
 import io.github.matguitarist.collecium.backup.Row
+import io.github.matguitarist.collecium.books.BookFacts
 import io.github.matguitarist.collecium.catalog.CatalogMatch
 import io.github.matguitarist.collecium.importing.GameyeExport
 import io.github.matguitarist.collecium.importing.ImportedCopy
@@ -27,6 +28,9 @@ data class UnmatchedItem(val id: String, val title: String, val platform: String
 
 data class Coverless(val id: String, val catalogId: Long, val country: String?)
 
+/** A book something isn't known of. [isbn] when its barcode was scanned or typed. */
+data class IncompleteBook(val id: String, val title: String, val author: String?, val isbn: String?)
+
 /** The person's collection. docs/SCHEMA.md says what each column holds; a change here is a change there. */
 class Library private constructor(context: Context, name: String) : SQLiteOpenHelper(context, name, null, VERSION) {
     private val changesNow = MutableStateFlow(0)
@@ -36,13 +40,14 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     override fun onConfigure(database: SQLiteDatabase) = database.setForeignKeyConstraintsEnabled(true)
 
-    override fun onCreate(database: SQLiteDatabase) = (SCHEMA + SCANNING + REVIEWING + BOOKS).forEach(database::execSQL)
+    override fun onCreate(database: SQLiteDatabase) = (SCHEMA + SCANNING + REVIEWING + BOOKS + FACTS).forEach(database::execSQL)
 
     /** Loses nothing of the person's. Each step stays as it was released. */
     override fun onUpgrade(database: SQLiteDatabase, from: Int, to: Int) {
         if (from < 2) SCANNING.forEach(database::execSQL)
         if (from < 3) database.execSQL(REVIEWING)
         if (from < 4) (BOOKS + BOOKS_AGAIN).forEach(database::execSQL)
+        if (from < 5) FACTS.forEach(database::execSQL)
     }
 
     /** Every copy, by title. */
@@ -97,8 +102,42 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     /** By item. A photo of the person's own, or the catalog's. Null for none. */
     fun setCovers(covers: Map<String, String?>) = writing { database ->
-        for ((item, cover) in covers) database.execSQL("UPDATE item SET cover = ?, updatedAt = ? WHERE id = ?", arrayOf<Any?>(cover, now(), item))
+        for ((item, cover) in covers) {
+            database.execSQL("UPDATE item SET cover = ?, updatedAt = ? WHERE id = ?", arrayOf<Any?>(cover, now(), item))
+            // Without the person's own, a book's comes back.
+            if (cover == null) askAgain(database, item)
+        }
     }
+
+    // What's known of a book
+
+    /** Books that lack something Open Library may have, the last added first. Not those asked about since [since]. */
+    fun booksToComplete(since: Instant): List<IncompleteBook> = readableDatabase.rawQuery(
+        """SELECT id, title, author, isbn FROM (SELECT item.*, (SELECT code FROM barcode WHERE itemId = item.id AND LENGTH(code) = 13
+           AND SUBSTR(code, 1, 3) IN ('978', '979') ORDER BY code LIMIT 1) AS isbn FROM item WHERE kind = 'book' AND deletedAt IS NULL)
+           WHERE (isbn IS NOT NULL OR author IS NOT NULL) AND (summary IS NULL OR genres IS NULL OR cover IS NULL OR (pages IS NULL AND isbn IS NOT NULL))
+           AND id IN (SELECT itemId FROM copy WHERE deletedAt IS NULL) AND id NOT IN (SELECT itemId FROM lookup WHERE askedAt > ?)
+           ORDER BY createdAt DESC, id""", arrayOf(since.toString()),
+    ).map { IncompleteBook(it.getString(0), it.getString(1), it.getString(2), it.getString(3)) }
+
+    /** Fills what [book] lacks, and only that. One whose title or author was corrected meanwhile is asked about again. */
+    fun complete(book: IncompleteBook, facts: BookFacts) = writing({ it }) { database ->
+        val here = "id = ? AND title = ? AND IFNULL(author, '') = ? AND deletedAt IS NULL"
+        val key = arrayOf(book.id, book.title, book.author.orEmpty())
+        if (database.rawQuery("SELECT 1 FROM item WHERE $here", key).map { true }.isEmpty()) return@writing false
+        database.execSQL("INSERT OR REPLACE INTO lookup (itemId, askedAt) VALUES (?, ?)", arrayOf(book.id, now()))
+        val found = mapOf("pages" to facts.pages, "genres" to facts.genres, "summary" to facts.summary, "cover" to facts.cover).filterValues { it != null }
+        found.count { (column, value) ->
+            database.compileStatement("UPDATE item SET $column = ?, updatedAt = ? WHERE id = ? AND $column IS NULL").use {
+                if (value is Int) it.bindLong(1, value.toLong()) else it.bindString(1, value.toString())
+                it.bindString(2, now())
+                it.bindString(3, book.id)
+                it.executeUpdateDelete() > 0
+            }
+        } > 0
+    }
+
+    private fun askAgain(database: SQLiteDatabase, item: String) = database.execSQL("DELETE FROM lookup WHERE itemId = ?", arrayOf(item))
 
     /** All of it or nothing. A row already imported is left as it is. */
     fun add(export: GameyeExport, currency: String, valuesAsOf: LocalDate): ImportResult = writing { database ->
@@ -195,14 +234,14 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
             row.getString(0) to ItemValue(Money(row.getLong(1), row.getString(2)), isImported = row.getString(3) == "import", LocalDate.parse(row.getString(4)))
         }.toMap()
         return database.rawQuery(
-            "SELECT kind, title, platform, cover, year, developer, publisher, genres, catalogId, author, series FROM item WHERE id = ? AND deletedAt IS NULL", arrayOf(id),
+            "SELECT kind, title, platform, cover, year, developer, publisher, genres, catalogId, author, series, pages, summary FROM item WHERE id = ? AND deletedAt IS NULL", arrayOf(id),
         ).map { row ->
             ItemDetail(
                 id = id, kind = ItemKind.entries.firstOrNull { it.id == row.getString(0) } ?: ItemKind.Accessory, title = row.getString(1),
                 platform = row.getString(2), cover = row.getString(3), year = row.int(4), developer = row.getString(5),
                 publisher = row.getString(6), genres = row.getString(7), catalogId = if (row.isNull(8)) null else row.getLong(8),
                 copies = copies, values = Completeness.entries.mapNotNull { kind -> values[kind.id]?.let { kind to it } }.toMap(),
-                author = row.getString(9), series = row.getString(10),
+                author = row.getString(9), series = row.getString(10), pages = row.int(11), summary = row.getString(12),
             )
         }.firstOrNull()
     }
@@ -405,7 +444,12 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     fun chooseByHand(scan: String, edit: ItemEdit, country: String?) = choose(scan) { database -> itemFor(database, edit, country) }
 
     fun editItem(item: String, edit: ItemEdit) = writing { database ->
-        database.update("item", record(edit), "id = ?", arrayOf(item))
+        // Under another name it's another book: what was found for the first one isn't about it.
+        val isSame = database.rawQuery("SELECT 1 FROM item WHERE id = ? AND title = ? AND IFNULL(author, '') = ?", arrayOf(item, edit.title, edit.author.orEmpty())).map { true }.isNotEmpty()
+        database.update("item", record(edit).apply {
+            if (edit.kind == ItemKind.Book && !isSame) for (column in listOf("pages", "genres", "summary")) putNull(column)
+        }, "id = ?", arrayOf(item))
+        askAgain(database, item)
         Unit
     }
 
@@ -683,7 +727,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
 
     /** [backup] instead of what's here: all of it, or nothing changes. */
     fun restore(backup: Backup) = writing { database ->
-        database.delete("scan", null, null)
+        for (table in listOf("scan", "lookup")) database.delete(table, null, null)
         replace(database, backup.tables)
     }
 
@@ -731,7 +775,7 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
     }.held
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
 
         /** In the order they refer to each other. */
         private val KEPT = listOf("item", "copy", "value", "barcode")
@@ -748,6 +792,11 @@ class Library private constructor(context: Context, name: String) : SQLiteOpenHe
         )
         private const val REVIEWING = "ALTER TABLE item ADD COLUMN isLeft INTEGER NOT NULL DEFAULT 0"
         private val BOOKS = listOf("ALTER TABLE item ADD COLUMN author TEXT", "ALTER TABLE item ADD COLUMN series TEXT")
+
+        private val FACTS = listOf(
+            "ALTER TABLE item ADD COLUMN pages INTEGER", "ALTER TABLE item ADD COLUMN summary TEXT",
+            "CREATE TABLE lookup(itemId TEXT PRIMARY KEY NOT NULL, askedAt TEXT NOT NULL)",
+        )
 
         /** Books scanned before were looked up where there are none: they are asked about again. */
         private val BOOKS_AGAIN = listOf(

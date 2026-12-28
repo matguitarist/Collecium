@@ -62,6 +62,7 @@ extension SelfTest {
 
             await adding(model)
             await covering(model)
+            await describing(model)
             await syncing(model)
             await restoring(model)
         }
@@ -175,6 +176,25 @@ extension SelfTest {
         board.releaseGlobally()
         let page = (try? model.library.item(game.itemId)).flatMap { $0 }.flatMap(CoverEditor.search)?.absoluteString ?? ""
         check("the web is searched for its title", page.hasPrefix("https://www.google.com/search?udm=2&q=Frozen%20Orchard"), page)
+    }
+
+    /// What a book lacks is filled in, and one that can't be read doesn't hold up the next. Ends as it began.
+    private static func describing(_ model: LibraryModel) async {
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        for title in ["Willow Tides", "Broken Tides"] { _ = try? model.add(NewItem(kind: .book, title: title, author: "Tom Quai"), isByHand: true, undo: undo) }
+        undo.endUndoGrouping()
+        model.facts = { book, _ in
+            if book.title == "Broken Tides" { throw URLError(.cannotParseResponse) }
+            return BookFacts(pages: 96, summary: "About \(book.title).")
+        }
+        model.completeBooks()
+        func summary() -> String? { model.shelf.first { $0.title == "Willow Tides" }.flatMap { try? model.library.item($0.itemId) }?.summary }
+        await check("a book gets its description, past one that can't be read", within: .seconds(3)) { summary() == "About Willow Tides." }
+        model.facts = nil
+        undo.undo()
+        check("and what was added is undone", model.shelf.count == 22, "\(model.shelf.count) copies")
     }
 
     /// With the file the Android tests check too: tools/selftest.sh says where it is.

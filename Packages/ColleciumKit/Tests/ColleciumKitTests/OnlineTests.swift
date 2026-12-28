@@ -22,6 +22,51 @@ struct OnlineTests {
         }
     }
 
+    @Test func bookFactsFollowTheSharedCases() throws {
+        func rows(_ name: String) throws -> [[Any]] { try #require(cases[name] as? [[Any]]) }
+        for each in try rows("descriptions") { #expect(BookFactsSearch.clean(try #require(each[0] as? String)) == each[1] as? String) }
+        for each in try rows("languages") { #expect(BookFactsSearch.language(of: try #require(each[0] as? String)) == each[1] as? String) }
+        for each in try rows("genres") { #expect(BookFactsSearch.genres(in: try #require(each[0] as? [String])) == each[1] as? String) }
+        for each in try rows("sources") {
+            let parts = BookFacts.parts(try #require(each[0] as? String))
+            #expect(parts.text == each[1] as? String && parts.page?.absoluteString == each[2] as? String)
+        }
+        for each in try all("facts") {
+            let finds = try #require(each["finds"] as? [String: Any])
+            let facts = BookFacts(pages: finds["pages"] as? Int, genres: finds["genres"] as? String, summary: finds["summary"] as? String, cover: finds["cover"] as? String)
+            #expect(BookFactsSearch.read(edition: each["edition"] as? [String: Any], work: each["work"] as? [String: Any], language: try #require(each["language"] as? String)) == facts,
+                    "\(each["about"] ?? "")")
+        }
+        for each in try all("works") {
+            #expect(try BookFactsSearch.work(in: try data(each["answer"]), title: try #require(each["title"] as? String), author: try #require(each["author"] as? String)) == each["finds"] as? String)
+        }
+        for each in try all("articles") {
+            let found = try BookFactsSearch.article(in: try data(each["answer"]), title: try #require(each["title"] as? String), author: try #require(each["author"] as? String),
+                                                    language: try #require(each["language"] as? String))
+            #expect(found == each["finds"] as? String, "\(each["about"] ?? "")")
+        }
+    }
+
+    /// By its number, then its work, then Wikipedia for the language. What isn't there isn't an error; no network is.
+    @Test func aBookIsAskedAboutStepByStep() async throws {
+        let asked = LibraryTests.Counter()
+        let search = BookFactsSearch(fetch: { url in
+            await asked.add(url)
+            switch url.path() {
+            case "/isbn/9780000000002.json": return Data(#"{"works":[{"key":"/works/OL7W"}],"number_of_pages":212}"#.utf8)
+            case "/works/OL7W.json": return Data(#"{"location":"/works/OL8W"}"#.utf8)
+            case "/works/OL8W.json": return Data(#"{"subjects":["Fantasy"],"covers":[5]}"#.utf8)
+            case "/w/api.php": return Data("{}".utf8)
+            default: throw url.path().hasPrefix("/isbn/") ? Online.Failure.missing as any Error : URLError(.notConnectedToInternet)
+            }
+        }, pace: .zero)
+        let facts = try await search.find(IncompleteBook(id: "i", title: "Zinc Tides", author: "Ana Blé", isbn: "9780000000002"), language: "fr")
+        #expect(facts == BookFacts(pages: 212, genres: "Fantasy", cover: "openlibrary-5.jpg"))
+        #expect(await asked.urls.map { $0.host() }.suffix(1) == ["fr.wikipedia.org"])
+        #expect(try await search.find(IncompleteBook(id: "i", title: "Seul", author: nil, isbn: "9780000000019"), language: "en") == BookFacts())
+        await #expect(throws: URLError.self) { try await search.find(IncompleteBook(id: "i", title: "Seul", author: "Ana Blé", isbn: nil), language: "en") }
+    }
+
     @Test func moviesFollowTheSharedCases() throws {
         for each in try all("movies") {
             let finds = try #require(each["finds"] as? [[String: Any]]).map {
@@ -84,6 +129,25 @@ struct AddingTests {
         let copy = try #require(try library.shelf().first { $0.id == first.copy })
         #expect(copy.kind == .movie && copy.author == "Ana Blé" && copy.status == .owned && copy.addedOn != nil && !copy.isToReview)
         #expect(try library.item(copy.itemId)?.year == 2007)
+    }
+
+    @Test func aBookGetsWhatItLacksAndNothingElse() throws {
+        let copy = try library.add(NewItem(kind: .book, title: "Zinc Tides", author: "Ana Blé", cover: "photo-1.heic"), isByHand: true)
+        let item = try #require(try library.shelf().first { $0.id == copy.copy }?.itemId), month = Date.now - 30 * 24 * 3600
+        let book = try #require(try library.booksToComplete(since: month).first)
+        #expect(try library.complete(book, with: BookFacts(pages: 212, summary: "A map.", cover: "openlibrary-5.jpg")))
+        let filled = try #require(try library.item(item))
+        #expect(filled.pages == 212 && filled.summary == "A map." && filled.genres == nil && filled.cover == "photo-1.heic")
+        // Its genres aren't known: asked again in a month, not before.
+        #expect(try library.booksToComplete(since: month).isEmpty)
+        #expect(try library.booksToComplete(since: .now + 60).count == 1)
+        #expect(try library.complete(book, with: BookFacts()) == false)
+        // A cover taken off comes back.
+        try library.setCover(item, nil)
+        #expect(try library.booksToComplete(since: month).count == 1)
+        let backup = try library.backup()
+        try library.restore(backup)
+        #expect(try library.item(item)?.summary == "A map.")
     }
 
     @Test func aGameAddedByHandIsntToReview() throws {

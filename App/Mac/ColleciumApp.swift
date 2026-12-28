@@ -60,6 +60,10 @@ enum Boot {
             #if DEBUG
             if isTest { model.find = SeedData.find }
             #endif
+            if !isTest {
+                model.facts = { try await BookFactsSearch.shared.find($0, language: $1) }
+                model.completeBooks()
+            }
             return .ready(model)
         } catch Library.Failure.tooNew {
             return .failed(String(localized: "It was made by a newer Collecium. Update the app first."))

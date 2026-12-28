@@ -13,7 +13,7 @@ struct SettingsView: View {
             Tab("General", systemImage: "gearshape", value: SettingsTab.general) {
                 Form {
                     LanguagePicker()
-                    Section {} footer: { Text("Games and covers: LaunchBox Games Database.") }
+                    Section {} footer: { Text("Games and covers: LaunchBox Games Database. Books: Open Library and Wikipedia. Movies: Wikipedia.") }
                 }
                 .formStyle(.grouped).fitsContent()
             }

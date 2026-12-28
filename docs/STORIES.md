@@ -442,6 +442,21 @@ UX:
 On the owner's phone on 2026-12-25, with made-up copies: three ISBNs looked up, an ISBN-10 typed into the check, the title search, the by-hand form and the edit page. The owner's library went from version 3 to 4 with every count the same.
 Status: in progress. Left: the owner's ten books, adding a typed book by hand to the end, and the screens in English.
 
+### S-034 Know what a book is about
+As the user, I open a book and read its description, with its pages, genres and cover, without typing them.
+Screens: item-book, mac-inspector
+Depends: S-021
+Acceptance:
+- [unit] Open Library's answers are read the same way on Android and the Mac (`shared/online.json`): description, pages, genres, and another edition's cover when this one has none.
+- [unit] A description in another language isn't shown: Wikipedia's is, when it has an article about the book itself, with a link to it.
+- [unit] Only what's missing is filled in. A photo of the person's own stays, and a new title or author is looked up again.
+- [unit] It's kept with the book: in backups, in sync, and offline.
+- [live] A book scanned on the phone gets its description by itself.
+- [live] Books added before get theirs, one by one, while Collecium is open.
+Notes: Two to four requests a book, one a second. Only the ISBN, or the title and author, are sent, for books added by hand too. Nothing is taken from Amazon: see S-021. Library version 5: an app from before can't open this one's backups.
+Through Android's own code on 2026-12-28, 12 well-known books, one of them both ways, so 13 lookups: a cover for all, pages for 9 of the 10 with an ISBN, genres for 11, a description for 9 in English and 7 in French, where a book under its English title rarely has one. The Mac's code gave the same for the 4 tried on both. Left: both [live] lines, and Android's page looked at on a phone.
+Status: doing
+
 ### S-022 Add a movie by its barcode
 As the user, I scan a DVD, Blu-ray or 4K disc and get the movie and its format.
 Screens: item-movie

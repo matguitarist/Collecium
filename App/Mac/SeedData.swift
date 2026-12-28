@@ -35,6 +35,9 @@ enum SeedData {
                 item["kind"] = .text("book")
                 item["author"] = .text("Ana Blé")
                 item["series"] = .text("Citadels 2")
+                item["pages"] = .number(212)
+                item["genres"] = .text("Fantasy; Children’s Books")
+                item["summary"] = .text("The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.\n\nhttps://en.wikipedia.org/wiki/Main_Page")
             }
             if index == 20 {
                 for column in ["developer", "publisher", "genres"] { item[column] = nil }

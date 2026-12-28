@@ -14,8 +14,10 @@ Money is whole cents with an ISO 4217 currency. Empty means not known, never 0 o
 | title | as the person or their import wrote it |
 | platform | LaunchBox's name for it, or the import's when Collecium doesn't know it. A movie's is its format: `DVD`, `Blu-ray`, `4K Ultra HD`, `VHS`, `LaserDisc` |
 | author, series | a book's, which has no platform; `author` is also who directed a movie; several authors are separated by commas, and the series ends with the book's number in it (since version 4) |
+| pages | a book's, from its edition: only known with its ISBN (since version 5) |
+| summary | what a book is about, in the language the app was in; from Wikipedia, its last line is the page's address, which has to be shown (since version 5) |
 | country | where this edition was sold |
-| year, developer, publisher, genres | facts; the catalog fills the empty ones |
+| year, developer, publisher, genres | facts; the catalog fills the empty ones. Genres are separated by `; `: a book's are the English names both apps translate |
 | catalogId | LaunchBox's DatabaseID, empty until the game is found |
 | cover | LaunchBox's file name for the front cover, kept beside the library and never synced; `openlibrary-<id>.jpg`, a book's from Open Library; `wikipedia-<page>.jpg`, a movie's, from that page of the English Wikipedia; or `photo-<uuid>.webp`, the person's own, which backups hold and sync carries |
 | isLeft | 1 when the person said the catalog doesn't have it: still tried with each new catalog, no longer to review (since version 3) |
@@ -42,6 +44,9 @@ Money is whole cents with an ISO 4217 currency. Empty means not known, never 0 o
 
 ## scan: boxes scanned on this device (since version 2, never synced)
 code, state (`waiting`, `added`, `owned`, `wanted`, `bought`, `review`), itemId, copyId. Settled ones go at the next scanning session.
+
+## lookup: books asked about on this device (since version 5, never synced or backed up)
+itemId, askedAt. A book that lacks something is asked about again a month later, or once its title, author or cover changes.
 
 ## value: what an item is worth
 itemId, completeness, cents, currency, source (`import`, `typed`), asOf (a day). A new value is a new row: the old ones are the history.

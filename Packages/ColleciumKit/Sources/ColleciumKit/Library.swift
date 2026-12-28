@@ -4,7 +4,7 @@ import SyncKit
 
 /// The collection, in one SQLite file. docs/SCHEMA.md is the page this and Android's Library.kt both follow.
 public final class Library: Sendable {
-    public static let version = 4
+    public static let version = 5
 
     public enum Failure: Error, Equatable {
         /// Made by a later Collecium, which may keep things this one would lose.
@@ -31,6 +31,7 @@ public final class Library: Sendable {
         if made < 2 { try scanning.forEach { try db.execute(sql: $0) } }
         if made < 3 { try db.execute(sql: reviewing) }
         if made < 4 { try books.forEach { try db.execute(sql: $0) } }
+        if made < 5 { try facts.forEach { try db.execute(sql: $0) } }
         if made < version { try db.execute(sql: "PRAGMA user_version = \(version)") }
     }
 
@@ -83,7 +84,7 @@ public final class Library: Sendable {
                     guard let completeness = Self.completeness(row) else { return }
                     all[completeness] = ItemValue(money: Money(row["cents"], row["currency"]), isImported: row["source"] == "import", asOf: Self.day(row, "asOf"))
                 },
-                author: item["author"], series: item["series"]
+                author: item["author"], series: item["series"], pages: item["pages"], summary: item["summary"]
             )
         }
     }
@@ -153,6 +154,41 @@ public final class Library: Sendable {
     public func setCover(_ item: String, _ name: String?) throws {
         try database.write { db in
             try db.execute(sql: "UPDATE item SET cover = ?, updatedAt = ? WHERE id = ?", arguments: [name, Self.moment, item])
+            // Without the person's own, a book's comes back.
+            if name == nil { try db.execute(sql: "DELETE FROM lookup WHERE itemId = ?", arguments: [item]) }
+        }
+    }
+
+    // MARK: What's known of a book
+
+    /// Books that lack something Open Library may have, the last added first. Not those asked about since then.
+    public func booksToComplete(since: Date) throws -> [IncompleteBook] {
+        try database.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT id, title, author, isbn FROM (SELECT item.*, (SELECT code FROM barcode WHERE itemId = item.id AND LENGTH(code) = 13
+                AND SUBSTR(code, 1, 3) IN ('978', '979') ORDER BY code LIMIT 1) AS isbn FROM item WHERE kind = 'book' AND deletedAt IS NULL)
+                WHERE (isbn IS NOT NULL OR author IS NOT NULL) AND (summary IS NULL OR genres IS NULL OR cover IS NULL OR (pages IS NULL AND isbn IS NOT NULL))
+                AND id IN (SELECT itemId FROM copy WHERE deletedAt IS NULL) AND id NOT IN (SELECT itemId FROM lookup WHERE askedAt > ?)
+                ORDER BY createdAt DESC, id
+                """, arguments: [since.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))])
+                .map { IncompleteBook(id: $0["id"], title: $0["title"], author: $0["author"], isbn: $0["isbn"]) }
+        }
+    }
+
+    /// Fills what the book lacks, and only that. One whose title or author was corrected meanwhile is asked about again.
+    /// True when something changed.
+    public func complete(_ book: IncompleteBook, with facts: BookFacts) throws -> Bool {
+        try database.write { db in
+            guard try Bool.fetchOne(db, sql: "SELECT 1 FROM item WHERE id = ? AND title = ? AND IFNULL(author, '') = ? AND deletedAt IS NULL",
+                                    arguments: [book.id, book.title, book.author ?? ""]) == true else { return false }
+            try db.execute(sql: "INSERT OR REPLACE INTO lookup (itemId, askedAt) VALUES (?, ?)", arguments: [book.id, Self.moment])
+            var hasChanged = false
+            for (column, value) in [("pages", facts.pages), ("genres", facts.genres), ("summary", facts.summary), ("cover", facts.cover)] as [(String, (any DatabaseValueConvertible)?)] {
+                guard let value else { continue }
+                try db.execute(sql: "UPDATE item SET \(column) = ?, updatedAt = ? WHERE id = ? AND \(column) IS NULL", arguments: [value, Self.moment, book.id])
+                if db.changesCount > 0 { hasChanged = true }
+            }
+            return hasChanged
         }
     }
 
@@ -193,7 +229,7 @@ public final class Library: Sendable {
     /// `backup` instead of what's here: all of it, or nothing changes.
     public func restore(_ backup: Backup) throws {
         try database.write { db in
-            try db.execute(sql: "DELETE FROM scan")
+            try db.execute(sql: "DELETE FROM scan; DELETE FROM lookup")
             try Self.replace(with: backup.tables, db)
         }
     }
@@ -245,6 +281,10 @@ public final class Library: Sendable {
 
     private static let record = "id TEXT PRIMARY KEY NOT NULL, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, deletedAt TEXT, importBatch TEXT"
     private static let books = ["ALTER TABLE item ADD COLUMN author TEXT", "ALTER TABLE item ADD COLUMN series TEXT"]
+    private static let facts = [
+        "ALTER TABLE item ADD COLUMN pages INTEGER", "ALTER TABLE item ADD COLUMN summary TEXT",
+        "CREATE TABLE lookup(itemId TEXT PRIMARY KEY NOT NULL, askedAt TEXT NOT NULL)",
+    ]
     private static let schema = [
         """
         CREATE TABLE item(\(record), kind TEXT NOT NULL, title TEXT NOT NULL, platform TEXT, country TEXT, year INTEGER,

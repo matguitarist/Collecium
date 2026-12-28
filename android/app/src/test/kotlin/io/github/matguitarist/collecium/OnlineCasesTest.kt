@@ -1,5 +1,7 @@
 package io.github.matguitarist.collecium
 
+import io.github.matguitarist.collecium.books.BookFacts
+import io.github.matguitarist.collecium.books.BookFactsService
 import io.github.matguitarist.collecium.books.BookService
 import io.github.matguitarist.collecium.data.FoundBook
 import io.github.matguitarist.collecium.movies.MovieService
@@ -27,6 +29,29 @@ class OnlineCasesTest {
         for (case in all("books").map { it.jsonObject }) {
             val finds = case.getValue("finds").jsonArray.map { it.jsonObject }.map { FoundBook(it.text("title")!!, it.text("author"), null, it.text("publisher"), it.number("year"), it.text("cover")) }
             assertEquals(finds, BookService.readSearch(case.getValue("answer").toString(), case.text("typed")!!))
+        }
+    }
+
+    @Test
+    fun bookFacts() {
+        for ((text, clean) in all("descriptions").map { it.jsonArray.map { cell -> cell.jsonPrimitive.contentOrNull } }) assertEquals(clean, BookFactsService.clean(text!!))
+        for ((text, language) in all("languages").map { it.jsonArray.map { cell -> cell.jsonPrimitive.contentOrNull } }) assertEquals(text, language, BookFactsService.languageOf(text!!))
+        for (case in all("genres").map { it.jsonArray }) {
+            assertEquals(case[1].jsonPrimitive.contentOrNull, BookFactsService.genresIn(case[0].jsonArray.map { it.jsonPrimitive.content }))
+        }
+        for ((summary, text, page) in all("sources").map { it.jsonArray.map { cell -> cell.jsonPrimitive.contentOrNull } }) assertEquals(BookFacts.Parts(text!!, page), BookFacts.parts(summary!!))
+        for (case in all("facts").map { it.jsonObject }) {
+            val finds = case.getValue("finds").jsonObject
+            assertEquals(
+                case.text("about"), BookFacts(finds.number("pages"), finds.text("genres"), finds.text("summary"), finds.text("cover")),
+                BookFactsService.read(case["edition"]?.jsonObject, case["work"]?.jsonObject, case.text("language")!!),
+            )
+        }
+        for (case in all("works").map { it.jsonObject }) {
+            assertEquals(case.text("finds"), BookFactsService.workIn(case.getValue("answer").toString(), case.text("title")!!, case.text("author")!!))
+        }
+        for (case in all("articles").map { it.jsonObject }) {
+            assertEquals(case.text("about"), case.text("finds"), BookFactsService.articleIn(case.getValue("answer").toString(), case.text("title")!!, case.text("author")!!, case.text("language")!!))
         }
     }
 

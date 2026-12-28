@@ -137,4 +137,7 @@ public struct ItemDetail: Identifiable, Hashable, Sendable {
     public let values: [Completeness: ItemValue]
     public let author: String?
     public let series: String?
+    /// A book's, from Open Library or Wikipedia: see BookFacts.
+    public let pages: Int?
+    public let summary: String?
 }

@@ -19,6 +19,7 @@ object Merging {
     private val tables = listOf(
         Table("item", setOf("kind", "title"), listOf(
             "createdAt", "updatedAt", "kind", "title", "platform", "country", "year", "developer", "publisher", "genres", "catalogId", "cover", "isLeft", "author", "series",
+            "pages", "summary",
         )),
         Table("copy", setOf("itemId", "status"), listOf(
             "createdAt", "updatedAt", "itemId", "status", "completeness", "conditionItem", "conditionBox", "conditionManual", "conditionOther",

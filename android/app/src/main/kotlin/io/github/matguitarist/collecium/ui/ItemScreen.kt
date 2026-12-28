@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matguitarist.collecium.R
+import io.github.matguitarist.collecium.books.BookFacts
 import io.github.matguitarist.collecium.data.Completeness
 import io.github.matguitarist.collecium.data.CopyDetail
 import io.github.matguitarist.collecium.data.CopyStatus
@@ -79,6 +81,7 @@ fun ItemScreen(
     var selling by rememberSaveable { mutableStateOf<String?>(null) }
     var isCovering by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val links = LocalUriHandler.current
     val changes by model.changes.collectAsStateWithLifecycle()
     val detail by produceState<ItemDetail?>(null, id, changes) { value = model.item(id) }
     val summary by produceState<String?>(null, detail?.catalogId) { value = detail?.catalogId?.let { model.summary(it) } }
@@ -120,13 +123,16 @@ fun ItemScreen(
             }
             val facts = listOf(
                 R.string.director to item.author.takeIf { item.kind == ItemKind.Movie }, R.string.series to item.series, R.string.year to item.year?.toString(), R.string.developer to item.developer,
-                R.string.publisher to item.publisher, R.string.genres to item.genres,
+                R.string.publisher to item.publisher, R.string.pages to item.pages?.toString(), R.string.genres to item.genres,
             ).mapNotNull { (name, fact) -> fact?.takeIf { it.isNotBlank() }?.let { name to it } }
-            if (facts.isNotEmpty() || summary != null) item("about") {
+            val about = item.summary?.let(BookFacts::parts) ?: summary?.let { BookFacts.Parts(it, page = null) }
+            if (facts.isNotEmpty() || about != null) item("about") {
                 Heading(R.string.about)
                 Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(8.dp)) {
-                    for ((name, fact) in facts) Fact(name, fact)
-                    summary?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge) }
+                    for ((name, fact) in facts) Fact(name, if (name == R.string.genres && item.kind == ItemKind.Book) bookGenres(fact) else fact)
+                    about?.let { Text(it.text, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge) }
+                    // Its licence asks for the source to be named.
+                    about?.page?.let { page -> TextButton({ links.openUri(page) }, Modifier.testTag("article")) { Text(stringResource(R.string.from_wikipedia)) } }
                 }
             }
         }
@@ -256,6 +262,20 @@ private fun Fact(name: Int, fact: String) {
         Text(fact, Modifier.weight(3f), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End)
     }
 }
+
+/** The ones Collecium finds have a name in each language. Any other stays as it is. */
+@Composable
+private fun bookGenres(genres: String): String = genres.split("; ").map { name -> genreNames[name]?.let { stringResource(it) } ?: name }.joinToString(", ")
+
+private val genreNames = mapOf(
+    "Fantasy" to R.string.genre_fantasy, "Science Fiction" to R.string.genre_science_fiction, "Mystery" to R.string.genre_mystery, "Thriller" to R.string.genre_thriller,
+    "Horror" to R.string.genre_horror, "Romance" to R.string.genre_romance, "Historical Fiction" to R.string.genre_historical_fiction, "Comics" to R.string.genre_comics,
+    "Children’s Books" to R.string.genre_children, "Short Stories" to R.string.genre_short_stories, "Poetry" to R.string.genre_poetry, "Theater" to R.string.genre_theater,
+    "Humor" to R.string.genre_humor, "Biography" to R.string.genre_biography, "History" to R.string.genre_history, "Science" to R.string.genre_science,
+    "Philosophy" to R.string.genre_philosophy, "Psychology" to R.string.genre_psychology, "Religion" to R.string.genre_religion, "Art" to R.string.genre_art,
+    "Cooking" to R.string.genre_cooking, "Travel" to R.string.genre_travel, "Business" to R.string.genre_business, "Self-Help" to R.string.genre_self_help,
+    "Computers" to R.string.genre_computers,
+)
 
 fun Completeness.label(kind: ItemKind): Int = when (this) {
     Completeness.Loose -> R.string.loose

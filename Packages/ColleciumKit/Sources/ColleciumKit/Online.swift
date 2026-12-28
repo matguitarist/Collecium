@@ -9,6 +9,8 @@ public enum Online {
         case unreadable
         /// Too much was asked at once: wait this many seconds.
         case busy(Int)
+        /// Nothing at that address.
+        case missing
     }
 
     /// Empty for games: their catalog is on the phone.
@@ -27,6 +29,7 @@ public enum Online {
         let (data, response) = try await URLSession(configuration: .ephemeral).data(for: request)
         let answer = response as? HTTPURLResponse
         if answer?.statusCode == 429 { throw Failure.busy(answer?.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init) ?? 10) }
+        if answer?.statusCode == 404 { throw Failure.missing }
         guard answer?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return data
     }
@@ -237,7 +240,7 @@ actor MovieSearch {
 }
 
 /// Android's own patterns, read by the same engine there and here.
-private struct Pattern: Sendable {
+struct Pattern: Sendable {
     private let expression: NSRegularExpression
 
     init(_ pattern: String, ignoringCase: Bool = false) {
@@ -254,7 +257,8 @@ private struct Pattern: Sendable {
 
     func first(in text: String) -> [String?]? { all(in: text).first }
     func matches(_ text: String) -> Bool { first(in: text) != nil }
-    func removed(from text: String) -> String { expression.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "") }
+    func removed(from text: String) -> String { replaced(in: text, with: "") }
+    func replaced(in text: String, with plain: String) -> String { expression.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: plain) }
 
     func upToFirst(in text: String) -> String {
         guard let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)), let range = Range(match.range, in: text) else { return text }

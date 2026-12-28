@@ -235,7 +235,7 @@
     <string name="import_row_detail">From GAMEYE</string>
     <string name="catalog_row_detail">Titles and covers, on this phone</string>
     <string name="version">Collecium %1$s</string>
-    <string name="credits">Games and covers: LaunchBox Games Database. Books: Open Library and the Bibliothèque nationale de France. Movies: Wikipedia. Other barcodes: UPCitemdb.</string>
+    <string name="credits">Games and covers: LaunchBox Games Database. Books: Open Library, the Bibliothèque nationale de France and Wikipedia. Movies: Wikipedia. Other barcodes: UPCitemdb.</string>
     <string name="tab_wishlist">Wishlist</string>
     <string name="by_hand">Add by hand</string>
     <string name="add_by_hand">Add “%1$s” by hand</string>
@@ -388,4 +388,31 @@
         <item quantity="one">%1$d movie</item>
         <item quantity="other">%1$d movies</item>
     </plurals>
+    <string name="pages">Pages</string>
+    <string name="from_wikipedia">From Wikipedia (CC BY-SA)</string>
+    <string name="genre_fantasy">Fantasy</string>
+    <string name="genre_science_fiction">Science Fiction</string>
+    <string name="genre_mystery">Mystery</string>
+    <string name="genre_thriller">Thriller</string>
+    <string name="genre_horror">Horror</string>
+    <string name="genre_romance">Romance</string>
+    <string name="genre_historical_fiction">Historical Fiction</string>
+    <string name="genre_comics">Comics</string>
+    <string name="genre_children">Children’s Books</string>
+    <string name="genre_short_stories">Short Stories</string>
+    <string name="genre_poetry">Poetry</string>
+    <string name="genre_theater">Theater</string>
+    <string name="genre_humor">Humor</string>
+    <string name="genre_biography">Biography</string>
+    <string name="genre_history">History</string>
+    <string name="genre_science">Science</string>
+    <string name="genre_philosophy">Philosophy</string>
+    <string name="genre_psychology">Psychology</string>
+    <string name="genre_religion">Religion</string>
+    <string name="genre_art">Art</string>
+    <string name="genre_cooking">Cooking</string>
+    <string name="genre_travel">Travel</string>
+    <string name="genre_business">Business</string>
+    <string name="genre_self_help">Self-Help</string>
+    <string name="genre_computers">Computers</string>
 </resources>

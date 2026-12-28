@@ -146,6 +146,8 @@ data class ItemDetail(
     val id: String, val kind: ItemKind, val title: String, val platform: String?, val cover: String?, val year: Int?,
     val developer: String?, val publisher: String?, val genres: String?, val catalogId: Long?,
     val copies: List<CopyDetail>, val values: Map<Completeness, ItemValue>, val author: String? = null, val series: String? = null,
+    /** A book's, from Open Library or Wikipedia: see BookFacts. A game's summary is the catalog's. */
+    val pages: Int? = null, val summary: String? = null,
 )
 
 /**
