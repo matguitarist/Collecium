@@ -468,6 +468,7 @@ Acceptance:
 - [live] It counts the books done, goes on after Collecium is closed and opened again, and can be stopped.
 - [snap] Books without a description are listed, with why when they can't be looked up, and open from there.
 Notes: Which books were asked about since the person pressed the button is in `lookup`, so there's nothing more to keep than when that was. A lookup of all the books can't be undone.
+On the Pixel 7 Pro on 2026-12-28 (Collecium Test, 5 real books): a lookup of all of them, closed by force after 2, did the other 3 a minute after Collecium opened again, each once; Stop ended another. Harry Potter got its French description in place of the English one, and Undo brought that back.
 Status: doing
 
 ### S-022 Add a movie by its barcode
