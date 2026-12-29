@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.matguitarist.collecium"
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.2.0"
         // The release's name; debug and test copies set their own below.
         manifestPlaceholders["appLabel"] = "@string/app_name"
         // Sync with Google Drive needs Collecium's Google Cloud project, with an Android client for each package and key.
