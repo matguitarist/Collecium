@@ -14,11 +14,16 @@ public enum Online {
     }
 
     /// Empty for games: their catalog is on the phone.
-    public static func search(_ kind: ItemKind, _ text: String, language: String) async throws -> [NewItem] {
+    public static func search(_ kind: ItemKind, _ text: String, language: String, googleBooksKey: String? = nil) async throws -> [NewItem] {
         switch kind {
-        case .book: try BookSearch.read(await get(BookSearch.address(text, language: language)), typed: text)
-        case .movie: try await MovieSearch.shared.search(text, language: language)
-        case .game, .console, .accessory: []
+        case .book:
+            if let key = googleBooksKey?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty,
+               let found = try? BookSearch.readGoogle(await get(BookSearch.googleAddress(text, language: language, key: key))), !found.isEmpty {
+                return found
+            }
+            return try BookSearch.read(await get(BookSearch.address(text, language: language)), typed: text)
+        case .movie: return try await MovieSearch.shared.search(text, language: language)
+        case .game, .console, .accessory: return []
         }
     }
 
@@ -44,13 +49,32 @@ public enum Online {
     }
 }
 
-/// Open Library: free, without an account.
+/// Open Library (free, without an account) and Google Books (optional free API key).
 enum BookSearch {
     /// Without "key", the editions come back empty.
     static func address(_ text: String, language: String) -> URL {
         URL(string: "https://openlibrary.org/search.json?q=\(Online.encoded(text))&lang=\(Online.encoded(language))&limit=20&fields=key,title,author_name,first_publish_year,cover_i,"
             + "editions,editions.title,editions.cover_i,editions.publish_date,editions.publisher")!
     }
+
+    static func googleAddress(_ text: String, language: String, key: String) -> URL {
+        URL(string: "https://www.googleapis.com/books/v1/volumes?q=\(Online.encoded(text))&langRestrict=\(Online.encoded(language))&maxResults=20&key=\(Online.encoded(key))")!
+    }
+
+    static func readGoogle(_ data: Data) throws -> [NewItem] {
+        let items = (try Online.json(data)["items"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+        return items.compactMap { item -> NewItem? in
+            guard let info = item["volumeInfo"] as? [String: Any], let name = text(info["title"]) else { return nil }
+            let images = info["imageLinks"] as? [String: Any]
+            let cover = (images?.isEmpty == false ? text(item["id"]) : nil).flatMap { googleId.matches($0) ? "googlebooks-\($0).jpg" : nil }
+            return NewItem(
+                kind: .book, title: name, author: joined(texts(info["authors"]).prefix(3)),
+                publisher: text(info["publisher"]), year: year(in: text(info["publishedDate"])), cover: cover
+            )
+        }.uniqued()
+    }
+
+    private static let googleId = Pattern(#"^[A-Za-z0-9_-]+$"#)
 
     /// Each in the edition nearest to what was typed.
     static func read(_ data: Data, typed: String) throws -> [NewItem] {

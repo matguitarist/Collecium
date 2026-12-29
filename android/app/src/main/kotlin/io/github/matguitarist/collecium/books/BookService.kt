@@ -15,23 +15,55 @@ import java.net.URLEncoder
 import java.text.Normalizer
 
 /**
- * Open Library, then the Bibliothèque nationale de France for what it doesn't have. Both are free, without an account.
+ * Google Books (optional free API key), Open Library, and the Bibliothèque nationale de France for what they don't have.
  * Only the number or the words searched are sent. Everything here throws [IOException] when it can't be reached.
  */
 object BookService {
-    /** Null when neither knows it. */
-    fun find(isbn: String): FoundBook? {
+    /** Null when none of them knows it. */
+    fun find(isbn: String, googleBooksKey: String? = null): FoundBook? {
+        googleBooksKey?.trim()?.takeIf { it.isNotEmpty() }?.let { key ->
+            try {
+                readGoogle(get(googleIsbnAddress(isbn, key))).firstOrNull()?.let { return it }
+            } catch (_: IOException) {
+                // Bad key, quota or transient error: fall back to Open Library and the BnF.
+            }
+        }
         val data = get(address(isbn, "data"))
         return readOpenLibrary(isbn, data, if (isbn in data) get(address(isbn, "details")) else "{}") ?: readNational(get(nationalAddress(isbn)))
     }
 
     /** Books by title, author or both, in the edition nearest to what was typed. */
-    fun search(text: String, language: String): List<FoundBook> = readSearch(get(searchAddress(text, language)), text)
+    fun search(text: String, language: String, googleBooksKey: String? = null): List<FoundBook> {
+        googleBooksKey?.trim()?.takeIf { it.isNotEmpty() }?.let { key ->
+            try {
+                val found = readGoogle(get(googleSearchAddress(text, language, key)))
+                if (found.isNotEmpty()) return found
+            } catch (_: IOException) {
+                // Fall back to Open Library.
+            }
+        }
+        return readSearch(get(searchAddress(text, language)), text)
+    }
 
     internal fun address(isbn: String, what: String) = "https://openlibrary.org/api/books?bibkeys=ISBN:$isbn&format=json&jscmd=$what"
 
+    internal fun googleIsbnAddress(isbn: String, key: String) =
+        "https://www.googleapis.com/books/v1/volumes?q=isbn:${encoded(isbn)}&maxResults=5&key=${encoded(key)}"
+
+    internal fun googleSearchAddress(text: String, language: String, key: String) =
+        "https://www.googleapis.com/books/v1/volumes?q=${encoded(text)}&langRestrict=${encoded(language)}&maxResults=20&key=${encoded(key)}"
+
     internal fun nationalAddress(isbn: String) =
         "https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=dublincore&maximumRecords=1&query=" + encoded("bib.isbn adj \"$isbn\"")
+
+    /** High-res cover URL for an Apple Books trackId. */
+    fun appleArtwork(id: String): String? = parseAppleArtwork(get("https://itunes.apple.com/lookup?id=${encoded(id)}&country=CA"))
+
+    internal fun parseAppleArtwork(answer: String): String? {
+        val first = json(answer).list("results").firstOrNull() as? JsonObject ?: return null
+        val raw = first.text("artworkUrl100") ?: first.text("artworkUrl60") ?: return null
+        return raw.replace(Regex("\\d+x\\d+bb"), "600x600bb")
+    }
 
     /** Without "key", the editions come back empty. */
     internal fun searchAddress(text: String, language: String) =
@@ -86,6 +118,22 @@ object BookService {
             )
         }.distinct()
     }
+
+    internal fun readGoogle(text: String): List<FoundBook> = json(text).list("items").mapNotNull { it as? JsonObject }.mapNotNull { item ->
+        val info = item["volumeInfo"] as? JsonObject ?: return@mapNotNull null
+        val title = info.text("title") ?: return@mapNotNull null
+        val images = info["imageLinks"] as? JsonObject
+        val cover = if (!images.isNullOrEmpty()) item.text("id")?.takeIf { googleId.matches(it) }?.let { "googlebooks-$it.jpg" } else null
+        FoundBook(
+            title = title,
+            author = info.list("authors").mapNotNull { it.text() }.take(3).joined(),
+            publisher = info.text("publisher"),
+            year = yearIn(info.text("publishedDate")),
+            cover = cover,
+        )
+    }.distinct()
+
+    private val googleId = Regex("^[A-Za-z0-9_-]+$")
 
     private fun json(text: String): JsonObject = try {
         Json.parseToJsonElement(text) as? JsonObject

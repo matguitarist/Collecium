@@ -10,6 +10,7 @@ import io.github.matguitarist.androidlib.download.Download
 import io.github.matguitarist.androidlib.download.DownloadOptions
 import io.github.matguitarist.androidlib.image.PictureStyle
 import io.github.matguitarist.androidlib.image.Pictures
+import io.github.matguitarist.collecium.books.BookService
 import io.github.matguitarist.collecium.movies.MovieService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -69,7 +70,9 @@ class Covers(private val context: Context) {
         val original = File(context.cacheDir, "cover-${UUID.randomUUID()}")
         return try {
             // A poster's address changes when Wikipedia gets a better one, so the page is asked for it.
-            val address = moviePage(name)?.let { MovieService.poster(it) ?: return false } ?: address(name)
+            val address = moviePage(name)?.let { MovieService.poster(it) ?: return false }
+                ?: appleBook(name)?.let { BookService.appleArtwork(it) ?: return false }
+                ?: address(name)
             Download.file(address, original, options = DownloadOptions(userAgent = "Android"))
             val picture = Pictures.convert(original.readBytes(), PictureStyle.Cover) ?: return false
             folder.mkdirs()
@@ -92,9 +95,13 @@ class Covers(private val context: Context) {
         /** The page a movie's poster is on. */
         internal fun moviePage(name: String): String? = Regex("wikipedia-(\\d+)\\.jpg").matchEntire(name)?.groupValues?.get(1)
 
-        /** Where a cover comes from: a book's from Open Library, the others from LaunchBox. */
+        /** The trackId an Apple Books cover is for. */
+        internal fun appleBook(name: String): String? = Regex("applebooks-(\\d+)\\.jpg").matchEntire(name)?.groupValues?.get(1)
+
+        /** Where a cover comes from: a book's from Open Library or Google Books, the others from LaunchBox. */
         internal fun address(name: String): String =
             Regex("openlibrary-(\\d+)\\.jpg").matchEntire(name)?.let { "https://covers.openlibrary.org/b/id/${it.groupValues[1]}-L.jpg" }
+                ?: Regex("googlebooks-([A-Za-z0-9_-]+)\\.jpg").matchEntire(name)?.let { "https://books.google.com/books/content?id=${it.groupValues[1]}&printsec=frontcover&img=1&zoom=1" }
                 ?: "https://images.launchbox-app.com/$name"
     }
 }

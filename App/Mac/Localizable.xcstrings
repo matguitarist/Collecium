@@ -824,12 +824,62 @@
         }
       }
     },
-    "Games and covers: LaunchBox Games Database. Books: Open Library and Wikipedia. Movies: Wikipedia.": {
+    "Clear": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeux et boîtiers : LaunchBox Games Database. Livres : Open Library et Wikipédia. Films : Wikipédia."
+            "value": "Effacer"
+          }
+        }
+      }
+    },
+    "Games and covers: LaunchBox Games Database. Books: Google Books, Open Library, Apple Books and Wikipedia. Movies: Wikipedia.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeux et boîtiers : LaunchBox Games Database. Livres : Google Books, Open Library, Apple Books et Wikipédia. Films : Wikipédia."
+          }
+        }
+      }
+    },
+    "Google Books": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google Books"
+          }
+        }
+      }
+    },
+    "Google Books API Key": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé API Google Books"
+          }
+        }
+      }
+    },
+    "Optional. Improves search, descriptions and covers for French and Canadian books. Free key from Google Cloud.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facultatif. Améliore la recherche, les descriptions et les couvertures pour les livres en français et canadiens. Clé gratuite sur Google Cloud."
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer"
           }
         }
       }

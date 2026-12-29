@@ -30,6 +30,10 @@ class OnlineCasesTest {
             val finds = case.getValue("finds").jsonArray.map { it.jsonObject }.map { FoundBook(it.text("title")!!, it.text("author"), null, it.text("publisher"), it.number("year"), it.text("cover")) }
             assertEquals(finds, BookService.readSearch(case.getValue("answer").toString(), case.text("typed")!!))
         }
+        for (case in all("googleBooks").map { it.jsonObject }) {
+            val finds = case.getValue("finds").jsonArray.map { it.jsonObject }.map { FoundBook(it.text("title")!!, it.text("author"), null, it.text("publisher"), it.number("year"), it.text("cover")) }
+            assertEquals(finds, BookService.readGoogle(case.getValue("answer").toString()))
+        }
     }
 
     @Test
@@ -52,6 +56,20 @@ class OnlineCasesTest {
         }
         for (case in all("articles").map { it.jsonObject }) {
             assertEquals(case.text("about"), case.text("finds"), BookFactsService.articleIn(case.getValue("answer").toString(), case.text("title")!!, case.text("author")!!, case.text("language")!!))
+        }
+        for (case in all("googleFacts").map { it.jsonObject }) {
+            val finds = case.getValue("finds").jsonObject
+            assertEquals(
+                case.text("about"), BookFacts(finds.number("pages"), finds.text("genres"), finds.text("summary"), finds.text("cover")),
+                BookFactsService.readGoogle(case.getValue("answer").toString(), case.text("title")!!, case.text("author"), case.getValue("byIsbn").jsonPrimitive.content == "true", case.text("language")!!),
+            )
+        }
+        for (case in all("appleBooks").map { it.jsonObject }) {
+            val finds = case.getValue("finds").jsonObject
+            assertEquals(
+                case.text("about"), BookFacts(finds.number("pages"), finds.text("genres"), finds.text("summary"), finds.text("cover")),
+                BookFactsService.readApple(case.getValue("answer").toString(), case.text("title")!!, case.text("author"), case.getValue("byIsbn").jsonPrimitive.content == "true", case.text("language")!!),
+            )
         }
     }
 

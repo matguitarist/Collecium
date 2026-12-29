@@ -1,4 +1,5 @@
 import ColleciumKit
+import FileKit
 import Foundation
 import Observation
 
@@ -22,15 +23,26 @@ final class BookLookups {
 
     private let library: Library
     private let defaults: UserDefaults?
+    private let keychain: Keychain
+    /// Optional Google Books API key stored in the Keychain.
+    private(set) var googleBooksKey: String
     @ObservationIgnored private var filling: Task<Void, Never>?
     @ObservationIgnored private var retrying: Task<Void, Never>?
     @ObservationIgnored private var restsUntil = Date.distantPast
     @ObservationIgnored private var tries = 0
 
-    init(library: Library, defaults: UserDefaults?) {
+    init(library: Library, defaults: UserDefaults?, keychain: Keychain = Keychain.forCurrentRun(service: "\(Bundle.main.bundleIdentifier ?? "Collecium").books", label: "Collecium Books", accessible: .afterFirstUnlockThisDeviceOnly)) {
         self.library = library
         self.defaults = defaults
+        self.keychain = keychain
+        googleBooksKey = keychain.string(for: "googleBooksKey") ?? ""
         askedAt = defaults?.object(forKey: "booksAskedAt") as? Date
+    }
+
+    func saveGoogleBooksKey(_ value: String) {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        try? keychain.set(trimmed.isEmpty ? nil : trimmed, for: "googleBooksKey")
+        googleBooksKey = trimmed
     }
 
     private var language: String { Bundle.main.preferredLocalizations.first?.prefix(2) == "fr" ? "fr" : "en" }

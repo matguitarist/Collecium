@@ -78,6 +78,9 @@ class BookServiceTest {
     @Test
     fun aBooksCoverIsOpenLibrarys() {
         assertEquals("https://covers.openlibrary.org/b/id/1234-L.jpg", Covers.address("openlibrary-1234.jpg"))
-        for (other in listOf("0a1b-2c.png", "openlibrary-../1.jpg")) assertEquals("https://images.launchbox-app.com/$other", Covers.address(other))
+        assertEquals("https://books.google.com/books/content?id=Ab_12-c&printsec=frontcover&img=1&zoom=1", Covers.address("googlebooks-Ab_12-c.jpg"))
+        assertEquals("987654", Covers.appleBook("applebooks-987654.jpg"))
+        assertEquals("https://is1-ssl.mzstatic.com/image/thumb/600x600bb.jpg", BookService.parseAppleArtwork("""{"results":[{"artworkUrl100":"https://is1-ssl.mzstatic.com/image/thumb/100x100bb.jpg"}]}"""))
+        for (other in listOf("0a1b-2c.png", "openlibrary-../1.jpg", "googlebooks-../1.jpg")) assertEquals("https://images.launchbox-app.com/$other", Covers.address(other))
     }
 }

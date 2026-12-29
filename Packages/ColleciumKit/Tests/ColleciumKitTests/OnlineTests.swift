@@ -20,6 +20,13 @@ struct OnlineTests {
             }
             #expect(try BookSearch.read(try data(each["answer"]), typed: typed) == finds)
         }
+        for each in try all("googleBooks") {
+            let finds = try #require(each["finds"] as? [[String: Any]]).map {
+                NewItem(kind: .book, title: $0["title"] as? String ?? "", author: $0["author"] as? String, publisher: $0["publisher"] as? String,
+                        year: $0["year"] as? Int, cover: $0["cover"] as? String)
+            }
+            #expect(try BookSearch.readGoogle(try data(each["answer"])) == finds)
+        }
     }
 
     @Test func bookFactsFollowTheSharedCases() throws {
@@ -45,6 +52,27 @@ struct OnlineTests {
                                                     language: try #require(each["language"] as? String))
             #expect(found == each["finds"] as? String, "\(each["about"] ?? "")")
         }
+        for each in try all("googleFacts") {
+            let finds = try #require(each["finds"] as? [String: Any])
+            let facts = BookFacts(pages: finds["pages"] as? Int, genres: finds["genres"] as? String, summary: finds["summary"] as? String, cover: finds["cover"] as? String)
+            #expect(try BookFactsSearch.readGoogle(try data(each["answer"]), title: try #require(each["title"] as? String), author: each["author"] as? String,
+                                                   byIsbn: try #require(each["byIsbn"] as? Bool), language: try #require(each["language"] as? String)) == facts,
+                    "\(each["about"] ?? "")")
+        }
+        for each in try all("appleBooks") {
+            let finds = try #require(each["finds"] as? [String: Any])
+            let facts = BookFacts(pages: finds["pages"] as? Int, genres: finds["genres"] as? String, summary: finds["summary"] as? String, cover: finds["cover"] as? String)
+            #expect(try BookFactsSearch.readApple(try data(each["answer"]), title: try #require(each["title"] as? String), author: each["author"] as? String,
+                                                  byIsbn: try #require(each["byIsbn"] as? Bool), language: try #require(each["language"] as? String)) == facts,
+                    "\(each["about"] ?? "")")
+        }
+    }
+
+    @Test func coverAddressesForGoogleAndAppleBooks() throws {
+        #expect(Covers.address("googlebooks-Ab_12-c.jpg").absoluteString == "https://books.google.com/books/content?id=Ab_12-c&printsec=frontcover&img=1&zoom=1")
+        #expect(Covers.address("applebooks-987654.jpg").absoluteString == "https://itunes.apple.com/lookup?id=987654&country=CA")
+        let art = try Covers.appleArtwork(in: Data(#"{"results":[{"artworkUrl100":"https://is1-ssl.mzstatic.com/image/thumb/100x100bb.jpg"}]}"#.utf8))
+        #expect(art?.absoluteString == "https://is1-ssl.mzstatic.com/image/thumb/600x600bb.jpg")
     }
 
     /// By its number, then its work, then Wikipedia for the language. What isn't there isn't an error; no network is.

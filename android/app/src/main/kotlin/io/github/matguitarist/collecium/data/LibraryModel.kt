@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.matguitarist.collecium.backup.Backups
 import io.github.matguitarist.collecium.books.BookLookups
+import io.github.matguitarist.collecium.books.BookKeys
 import io.github.matguitarist.collecium.books.BookService
 import io.github.matguitarist.collecium.books.BooksWorker
 import io.github.matguitarist.collecium.books.Isbn
@@ -140,7 +141,7 @@ class LibraryModel(application: Application, private val store: String) : Androi
     /** Books by title or author, or movies by title. Null when the service can't be reached. */
     suspend fun searchOnline(kind: ItemKind, text: String, language: String): List<Found>? = withContext(Dispatchers.IO) {
         try {
-            if (kind == ItemKind.Book) BookService.search(text, language) else MovieService.search(text, language)
+            if (kind == ItemKind.Book) BookService.search(text, language, BookKeys.googleBooksKey(getApplication())) else MovieService.search(text, language)
         } catch (error: IOException) {
             Log.w("Online", error)
             null
@@ -274,7 +275,7 @@ class LibraryModel(application: Application, private val store: String) : Androi
 
     private suspend fun lookUp(code: String): OwnCheck = try {
         if (Isbn.isBook(code)) {
-            val book = BookService.find(code)
+            val book = BookService.find(code, BookKeys.googleBooksKey(getApplication()))
             library.answer(code, book?.title, book)
             answer(code) ?: OwnCheck(code, OwnCheck.State.Unknown)
         } else when (val found = Lookups.find(getApplication(), code)) {

@@ -14,6 +14,12 @@ public struct BookFacts: Equatable, Sendable {
         self.cover = cover
     }
 
+    var isComplete: Bool { pages != nil && genres != nil && summary != nil && cover != nil }
+
+    func merging(_ other: BookFacts) -> BookFacts {
+        BookFacts(pages: pages ?? other.pages, genres: genres ?? other.genres, summary: summary ?? other.summary, cover: cover ?? other.cover)
+    }
+
     /// A summary's text, and the Wikipedia page to name under it when it's from there.
     public static func parts(_ summary: String) -> (text: String, page: URL?) {
         guard let cut = summary.range(of: "\n\n", options: .backwards), Pattern(#"^https://[a-z]+\.wikipedia\.org/\S+$"#).matches(String(summary[cut.upperBound...])),
@@ -57,19 +63,40 @@ public actor BookFactsSearch {
         self.pace = pace
     }
 
-    public func find(_ book: IncompleteBook, language: String) async throws -> BookFacts {
-        var edition: [String: Any]?, key: String?
-        if let isbn = book.isbn, let data = try await get("\(Self.library)/isbn/\(isbn).json") {
-            edition = try Online.json(data)
-            key = Self.work(of: edition)
+    public func find(_ book: IncompleteBook, language: String, googleBooksKey: String? = nil) async throws -> BookFacts {
+        var facts = BookFacts()
+        if let key = googleBooksKey?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty {
+            if let address = Self.googleAddress(book, language: language, key: key), let data = try? await get(address) {
+                if let found = try? Self.readGoogle(data, title: book.title, author: book.author, byIsbn: book.isbn != nil, language: language) {
+                    facts = facts.merging(found)
+                }
+            }
         }
-        // Without a number, the title and the author have to be the book's.
-        if key == nil, let author = book.author, let data = try await get(Self.searchAddress(book.title, author)) { key = try Self.work(in: data, title: book.title, author: author) }
-        var work: [String: Any]?
-        if let key { work = try await get("\(Self.library)\(key).json").map(Online.json) }
-        // Two works that were made one.
-        if let moved = work?["location"] as? String, moved.hasPrefix("/works/") { work = try await get("\(Self.library)\(moved).json").map(Online.json) }
-        var facts = Self.read(edition: edition, work: work, language: language)
+        if !facts.isComplete {
+            var edition: [String: Any]?, key: String?
+            if let isbn = book.isbn, let data = try await get("\(Self.library)/isbn/\(isbn).json") {
+                edition = try Online.json(data)
+                key = Self.work(of: edition)
+            }
+            // Without a number, the title and the author have to be the book's.
+            if key == nil, let author = book.author, let data = try await get(Self.searchAddress(book.title, author)) { key = try Self.work(in: data, title: book.title, author: author) }
+            var work: [String: Any]?
+            if let key { work = try await get("\(Self.library)\(key).json").map(Online.json) }
+            // Two works that were made one.
+            if let moved = work?["location"] as? String, moved.hasPrefix("/works/") { work = try await get("\(Self.library)\(moved).json").map(Online.json) }
+            facts = facts.merging(Self.read(edition: edition, work: work, language: language))
+        }
+        if facts.summary == nil || facts.cover == nil || facts.genres == nil {
+            if let isbn = book.isbn, let data = try? await get(Self.appleIsbnAddress(isbn)),
+               let found = try? Self.readApple(data, title: book.title, author: book.author, byIsbn: true, language: language) {
+                facts = facts.merging(found)
+            }
+            if (facts.summary == nil || facts.cover == nil || facts.genres == nil), let author = book.author,
+               let data = try? await get(Self.appleSearchAddress(book.title, author)),
+               let found = try? Self.readApple(data, title: book.title, author: author, byIsbn: false, language: language) {
+                facts = facts.merging(found)
+            }
+        }
         if facts.summary == nil, let author = book.author, let data = try await get(Self.articleAddress(book.title, author, language)) {
             facts.summary = try Self.article(in: data, title: book.title, author: author, language: language)
         }
@@ -77,6 +104,23 @@ public actor BookFactsSearch {
     }
 
     private static let library = "https://openlibrary.org"
+
+    static func googleAddress(_ book: IncompleteBook, language: String, key: String) -> String? {
+        if let isbn = book.isbn {
+            return "https://www.googleapis.com/books/v1/volumes?q=isbn:\(Online.encoded(isbn))&maxResults=5&key=\(Online.encoded(key))"
+        }
+        guard let author = book.author else { return nil }
+        let query = "intitle:\(book.title) inauthor:\(first(of: author))"
+        return "https://www.googleapis.com/books/v1/volumes?q=\(Online.encoded(query))&langRestrict=\(site(language))&maxResults=5&key=\(Online.encoded(key))"
+    }
+
+    static func appleIsbnAddress(_ isbn: String) -> String {
+        "https://itunes.apple.com/lookup?isbn=\(Online.encoded(isbn))&country=CA"
+    }
+
+    static func appleSearchAddress(_ title: String, _ author: String) -> String {
+        "https://itunes.apple.com/search?term=\(Online.encoded("\(title) \(first(of: author))"))&country=CA&media=ebook&limit=5"
+    }
 
     private static func searchAddress(_ title: String, _ author: String) -> String {
         "\(library)/search.json?title=\(Online.encoded(title))&author=\(Online.encoded(first(of: author)))&limit=5&fields=key,title,author_name,editions,editions.title"
@@ -134,6 +178,51 @@ public actor BookFactsSearch {
         )
     }
 
+    static func readGoogle(_ answer: Data, title: String, author: String?, byIsbn: Bool, language: String) throws -> BookFacts {
+        let items = (try Online.json(answer)["items"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+        let chosen = items.first { item in
+            guard let info = item["volumeInfo"] as? [String: Any] else { return false }
+            if byIsbn { return true }
+            guard let name = text(info["title"]), matchesTitle(name, title) else { return false }
+            let authors = (info["authors"] as? [Any] ?? []).compactMap(text).joined(separator: " ")
+            return author.map { isNamed($0, in: authors) } ?? true
+        }
+        guard let item = chosen, let info = item["volumeInfo"] as? [String: Any] else { return BookFacts() }
+        let categories = (info["categories"] as? [Any] ?? []).compactMap(text)
+        let summary = text(info["description"]).flatMap(clean).flatMap { Self.language(of: $0) == site(language) ? $0 : nil }
+        let images = info["imageLinks"] as? [String: Any]
+        let cover = (images?.isEmpty == false ? text(item["id"]) : nil).flatMap { googleId.matches($0) ? "googlebooks-\($0).jpg" : nil }
+        return BookFacts(
+            pages: (info["pageCount"] as? Int).flatMap { (1...20_000).contains($0) ? $0 : nil },
+            genres: genres(in: categories),
+            summary: summary,
+            cover: cover
+        )
+    }
+
+    static func readApple(_ answer: Data, title: String, author: String?, byIsbn: Bool, language: String) throws -> BookFacts {
+        let results = (try Online.json(answer)["results"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+        let chosen = results.first { result in
+            if byIsbn { return true }
+            guard let name = text(result["trackName"]), matchesTitle(name, title) else { return false }
+            let artist = text(result["artistName"]) ?? ""
+            return author.map { isNamed($0, in: artist) } ?? true
+        }
+        guard let result = chosen else { return BookFacts() }
+        let categories = (result["genres"] as? [Any] ?? []).compactMap(text)
+        let summary = text(result["description"]).flatMap(clean).flatMap { Self.language(of: $0) == site(language) ? $0 : nil }
+        let hasArt = text(result["artworkUrl100"]) != nil || text(result["artworkUrl60"]) != nil
+        let cover = hasArt ? (result["trackId"] as? Int).flatMap { $0 > 0 ? "applebooks-\($0).jpg" : nil } : nil
+        return BookFacts(pages: nil, genres: genres(in: categories), summary: summary, cover: cover)
+    }
+
+    private static func matchesTitle(_ candidate: String, _ expected: String) -> Bool {
+        let key = TitleKey.of(expected)
+        if TitleKey.of(candidate) == key { return true }
+        if let cut = candidate.firstIndex(of: ":") { return TitleKey.of(String(candidate[..<cut])) == key }
+        return false
+    }
+
     /// The article about the book itself, not its film or its author, with its address as the last line.
     static func article(in answer: Data, title: String, author: String, language: String) throws -> String? {
         let pages = ((try Online.json(answer)["query"] as? [String: Any])?["pages"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
@@ -164,7 +253,10 @@ public actor BookFactsSearch {
     /// Open Library's are typed by its readers, with links, stars and lists of other editions. Nil when little is left.
     static func clean(_ text: String) -> String? {
         var rest = ending.upToFirst(in: text.replacing("\r\n", with: "\n").replacing("\r", with: "\n"))
+        rest = breaks.replaced(in: rest, with: " ")
         for (mark, plain) in marks { rest = mark.replaced(in: rest, with: plain) }
+        rest = rest.replacing("&apos;", with: "'").replacing("&#39;", with: "'").replacing("&quot;", with: "\"")
+            .replacing("&nbsp;", with: " ").replacing("&lt;", with: "<").replacing("&gt;", with: ">").replacing("&amp;", with: "&")
         rest = Pattern(#"\n\s*\n"#).replaced(in: rest, with: "\u{0}")
         let all = rest.split(separator: "\u{0}").map { oneLine($0) }.filter { !$0.isEmpty }.joined(separator: "\n\n")
         return all.count >= shortest ? all : nil
@@ -203,6 +295,8 @@ public actor BookFactsSearch {
     private static func text(_ value: Any?) -> String? { (value as? String).flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 } }
 
     private static let shortest = 40
+    private static let googleId = Pattern(#"^[A-Za-z0-9_-]+$"#)
+    private static let breaks = Pattern(#"<br\s*/?>|</p>"#, ignoringCase: true)
     private static let list = Pattern(#"may (also )?refer to|peut (aussi )?(désigner|faire référence)"#, ignoringCase: true)
     /// The first sentence says it: "Zinc Tides is a 2007 novel".
     private static let isA = Pattern(#"(?s)\b(?:is|was|est|était) (?:an?|the|une?|le|la|l['’]) ?(.{1,90})"#, ignoringCase: true)

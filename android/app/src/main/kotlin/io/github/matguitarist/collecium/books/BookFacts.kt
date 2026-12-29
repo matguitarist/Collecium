@@ -20,6 +20,10 @@ import java.text.Normalizer
 
 /** What's known of a book besides its name. [summary] can end with the page it's from: see [BookFacts.parts]. */
 data class BookFacts(val pages: Int? = null, val genres: String? = null, val summary: String? = null, val cover: String? = null) {
+    val isComplete: Boolean get() = pages != null && genres != null && summary != null && cover != null
+
+    fun merging(other: BookFacts) = BookFacts(pages ?: other.pages, genres ?: other.genres, summary ?: other.summary, cover ?: other.cover)
+
     /** A summary's text, and the Wikipedia page to name under it when it's from there. */
     data class Parts(val text: String, val page: String?)
 
@@ -37,19 +41,54 @@ data class BookFacts(val pages: Int? = null, val genres: String? = null, val sum
  * can't be reached. The Mac's BookFacts.swift reads the answers the same way: shared/online.json holds both to it.
  */
 object BookFactsService {
-    suspend fun find(isbn: String?, title: String, author: String?, language: String): BookFacts {
-        val edition = isbn?.let { get("$LIBRARY/isbn/$it.json") }?.let(::json)
-        // Without a number, the title and the author have to be the book's.
-        val key = edition?.let(::workOf) ?: author?.let { get(searchAddress(title, it)) }?.let { workIn(it, title, author) }
-        var work = key?.let { get("$LIBRARY$it.json") }?.let(::json)
-        // Two works that were made one.
-        work?.text("location")?.takeIf { it.startsWith("/works/") }?.let { moved -> work = get("$LIBRARY$moved.json")?.let(::json) }
-        val facts = read(edition, work, language)
+    suspend fun find(isbn: String?, title: String, author: String?, language: String, googleBooksKey: String? = null): BookFacts {
+        var facts = BookFacts()
+        googleBooksKey?.trim()?.takeIf { it.isNotEmpty() }?.let { key ->
+            googleAddress(isbn, title, author, language, key)?.let { address ->
+                try {
+                    get(address)?.let { facts = facts.merging(readGoogle(it, title, author, isbn != null, language)) }
+                } catch (_: IOException) {
+                    // Bad key, quota or transient error: fall back to Open Library, Apple Books and Wikipedia.
+                }
+            }
+        }
+        if (!facts.isComplete) {
+            val edition = isbn?.let { get("$LIBRARY/isbn/$it.json") }?.let(::json)
+            // Without a number, the title and the author have to be the book's.
+            val key = edition?.let(::workOf) ?: author?.let { get(searchAddress(title, it)) }?.let { workIn(it, title, author) }
+            var work = key?.let { get("$LIBRARY$it.json") }?.let(::json)
+            // Two works that were made one.
+            work?.text("location")?.takeIf { it.startsWith("/works/") }?.let { moved -> work = get("$LIBRARY$moved.json")?.let(::json) }
+            facts = facts.merging(read(edition, work, language))
+        }
+        if (facts.summary == null || facts.cover == null || facts.genres == null) {
+            if (isbn != null) {
+                try {
+                    get(appleIsbnAddress(isbn))?.let { facts = facts.merging(readApple(it, title, author, true, language)) }
+                } catch (_: IOException) {}
+            }
+            if ((facts.summary == null || facts.cover == null || facts.genres == null) && author != null) {
+                try {
+                    get(appleSearchAddress(title, author))?.let { facts = facts.merging(readApple(it, title, author, false, language)) }
+                } catch (_: IOException) {}
+            }
+        }
         if (facts.summary != null || author == null) return facts
         return facts.copy(summary = get(articleAddress(title, author, language))?.let { articleIn(it, title, author, language) })
     }
 
     private const val LIBRARY = "https://openlibrary.org"
+
+    internal fun googleAddress(isbn: String?, title: String, author: String?, language: String, key: String): String? = when {
+        isbn != null -> "https://www.googleapis.com/books/v1/volumes?q=isbn:${encoded(isbn)}&maxResults=5&key=${encoded(key)}"
+        author != null -> "https://www.googleapis.com/books/v1/volumes?q=${encoded("intitle:$title inauthor:${firstOf(author)}")}&langRestrict=${site(language)}&maxResults=5&key=${encoded(key)}"
+        else -> null
+    }
+
+    internal fun appleIsbnAddress(isbn: String) = "https://itunes.apple.com/lookup?isbn=${encoded(isbn)}&country=CA"
+
+    internal fun appleSearchAddress(title: String, author: String) =
+        "https://itunes.apple.com/search?term=${encoded("$title ${firstOf(author)}")}&country=CA&media=ebook&limit=5"
 
     private fun searchAddress(title: String, author: String) =
         "$LIBRARY/search.json?title=${encoded(title)}&author=${encoded(firstOf(author))}&limit=5&fields=key,title,author_name,editions,editions.title"
@@ -113,6 +152,49 @@ object BookFactsService {
         )
     }
 
+    internal fun readGoogle(answer: String, title: String, author: String?, byIsbn: Boolean, language: String): BookFacts {
+        val item = json(answer).list("items").mapNotNull { it as? JsonObject }.firstOrNull { candidate ->
+            val info = candidate["volumeInfo"] as? JsonObject ?: return@firstOrNull false
+            if (byIsbn) return@firstOrNull true
+            val name = info.text("title") ?: return@firstOrNull false
+            if (!matchesTitle(name, title)) return@firstOrNull false
+            val authors = info.list("authors").mapNotNull { it.text() }.joinToString(" ")
+            author == null || isNamed(author, authors)
+        } ?: return BookFacts()
+        val info = item["volumeInfo"] as? JsonObject ?: return BookFacts()
+        val categories = info.list("categories").mapNotNull { it.text() }
+        val summary = info.text("description")?.let(::clean)?.takeIf { languageOf(it) == site(language) }
+        val images = info["imageLinks"] as? JsonObject
+        val cover = if (!images.isNullOrEmpty()) item.text("id")?.takeIf { googleId.matches(it) }?.let { "googlebooks-$it.jpg" } else null
+        return BookFacts(
+            pages = (info["pageCount"] as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..20_000 },
+            genres = genresIn(categories),
+            summary = summary,
+            cover = cover,
+        )
+    }
+
+    internal fun readApple(answer: String, title: String, author: String?, byIsbn: Boolean, language: String): BookFacts {
+        val result = json(answer).list("results").mapNotNull { it as? JsonObject }.firstOrNull { candidate ->
+            if (byIsbn) return@firstOrNull true
+            val name = candidate.text("trackName") ?: return@firstOrNull false
+            if (!matchesTitle(name, title)) return@firstOrNull false
+            author == null || isNamed(author, candidate.text("artistName").orEmpty())
+        } ?: return BookFacts()
+        val categories = result.list("genres").mapNotNull { it.text() }
+        val summary = result.text("description")?.let(::clean)?.takeIf { languageOf(it) == site(language) }
+        val hasArt = result.text("artworkUrl100") != null || result.text("artworkUrl60") != null
+        val cover = if (hasArt) (result["trackId"] as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 }?.let { "applebooks-$it.jpg" } else null
+        return BookFacts(pages = null, genres = genresIn(categories), summary = summary, cover = cover)
+    }
+
+    private fun matchesTitle(candidate: String, expected: String): Boolean {
+        val key = TitleKey.of(expected)
+        if (TitleKey.of(candidate) == key) return true
+        val colon = candidate.indexOf(':')
+        return colon > 0 && TitleKey.of(candidate.substring(0, colon)) == key
+    }
+
     /** The article about the book itself, not its film or its author, with its address as the last line. */
     internal fun articleIn(answer: String, title: String, author: String, language: String): String? {
         val pages = (json(answer)["query"] as? JsonObject)?.list("pages").orEmpty().mapNotNull { it as? JsonObject }
@@ -145,7 +227,10 @@ object BookFactsService {
     internal fun clean(text: String): String? {
         var rest = text.replace("\r\n", "\n").replace('\r', '\n')
         ending.find(rest)?.let { rest = rest.substring(0, it.range.first) }
+        rest = breaks.replace(rest, " ")
         for ((mark, plain) in marks) rest = mark.replace(rest, plain)
+        rest = rest.replace("&apos;", "'").replace("&#39;", "'").replace("&quot;", "\"")
+            .replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
         return rest.split(Regex("\n\\s*\n")).map { it.replace(spaces, " ").trim() }.filter { it.isNotEmpty() }.joinToString("\n\n").takeIf { it.length >= SHORTEST }
     }
 
@@ -181,6 +266,8 @@ object BookFactsService {
     private fun JsonObject.list(name: String): List<JsonElement> = (get(name) as? JsonArray).orEmpty()
 
     private const val SHORTEST = 40
+    private val googleId = Regex("^[A-Za-z0-9_-]+$")
+    private val breaks = Regex("<br\\s*/?>|</p>", RegexOption.IGNORE_CASE)
     private val list = Regex("may (also )?refer to|peut (aussi )?(désigner|faire référence)", RegexOption.IGNORE_CASE)
     /** The first sentence says it: "Zinc Tides is a 2007 novel". */
     private val isA = Regex("\\b(?:is|was|est|était) (?:an?|the|une?|le|la|l['’]) ?(.{1,90})", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))

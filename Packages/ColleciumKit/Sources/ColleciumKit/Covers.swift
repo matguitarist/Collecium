@@ -23,10 +23,26 @@ public actor Covers {
 
     static func address(_ name: String) -> URL {
         if let book = name.wholeMatch(of: /openlibrary-([0-9]+)\.jpg/) { return URL(string: "https://covers.openlibrary.org/b/id/\(book.1)-L.jpg")! }
+        if let google = name.wholeMatch(of: /googlebooks-([A-Za-z0-9_-]+)\.jpg/) {
+            return URL(string: "https://books.google.com/books/content?id=\(google.1)&printsec=frontcover&img=1&zoom=1")!
+        }
+        if let apple = name.wholeMatch(of: /applebooks-([0-9]+)\.jpg/) {
+            return URL(string: "https://itunes.apple.com/lookup?id=\(apple.1)&country=CA")!
+        }
         if let movie = name.wholeMatch(of: /wikipedia-([0-9]+)\.jpg/) {
             return URL(string: "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=\(movie.1)&prop=pageimages&piprop=original&pilicense=any")!
         }
         return URL(string: "https://images.launchbox-app.com")!.appending(path: name)
+    }
+
+    static func appleArtwork(in answer: Data) throws -> URL? {
+        struct Answer: Decodable {
+            struct Result: Decodable { let artworkUrl100: String?; let artworkUrl60: String? }
+            let results: [Result]
+        }
+        guard let raw = try JSONDecoder().decode(Answer.self, from: answer).results.first.flatMap({ $0.artworkUrl100 ?? $0.artworkUrl60 }) else { return nil }
+        let larger = raw.replacing(/\d+x\d+bb/, with: "600x600bb")
+        return URL(string: larger)
     }
 
     static func poster(in answer: Data) throws -> URL? {
@@ -60,6 +76,9 @@ public actor Covers {
                 if name.wholeMatch(of: /wikipedia-[0-9]+\.jpg/) != nil {
                     guard let poster = try Self.poster(in: await fetch(address)) else { return false }
                     address = poster
+                } else if name.wholeMatch(of: /applebooks-[0-9]+\.jpg/) != nil {
+                    guard let art = try Self.appleArtwork(in: await fetch(address)) else { return false }
+                    address = art
                 }
                 let original = try await fetch(address)
                 let picture = try await Pictures.convertAsync(original, to: .cover)

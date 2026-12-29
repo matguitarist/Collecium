@@ -30,9 +30,10 @@ class BooksWorker(context: Context, parameters: WorkerParameters) : CoroutineWor
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val store = inputData.getString(STORE) ?: "library.db"
         val language = applicationContext.resources.configuration.locales[0].language
+        val googleKey = BookKeys.googleBooksKey(applicationContext)
         val isDone = run(
             Library.open(applicationContext, store), { askedAt(applicationContext, store) }, { forgetAll(applicationContext, store) }, isLastTry = runAttemptCount >= 3,
-        ) { BookFactsService.find(it.isbn, it.title, it.author, language) }
+        ) { BookFactsService.find(it.isbn, it.title, it.author, language, googleKey) }
         if (isDone) Result.success() else Result.retry()
     }
 

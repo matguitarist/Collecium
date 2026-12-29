@@ -11,6 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import io.github.matguitarist.collecium.books.BookKeys
 import io.github.matguitarist.collecium.books.BookService
 import io.github.matguitarist.collecium.books.Isbn
 import io.github.matguitarist.collecium.data.FoundGame
@@ -31,7 +32,7 @@ class ScanWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
             val code = library.waitingCodes().filter { it !in failed }.minByOrNull { !Isbn.isBook(it) } ?: break
             if (Isbn.isBook(code)) {
                 try {
-                    val book = BookService.find(code)
+                    val book = BookService.find(code, BookKeys.googleBooksKey(applicationContext))
                     library.answer(code, book?.title, book)
                 } catch (error: IOException) {
                     Log.w("Scan", error)

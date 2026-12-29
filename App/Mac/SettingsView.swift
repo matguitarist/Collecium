@@ -13,15 +13,14 @@ struct SettingsView: View {
             Tab("General", systemImage: "gearshape", value: SettingsTab.general) {
                 Form {
                     LanguagePicker()
-                    Section {} footer: { Text("Games and covers: LaunchBox Games Database. Books: Open Library and Wikipedia. Movies: Wikipedia.") }
+                    Section {} footer: { Text("Games and covers: LaunchBox Games Database. Books: Google Books, Open Library, Apple Books and Wikipedia. Movies: Wikipedia.") }
                 }
                 .formStyle(.grouped).fitsContent()
             }
             Tab("Appearance", systemImage: "paintpalette", value: SettingsTab.appearance) {
                 Form { AppearanceSettings() }.formStyle(.grouped).fitsContent()
             }
-            // Only for someone who has books.
-            if let model, model.books.details.all > 0 {
+            if let model {
                 Tab("Books", systemImage: "book.closed", value: SettingsTab.books) { BookSettings(model: model) }
             }
             if let model {

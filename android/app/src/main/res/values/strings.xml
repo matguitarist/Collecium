@@ -235,7 +235,7 @@
     <string name="import_row_detail">From GAMEYE</string>
     <string name="catalog_row_detail">Titles and covers, on this phone</string>
     <string name="version">Collecium %1$s</string>
-    <string name="credits">Games and covers: LaunchBox Games Database. Books: Open Library, the Bibliothèque nationale de France and Wikipedia. Movies: Wikipedia. Other barcodes: UPCitemdb.</string>
+    <string name="credits">Games and covers: LaunchBox Games Database. Books: Google Books, Open Library, Apple Books, the Bibliothèque nationale de France and Wikipedia. Movies: Wikipedia. Other barcodes: UPCitemdb.</string>
     <string name="tab_wishlist">Wishlist</string>
     <string name="by_hand">Add by hand</string>
     <string name="add_by_hand">Add “%1$s” by hand</string>
@@ -433,4 +433,7 @@
     <string name="books_stop">Stop</string>
     <string name="books_without">Without a description</string>
     <string name="books_cant">No author or ISBN, so it can’t be looked up</string>
+    <string name="google_books_title">Google Books</string>
+    <string name="google_books_key">API key</string>
+    <string name="google_books_body">Optional. Improves search, descriptions and covers for French and Canadian books. Free key from Google Cloud.</string>
 </resources>

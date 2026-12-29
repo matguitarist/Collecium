@@ -36,6 +36,8 @@ class BookLookups(private val context: Context, private val library: Library, pr
 
     suspend fun startAll() = withContext(Dispatchers.IO) { BooksWorker.startAll(context, store) }
     suspend fun stopAll() = withContext(Dispatchers.IO) { BooksWorker.stopAll(context, library, store) }
+    suspend fun googleBooksKey(): String = withContext(Dispatchers.IO) { BookKeys.googleBooksKey(context).orEmpty() }
+    suspend fun saveGoogleBooksKey(value: String) = withContext(Dispatchers.IO) { BookKeys.setGoogleBooksKey(context, value) }
 
     private val runningNow = MutableStateFlow<Set<String>>(emptySet())
 
@@ -48,7 +50,7 @@ class BookLookups(private val context: Context, private val library: Library, pr
         if (book == null || !book.canBeFound) return@withContext Answer.NoAuthor to null
         runningNow.update { it + item }
         try {
-            val facts = BookFactsService.find(book.isbn, book.title, book.author, language)
+            val facts = BookFactsService.find(book.isbn, book.title, book.author, language, BookKeys.googleBooksKey(context))
             val before = library.refresh(book, facts)
             when {
                 before != null -> Answer.Updated

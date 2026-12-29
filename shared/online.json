@@ -922,5 +922,228 @@
       "One.\n\nhttps://example.org/a",
       null
     ]
+  ],
+  "googleBooks": [
+    {
+      "answer": {
+        "items": [
+          {
+            "id": "Ab_12-c",
+            "volumeInfo": {
+              "title": "Été  de papier",
+              "authors": [
+                "Blé, Ana",
+                "Tom Quai"
+              ],
+              "publisher": "Éditions du Port",
+              "publishedDate": "2021-05-14",
+              "imageLinks": {
+                "thumbnail": "http://books.google.com/books/content?id=Ab_12-c&printsec=frontcover&img=1&zoom=1"
+              }
+            }
+          },
+          {
+            "id": "NoCover1",
+            "volumeInfo": {
+              "title": "Seul"
+            }
+          },
+          {
+            "id": "NoTitle",
+            "volumeInfo": {
+              "authors": [
+                "Nobody"
+              ]
+            }
+          }
+        ]
+      },
+      "finds": [
+        {
+          "title": "Été de papier",
+          "author": "Ana Blé, Tom Quai",
+          "publisher": "Éditions du Port",
+          "year": 2021,
+          "cover": "googlebooks-Ab_12-c.jpg"
+        },
+        {
+          "title": "Seul"
+        }
+      ]
+    }
+  ],
+  "googleFacts": [
+    {
+      "about": "French book with pages, genres, HTML blurb and cover",
+      "title": "Été de papier",
+      "author": "Ana Blé",
+      "byIsbn": true,
+      "language": "fr",
+      "answer": {
+        "items": [
+          {
+            "id": "Ab_12-c",
+            "volumeInfo": {
+              "title": "Été de papier",
+              "authors": [
+                "Ana Blé"
+              ],
+              "pageCount": 312,
+              "categories": [
+                "Fiction / Fantasy / General"
+              ],
+              "description": "<p>La gardienne d'un petit port trouve dans la marée une carte qui n'est celle d'aucune mer connue.</p>",
+              "imageLinks": {
+                "thumbnail": "http://books.google.com/books/content?id=Ab_12-c&printsec=frontcover&img=1&zoom=1"
+              }
+            }
+          }
+        ]
+      },
+      "finds": {
+        "pages": 312,
+        "genres": "Fantasy",
+        "summary": "La gardienne d'un petit port trouve dans la marée une carte qui n'est celle d'aucune mer connue.",
+        "cover": "googlebooks-Ab_12-c.jpg"
+      }
+    },
+    {
+      "about": "English blurb skipped when French is asked, other facts kept",
+      "title": "Paper Summer",
+      "author": "Ana Blé",
+      "byIsbn": false,
+      "language": "fr",
+      "answer": {
+        "items": [
+          {
+            "id": "En_99",
+            "volumeInfo": {
+              "title": "Paper Summer",
+              "authors": [
+                "Ana Blé"
+              ],
+              "pageCount": 240,
+              "categories": [
+                "Science Fiction"
+              ],
+              "description": "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+              "imageLinks": {
+                "smallThumbnail": "http://books.google.com/books/content?id=En_99&printsec=frontcover&img=1&zoom=5"
+              }
+            }
+          }
+        ]
+      },
+      "finds": {
+        "pages": 240,
+        "genres": "Science Fiction",
+        "cover": "googlebooks-En_99.jpg"
+      }
+    },
+    {
+      "about": "wrong author skipped when searching by title",
+      "title": "Été de papier",
+      "author": "Ana Blé",
+      "byIsbn": false,
+      "language": "fr",
+      "answer": {
+        "items": [
+          {
+            "id": "Other1",
+            "volumeInfo": {
+              "title": "Été de papier",
+              "authors": [
+                "Tom Quai"
+              ],
+              "pageCount": 180
+            }
+          }
+        ]
+      },
+      "finds": {}
+    }
+  ],
+  "appleBooks": [
+    {
+      "about": "French ebook with HTML entities, genres and cover",
+      "title": "Été de papier",
+      "author": "Ana Blé",
+      "byIsbn": false,
+      "language": "fr",
+      "answer": {
+        "resultCount": 1,
+        "results": [
+          {
+            "trackId": 987654321,
+            "trackName": "Été de papier",
+            "artistName": "Ana Blé",
+            "genres": [
+              "Fantastique",
+              "Livres"
+            ],
+            "description": "La gardienne d&apos;un petit port trouve dans la marée une carte qui n&apos;est celle d&apos;aucune mer connue.<br>Un voyage commence.",
+            "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/100x100bb.jpg"
+          }
+        ]
+      },
+      "finds": {
+        "genres": "Fantasy",
+        "summary": "La gardienne d'un petit port trouve dans la marée une carte qui n'est celle d'aucune mer connue. Un voyage commence.",
+        "cover": "applebooks-987654321.jpg"
+      }
+    },
+    {
+      "about": "ISBN match works without an author",
+      "title": "Été de papier",
+      "author": null,
+      "byIsbn": true,
+      "language": "fr",
+      "answer": {
+        "resultCount": 1,
+        "results": [
+          {
+            "trackId": 123456,
+            "trackName": "Été de papier : édition revue",
+            "artistName": "Ana Blé",
+            "genres": [
+              "Science-fiction"
+            ],
+            "description": "La gardienne d'un petit port trouve dans la marée une carte qui n'est celle d'aucune mer connue.",
+            "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/100x100bb.jpg"
+          }
+        ]
+      },
+      "finds": {
+        "genres": "Science Fiction",
+        "summary": "La gardienne d'un petit port trouve dans la marée une carte qui n'est celle d'aucune mer connue.",
+        "cover": "applebooks-123456.jpg"
+      }
+    },
+    {
+      "about": "English blurb skipped when French is asked, cover kept",
+      "title": "Paper Summer",
+      "author": "Ana Blé",
+      "byIsbn": false,
+      "language": "fr",
+      "answer": {
+        "resultCount": 1,
+        "results": [
+          {
+            "trackId": 555,
+            "trackName": "Paper Summer",
+            "artistName": "Ana Blé",
+            "genres": [
+              "Mystery"
+            ],
+            "description": "The keeper of a small harbor finds that the tide has left her a map, and it is not the map of any sea she knows.",
+            "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/100x100bb.jpg"
+          }
+        ]
+      },
+      "finds": {
+        "genres": "Mystery",
+        "cover": "applebooks-555.jpg"
+      }
+    }
   ]
 }
