@@ -64,6 +64,7 @@ enum Boot {
                 let booksKeychain = Keychain.forCurrentRun(service: "\(Bundle.main.bundleIdentifier ?? "Collecium").books", label: "Collecium Books", accessible: .afterFirstUnlockThisDeviceOnly)
                 model.find = { try await Online.search($0, $1, language: $2, googleBooksKey: booksKeychain.string(for: "googleBooksKey")) }
                 model.books.find = { try await BookFactsSearch.shared.find($0, language: $1, googleBooksKey: booksKeychain.string(for: "googleBooksKey")) }
+                model.books.findCandidates = { try await BookFactsSearch.shared.candidates(for: $0, language: $1, googleBooksKey: booksKeychain.string(for: "googleBooksKey")) }
                 model.books.fill()
             }
             return .ready(model)

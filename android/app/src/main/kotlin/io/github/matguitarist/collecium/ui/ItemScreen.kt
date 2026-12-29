@@ -32,7 +32,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.matguitarist.collecium.books.BookCandidate
+import java.io.IOException
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -80,6 +89,7 @@ fun ItemScreen(
     var buying by rememberSaveable { mutableStateOf<String?>(null) }
     var selling by rememberSaveable { mutableStateOf<String?>(null) }
     var isCovering by rememberSaveable { mutableStateOf(false) }
+    var isPickingEdition by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val links = LocalUriHandler.current
     val changes by model.changes.collectAsStateWithLifecycle()
@@ -121,6 +131,7 @@ fun ItemScreen(
                     TextButton(onEditItem, Modifier.testTag("edit-item")) { Text(stringResource(R.string.edit_item)) }
                     if (item.kind == ItemKind.Book) (id in lookingUp).let { isRunning ->
                         TextButton(onLookUp, Modifier.testTag("look-up"), enabled = !isRunning) { Text(stringResource(if (isRunning) R.string.looking_up else R.string.look_up_again)) }
+                        TextButton({ isPickingEdition = true }, Modifier.testTag("choose-edition"), enabled = !isRunning) { Text(stringResource(R.string.choose_edition)) }
                     }
                     if (item.kind == ItemKind.Game) TextButton(onFind, Modifier.testTag("find-item")) { Text(stringResource(R.string.find_in_catalog)) }
                 }
@@ -148,6 +159,7 @@ fun ItemScreen(
                 }
             }
         }
+        if (isPickingEdition) BookMatchSheet(model, id, onDismiss = { isPickingEdition = false })
         item.copies.firstOrNull { it.id == buying }?.let { copy ->
             BoughtSheet(item.title, item.kind, copy.completeness, { buying = null }) { completeness, paid -> onBuy(copy.id, completeness, paid) }
         }
@@ -290,3 +302,86 @@ fun Completeness.label(kind: ItemKind): Int = when (this) {
 
 /** What [Completeness] is called: a book is new or used. */
 val ItemKind.completenessName: Int get() = if (this == ItemKind.Book) R.string.new_or_used else R.string.completeness
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BookMatchSheet(model: LibraryModel, itemId: String, onDismiss: () -> Unit) {
+    val language = LocalConfiguration.current.locales[0].language
+    val scope = rememberCoroutineScope()
+    var candidates by remember { mutableStateOf<List<BookCandidate>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(itemId) {
+        try {
+            candidates = model.books.candidates(itemId, language)
+        } catch (_: IOException) {
+            failed = true
+        }
+        isLoading = false
+    }
+
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.choose_edition_title), style = MaterialTheme.typography.titleLarge)
+            when {
+                isLoading -> Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                    CircularProgressIndicator()
+                    Text(stringResource(R.string.looking_up_editions), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                failed -> Text(stringResource(R.string.book_services_offline), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge)
+                candidates.isEmpty() -> Text(stringResource(R.string.no_matching_editions), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+                else -> LazyColumn(Modifier.fillMaxWidth().height(420.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(candidates, key = { it.id }) { candidate ->
+                        Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceContainer) {
+                            Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
+                                CandidateCover(candidate.cover, model.covers)
+                                Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                                    Text(candidate.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    val meta = listOfNotNull(candidate.author, candidate.publisher, candidate.year?.toString(), candidate.pages?.let { "$it p." }, candidate.source).joinToString(" · ")
+                                    if (meta.isNotEmpty()) {
+                                        Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    candidate.summary?.let {
+                                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button({
+                                            scope.launch {
+                                                model.books.apply(itemId, candidate, coverOnly = false)
+                                                onDismiss()
+                                            }
+                                        }) { Text(stringResource(R.string.use_edition)) }
+                                        if (candidate.cover != null) {
+                                            OutlinedButton({
+                                                scope.launch {
+                                                    model.books.apply(itemId, candidate, coverOnly = true)
+                                                    onDismiss()
+                                                }
+                                            }) { Text(stringResource(R.string.cover_only)) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CandidateCover(name: String?, covers: Covers) {
+    val picture by produceState(name?.let { covers.cached(it, 160) }, name) {
+        if (value == null && name != null) value = covers.load(name, 160)
+    }
+    Box(Modifier.size(width = 56.dp, height = 82.dp).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+        val loaded = picture
+        if (loaded != null) {
+            Image(loaded, contentDescription = null, modifier = Modifier.size(width = 56.dp, height = 82.dp), contentScale = ContentScale.Crop)
+        } else {
+            Surface(Modifier.size(width = 56.dp, height = 82.dp), RoundedCornerShape(6.dp), MaterialTheme.colorScheme.surfaceVariant) {}
+        }
+    }
+}

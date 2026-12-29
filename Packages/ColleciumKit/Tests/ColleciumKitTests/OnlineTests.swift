@@ -73,6 +73,8 @@ struct OnlineTests {
         #expect(Covers.address("applebooks-987654.jpg").absoluteString == "https://itunes.apple.com/lookup?id=987654&country=CA")
         let art = try Covers.appleArtwork(in: Data(#"{"results":[{"artworkUrl100":"https://is1-ssl.mzstatic.com/image/thumb/100x100bb.jpg"}]}"#.utf8))
         #expect(art?.absoluteString == "https://is1-ssl.mzstatic.com/image/thumb/600x600bb.jpg")
+        let apple = try BookSearch.readApple(Data(#"{"results":[{"trackId":42,"trackName":"Été de papier","artistName":"Ana Blé","releaseDate":"2020-01-30T08:00:00Z","artworkUrl100":"https://example.com/100x100bb.jpg"}]}"#.utf8))
+        #expect(apple == [NewItem(kind: .book, title: "Été de papier", author: "Ana Blé", year: 2020, cover: "applebooks-42.jpg")])
     }
 
     /// By its number, then its work, then Wikipedia for the language. What isn't there isn't an error; no network is.

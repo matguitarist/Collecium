@@ -33,7 +33,7 @@ struct CopyInspector: View {
                             if let page = summary.page { Link("From Wikipedia (CC BY-SA)", destination: page).font(.callout) }
                         }
                     }
-                    if item.kind == .book { LookUpAgain(books: model.books, item: item.id) }
+                    if item.kind == .book { LookUpAgain(model: model, item: item.id) }
                 }
                 .padding(Space.margin)
             }
@@ -43,20 +43,26 @@ struct CopyInspector: View {
     }
 }
 
-/// Asks for one book's details now, and says what came of it.
+/// Asks for one book's details now, and lets the person choose among matching editions or covers.
 private struct LookUpAgain: View {
-    let books: BookLookups
+    let model: LibraryModel
     let item: String
     @Environment(\.undoManager) private var undo
+    @State private var isPicking = false
+
+    private var books: BookLookups { model.books }
 
     var body: some View {
         HStack(spacing: Space.sm) {
             Button("Look Up Again") { Task { await books.lookUp(item, undo: undo) } }
                 .disabled(books.running.contains(item))
                 .help("Finds the description, genres and pages again, in Collecium’s language. The cover stays.")
+            Button("Choose Edition…") { isPicking = true }
+                .disabled(books.running.contains(item))
             if books.running.contains(item) { ProgressView().controlSize(.small) }
             if let answer = books.answers[item] { Text(words(answer)).font(.callout).foregroundStyle(.secondary) }
         }
+        .sheet(isPresented: $isPicking) { BookMatchSheet(model: model, item: item) }
     }
 
     private func words(_ answer: BookLookups.Answer) -> LocalizedStringKey {
@@ -66,6 +72,90 @@ private struct LookUpAgain: View {
         case .nothing: "Nothing found"
         case .noAuthor: "It has no author or ISBN to look for"
         case .offline: "Open Library can’t be reached"
+        }
+    }
+}
+
+/// Lets the person pick a matching edition or cover from Google Books, Apple Books and Open Library.
+private struct BookMatchSheet: View {
+    let model: LibraryModel
+    let item: String
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.undoManager) private var undo
+    @State private var candidates: [BookCandidate] = []
+    @State private var isLoading = true
+    @State private var failed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("Choose an Edition").font(.headline)
+                Spacer()
+                Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
+            }
+            .padding(Space.lg)
+            Divider()
+            if isLoading {
+                VStack(spacing: Space.sm) {
+                    ProgressView()
+                    Text("Looking up editions…").foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 220)
+            } else if failed {
+                ContentUnavailableView("Couldn’t Reach Book Services", systemImage: "wifi.slash", description: Text("Check your connection, then try again."))
+                    .frame(maxWidth: .infinity, minHeight: 220)
+            } else if candidates.isEmpty {
+                ContentUnavailableView("No Matching Editions", systemImage: "book.closed", description: Text("Nothing was found for this book."))
+                    .frame(maxWidth: .infinity, minHeight: 220)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: Space.sm) {
+                        ForEach(candidates) { candidate in
+                            HStack(alignment: .top, spacing: Space.md) {
+                                CoverView(name: candidate.cover, kind: .book, platform: nil, maxPixels: 160)
+                                    .frame(width: 52, height: 76)
+                                VStack(alignment: .leading, spacing: Space.xs) {
+                                    Text(candidate.title).font(.headline).lineLimit(2)
+                                    let details = [candidate.author, candidate.publisher, candidate.year.map(String.init), candidate.pages.map { "\($0) p." }, candidate.source]
+                                        .compactMap(\.self).joined(separator: " · ")
+                                    if !details.isEmpty { Text(verbatim: details).font(.callout).foregroundStyle(.secondary).lineLimit(2) }
+                                    if let summary = candidate.summary {
+                                        Text(summary).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                                    }
+                                    HStack(spacing: Space.sm) {
+                                        Button("Use Edition") {
+                                            model.books.apply(candidate, to: item, coverOnly: false, model: model, undo: undo)
+                                            dismiss()
+                                        }
+                                        if candidate.cover != nil {
+                                            Button("Cover Only") {
+                                                model.books.apply(candidate, to: item, coverOnly: true, model: model, undo: undo)
+                                                dismiss()
+                                            }
+                                        }
+                                    }
+                                    .padding(.top, Space.xs)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(Space.md)
+                            .cardBackground()
+                        }
+                    }
+                    .padding(Space.lg)
+                }
+                .frame(minHeight: 260, maxHeight: 460)
+            }
+        }
+        .frame(width: 540)
+        .noInitialFocus()
+        .task {
+            do {
+                candidates = try await model.books.candidates(for: item)
+            } catch {
+                failed = true
+            }
+            isLoading = false
         }
     }
 }

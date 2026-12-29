@@ -17,11 +17,25 @@ public enum Online {
     public static func search(_ kind: ItemKind, _ text: String, language: String, googleBooksKey: String? = nil) async throws -> [NewItem] {
         switch kind {
         case .book:
-            if let key = googleBooksKey?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty,
-               let found = try? BookSearch.readGoogle(await get(BookSearch.googleAddress(text, language: language, key: key))), !found.isEmpty {
-                return found
+            var results: [NewItem] = []
+            var anySucceeded = false
+            var lastError: Error?
+            if let key = googleBooksKey?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty {
+                do {
+                    results += try BookSearch.readGoogle(await get(BookSearch.googleAddress(text, language: language, key: key)))
+                    anySucceeded = true
+                } catch { lastError = error }
             }
-            return try BookSearch.read(await get(BookSearch.address(text, language: language)), typed: text)
+            do {
+                results += try BookSearch.readApple(await get(BookSearch.appleAddress(text)))
+                anySucceeded = true
+            } catch { lastError = error }
+            do {
+                results += try BookSearch.read(await get(BookSearch.address(text, language: language)), typed: text)
+                anySucceeded = true
+            } catch { lastError = error }
+            if !anySucceeded, let lastError { throw lastError }
+            return results.uniqued()
         case .movie: return try await MovieSearch.shared.search(text, language: language)
         case .game, .console, .accessory: return []
         }
@@ -58,7 +72,24 @@ enum BookSearch {
     }
 
     static func googleAddress(_ text: String, language: String, key: String) -> URL {
-        URL(string: "https://www.googleapis.com/books/v1/volumes?q=\(Online.encoded(text))&langRestrict=\(Online.encoded(language))&maxResults=20&key=\(Online.encoded(key))")!
+        URL(string: "https://www.googleapis.com/books/v1/volumes?q=\(Online.encoded(text))&langRestrict=\(Online.encoded(language))&maxResults=15&key=\(Online.encoded(key))")!
+    }
+
+    static func appleAddress(_ text: String) -> URL {
+        URL(string: "https://itunes.apple.com/search?term=\(Online.encoded(text))&country=CA&media=ebook&limit=10")!
+    }
+
+    static func readApple(_ data: Data) throws -> [NewItem] {
+        let results = (try Online.json(data)["results"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+        return results.compactMap { result -> NewItem? in
+            guard let name = text(result["trackName"]) else { return nil }
+            let hasArt = text(result["artworkUrl100"]) != nil || text(result["artworkUrl60"]) != nil
+            let cover = hasArt ? (result["trackId"] as? Int).flatMap { $0 > 0 ? "applebooks-\($0).jpg" : nil } : nil
+            return NewItem(
+                kind: .book, title: name, author: text(result["artistName"]).map { joined([$0]) } ?? nil,
+                publisher: nil, year: year(in: text(result["releaseDate"])), cover: cover
+            )
+        }.uniqued()
     }
 
     static func readGoogle(_ data: Data) throws -> [NewItem] {

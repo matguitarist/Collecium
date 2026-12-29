@@ -436,4 +436,11 @@
     <string name="google_books_title">Google Books</string>
     <string name="google_books_key">API key</string>
     <string name="google_books_body">Optional. Improves search, descriptions and covers for French and Canadian books. Free key from Google Cloud.</string>
+    <string name="choose_edition">Choose edition</string>
+    <string name="choose_edition_title">Choose an edition</string>
+    <string name="use_edition">Use edition</string>
+    <string name="cover_only">Cover only</string>
+    <string name="looking_up_editions">Looking up editions…</string>
+    <string name="no_matching_editions">No matching editions found.</string>
+    <string name="book_services_offline">Couldn’t reach book services. Check your connection and try again.</string>
 </resources>

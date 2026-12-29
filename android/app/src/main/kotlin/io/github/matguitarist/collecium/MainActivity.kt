@@ -306,7 +306,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "books" -> BooksScreen(library.books, ::back) { pages = pages + "item/$it" }
                         "settings" -> SettingsScreen(
-                            settings, ::back, onBooks = { pages = pages + "books" }.takeIf { library.shelf.collectAsStateWithLifecycle().value.orEmpty().any { copy -> copy.kind == ItemKind.Book } }, onNew = { pages = pages + "new" }, onSync = { pages = pages + "sync" }, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
+                            settings, ::back, onBooks = { pages = pages + "books" }, onNew = { pages = pages + "new" }, onSync = { pages = pages + "sync" }, onBackup = { pages = pages + "backup" }, onImport = { pages = pages + "import" }, onCatalog = { pages = pages + "catalog" },
                         )
                         "sync" -> SyncScreen(
                             sampleSync() ?: syncNow, offersDrive = sync.google != null || testExtra("sync") != null,

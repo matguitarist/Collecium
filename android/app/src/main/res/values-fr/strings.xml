@@ -450,4 +450,11 @@
     <string name="google_books_title">Google Books</string>
     <string name="google_books_key">Clé API</string>
     <string name="google_books_body">Facultatif. Améliore la recherche, les descriptions et les couvertures pour les livres en français et canadiens. Clé gratuite sur Google Cloud.</string>
+    <string name="choose_edition">Choisir l’édition</string>
+    <string name="choose_edition_title">Choisir une édition</string>
+    <string name="use_edition">Utiliser cette édition</string>
+    <string name="cover_only">Couverture seulement</string>
+    <string name="looking_up_editions">Recherche des éditions…</string>
+    <string name="no_matching_editions">Aucune édition correspondante.</string>
+    <string name="book_services_offline">Impossible de joindre les services de livres. Vérifiez votre connexion, puis réessayez.</string>
 </resources>

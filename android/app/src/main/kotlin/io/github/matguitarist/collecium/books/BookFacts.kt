@@ -35,6 +35,22 @@ data class BookFacts(val pages: Int? = null, val genres: String? = null, val sum
     }
 }
 
+/** One matching edition or cover from an online source, so the person can pick the one they own. */
+data class BookCandidate(
+    val id: String,
+    val title: String,
+    val author: String? = null,
+    val publisher: String? = null,
+    val year: Int? = null,
+    val pages: Int? = null,
+    val genres: String? = null,
+    val summary: String? = null,
+    val cover: String? = null,
+    val source: String,
+) {
+    val facts: BookFacts get() = BookFacts(pages = pages, genres = genres, summary = summary, cover = cover)
+}
+
 /**
  * A book's description, page count, genres and a cover: Open Library's, then Wikipedia's description when that one isn't in
  * the person's language. Only the book's number, or its title and author, are sent. Throws [IOException] when a service
@@ -75,6 +91,66 @@ object BookFactsService {
         }
         if (facts.summary != null || author == null) return facts
         return facts.copy(summary = get(articleAddress(title, author, language))?.let { articleIn(it, title, author, language) })
+    }
+
+    /** Matching editions and covers across Google Books, Apple Books and Open Library, for the person to pick from. */
+    suspend fun candidates(isbn: String?, title: String, author: String?, language: String, googleBooksKey: String? = null): List<BookCandidate> {
+        val found = ArrayList<BookCandidate>()
+        var anySucceeded = false
+        var lastError: IOException? = null
+
+        googleBooksKey?.trim()?.takeIf { it.isNotEmpty() }?.let { key ->
+            googleAddress(isbn, title, author, language, key)?.let { address ->
+                try {
+                    get(address)?.let {
+                        found += googleCandidates(it, language)
+                        anySucceeded = true
+                    }
+                } catch (error: IOException) {
+                    lastError = error
+                }
+            }
+        }
+        if (isbn != null) {
+            try {
+                get(appleIsbnAddress(isbn))?.let {
+                    found += appleCandidates(it, language)
+                    anySucceeded = true
+                }
+            } catch (error: IOException) {
+                lastError = error
+            }
+        }
+        if (author != null) {
+            try {
+                get(appleSearchAddress(title, author))?.let {
+                    found += appleCandidates(it, language)
+                    anySucceeded = true
+                }
+            } catch (error: IOException) {
+                lastError = error
+            }
+        } else if (isbn == null) {
+            try {
+                get(BookService.appleSearchAddress(title))?.let {
+                    found += appleCandidates(it, language)
+                    anySucceeded = true
+                }
+            } catch (error: IOException) {
+                lastError = error
+            }
+        }
+        try {
+            val query = isbn ?: listOfNotNull(title, author?.let(::firstOf)).joinToString(" ")
+            get(BookService.searchAddress(query, language))?.let {
+                found += openLibraryCandidates(it, title)
+                anySucceeded = true
+            }
+        } catch (error: IOException) {
+            lastError = error
+        }
+        if (!anySucceeded && lastError != null) throw lastError
+        return found.distinctBy { it.id }
     }
 
     private const val LIBRARY = "https://openlibrary.org"
@@ -191,6 +267,47 @@ object BookFactsService {
             facts.merging(BookFacts(pages = null, genres = genresIn(categories), summary = summary, cover = cover))
         }
     }
+
+    internal fun googleCandidates(answer: String, language: String): List<BookCandidate> =
+        json(answer).list("items").mapNotNull { it as? JsonObject }.mapNotNull { item ->
+            val info = item["volumeInfo"] as? JsonObject ?: return@mapNotNull null
+            val title = info.text("title") ?: return@mapNotNull null
+            val categories = info.list("categories").mapNotNull { it.text() }
+            val summary = info.text("description")?.let(::clean)?.takeIf { languageOf(it) == site(language) }
+            val images = info["imageLinks"] as? JsonObject
+            val id = item.text("id") ?: title
+            val cover = if (!images.isNullOrEmpty() && googleId.matches(id)) "googlebooks-$id.jpg" else null
+            val authors = info.list("authors").mapNotNull { it.text() }.take(3).joinToString(", ").ifEmpty { null }
+            val year = info.text("publishedDate")?.let { Regex("(?<!\\d)(1[4-9]|20)\\d\\d(?!\\d)").find(it) }?.value?.toInt()
+            BookCandidate(
+                id = "google-$id", title = title, author = authors, publisher = info.text("publisher"), year = year,
+                pages = (info["pageCount"] as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..20_000 }, genres = genresIn(categories),
+                summary = summary, cover = cover, source = "Google Books",
+            )
+        }
+
+    internal fun appleCandidates(answer: String, language: String): List<BookCandidate> =
+        json(answer).list("results").mapNotNull { it as? JsonObject }.mapNotNull { result ->
+            val title = result.text("trackName") ?: return@mapNotNull null
+            val categories = result.list("genres").mapNotNull { it.text() }
+            val summary = result.text("description")?.let(::clean)?.takeIf { languageOf(it) == site(language) }
+            val hasArt = result.text("artworkUrl100") != null || result.text("artworkUrl60") != null
+            val trackId = (result["trackId"] as? JsonPrimitive)?.longOrNull ?: 0L
+            val cover = if (hasArt && trackId > 0) "applebooks-$trackId.jpg" else null
+            val year = result.text("releaseDate")?.let { Regex("(?<!\\d)(1[4-9]|20)\\d\\d(?!\\d)").find(it) }?.value?.toInt()
+            BookCandidate(
+                id = "apple-${if (trackId > 0) trackId.toString() else title}", title = title, author = result.text("artistName"),
+                publisher = null, year = year, pages = null, genres = genresIn(categories), summary = summary, cover = cover, source = "Apple Books",
+            )
+        }
+
+    internal fun openLibraryCandidates(answer: String, typed: String): List<BookCandidate> =
+        BookService.readSearch(answer, typed).take(8).mapIndexed { index, item ->
+            BookCandidate(
+                id = "ol-${item.cover ?: "$index-${item.title}"}", title = item.title, author = item.author,
+                publisher = item.publisher, year = item.year, pages = null, genres = null, summary = null, cover = item.cover, source = "Open Library",
+            )
+        }
 
     private fun matchesTitle(candidate: String, expected: String): Boolean {
         val key = TitleKey.of(expected)

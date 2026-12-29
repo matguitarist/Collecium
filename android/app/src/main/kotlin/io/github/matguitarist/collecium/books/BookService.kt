@@ -32,17 +32,33 @@ object BookService {
         return readOpenLibrary(isbn, data, if (isbn in data) get(address(isbn, "details")) else "{}") ?: readNational(get(nationalAddress(isbn)))
     }
 
-    /** Books by title, author or both, in the edition nearest to what was typed. */
+    /** Books by title, author or both, combining Google Books (when configured), Apple Books and Open Library. */
     fun search(text: String, language: String, googleBooksKey: String? = null): List<FoundBook> {
+        val results = ArrayList<FoundBook>()
+        var anySucceeded = false
+        var lastError: IOException? = null
         googleBooksKey?.trim()?.takeIf { it.isNotEmpty() }?.let { key ->
             try {
-                val found = readGoogle(get(googleSearchAddress(text, language, key)))
-                if (found.isNotEmpty()) return found
-            } catch (_: IOException) {
-                // Fall back to Open Library.
+                results += readGoogle(get(googleSearchAddress(text, language, key)))
+                anySucceeded = true
+            } catch (error: IOException) {
+                lastError = error
             }
         }
-        return readSearch(get(searchAddress(text, language)), text)
+        try {
+            results += readApple(get(appleSearchAddress(text)))
+            anySucceeded = true
+        } catch (error: IOException) {
+            lastError = error
+        }
+        try {
+            results += readSearch(get(searchAddress(text, language)), text)
+            anySucceeded = true
+        } catch (error: IOException) {
+            lastError = error
+        }
+        if (!anySucceeded && lastError != null) throw lastError
+        return results.distinct()
     }
 
     internal fun address(isbn: String, what: String) = "https://openlibrary.org/api/books?bibkeys=ISBN:$isbn&format=json&jscmd=$what"
@@ -51,7 +67,10 @@ object BookService {
         "https://www.googleapis.com/books/v1/volumes?q=isbn:${encoded(isbn)}&maxResults=5&key=${encoded(key)}"
 
     internal fun googleSearchAddress(text: String, language: String, key: String) =
-        "https://www.googleapis.com/books/v1/volumes?q=${encoded(text)}&langRestrict=${encoded(language)}&maxResults=20&key=${encoded(key)}"
+        "https://www.googleapis.com/books/v1/volumes?q=${encoded(text)}&langRestrict=${encoded(language)}&maxResults=15&key=${encoded(key)}"
+
+    internal fun appleSearchAddress(text: String) =
+        "https://itunes.apple.com/search?term=${encoded(text)}&country=CA&media=ebook&limit=10"
 
     internal fun nationalAddress(isbn: String) =
         "https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=dublincore&maximumRecords=1&query=" + encoded("bib.isbn adj \"$isbn\"")
@@ -129,6 +148,19 @@ object BookService {
             author = info.list("authors").mapNotNull { it.text() }.take(3).joined(),
             publisher = info.text("publisher"),
             year = yearIn(info.text("publishedDate")),
+            cover = cover,
+        )
+    }.distinct()
+
+    internal fun readApple(text: String): List<FoundBook> = json(text).list("results").mapNotNull { it as? JsonObject }.mapNotNull { result ->
+        val title = result.text("trackName") ?: return@mapNotNull null
+        val hasArt = result.text("artworkUrl100") != null || result.text("artworkUrl60") != null
+        val cover = if (hasArt) (result["trackId"] as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 }?.let { "applebooks-$it.jpg" } else null
+        FoundBook(
+            title = title,
+            author = result.text("artistName")?.let { listOf(it).joined() },
+            publisher = null,
+            year = yearIn(result.text("releaseDate")),
             cover = cover,
         )
     }.distinct()

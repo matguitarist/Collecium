@@ -64,4 +64,21 @@ class BookLookups(private val context: Context, private val library: Library, pr
             runningNow.update { it - item }
         }
     }
+
+    /** Matching editions and covers across Google Books, Apple Books and Open Library. */
+    suspend fun candidates(item: String, language: String): List<BookCandidate> = withContext(Dispatchers.IO) {
+        val book = library.book(item) ?: return@withContext emptyList()
+        BookFactsService.candidates(book.isbn, book.title, book.author, language, BookKeys.googleBooksKey(context))
+    }
+
+    /** Applies a chosen edition's details and/or cover. */
+    suspend fun apply(item: String, candidate: BookCandidate, coverOnly: Boolean) = withContext(Dispatchers.IO) {
+        if (coverOnly) {
+            candidate.cover?.let { library.setCovers(mapOf(item to it)) }
+            return@withContext
+        }
+        val book = library.book(item) ?: return@withContext
+        library.refresh(book, candidate.facts)
+        candidate.cover?.let { library.setCovers(mapOf(item to it)) }
+    }
 }

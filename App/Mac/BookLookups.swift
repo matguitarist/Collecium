@@ -10,6 +10,8 @@ final class BookLookups {
 
     /// What's known of a book. Nil in a test, which never goes online.
     @ObservationIgnored var find: (@Sendable (IncompleteBook, String) async throws -> BookFacts)?
+    /// Multiple matching editions/covers for the person to choose from.
+    @ObservationIgnored var findCandidates: (@Sendable (IncompleteBook, String) async throws -> [BookCandidate])?
     @ObservationIgnored var onChange: () -> Void = {}
 
     private(set) var details = BookDetails()
@@ -128,6 +130,26 @@ final class BookLookups {
         } catch {
             say(.offline, item)
         }
+    }
+
+    /// Matching editions and covers for the person to choose from.
+    func candidates(for item: String) async throws -> [BookCandidate] {
+        guard let findCandidates, let book = try? library.book(item) else { return [] }
+        return try await findCandidates(book, language)
+    }
+
+    /// Applies a chosen edition's details and/or cover.
+    func apply(_ candidate: BookCandidate, to item: String, coverOnly: Bool, model: LibraryModel, undo: UndoManager?) {
+        if coverOnly {
+            if let cover = candidate.cover { model.setCover(item, to: cover, undo: undo) }
+            return
+        }
+        guard let book = try? library.book(item) else { return }
+        let before = try? library.item(item).map { BookFacts(pages: $0.pages, genres: $0.genres, summary: $0.summary, cover: $0.cover) }
+        let changed = (try? library.complete(book, with: candidate.facts, replaces: true)) ?? false
+        if changed, let before { offer(before, item, undo) }
+        if let cover = candidate.cover { model.setCover(item, to: cover, undo: undo) }
+        if changed { onChange() }
     }
 
     private func say(_ answer: Answer, _ item: String) {

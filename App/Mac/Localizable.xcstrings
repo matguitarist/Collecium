@@ -824,6 +824,36 @@
         }
       }
     },
+    "Choose an Edition": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir une édition"
+          }
+        }
+      }
+    },
+    "Choose Edition…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir l’édition…"
+          }
+        }
+      }
+    },
+    "Check your connection, then try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifiez votre connexion, puis réessayez."
+          }
+        }
+      }
+    },
     "Clear": {
       "localizations": {
         "fr": {
@@ -870,6 +900,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Facultatif. Améliore la recherche, les descriptions et les couvertures pour les livres en français et canadiens. Clé gratuite sur Google Cloud."
+          }
+        }
+      }
+    },
+    "Couldn’t Reach Book Services": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de joindre les services de livres"
+          }
+        }
+      }
+    },
+    "Cover Only": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couverture seulement"
+          }
+        }
+      }
+    },
+    "Looking up editions…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche des éditions…"
+          }
+        }
+      }
+    },
+    "No Matching Editions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune édition correspondante"
+          }
+        }
+      }
+    },
+    "Nothing was found for this book.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun résultat trouvé pour ce livre."
+          }
+        }
+      }
+    },
+    "Use Edition": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser cette édition"
           }
         }
       }

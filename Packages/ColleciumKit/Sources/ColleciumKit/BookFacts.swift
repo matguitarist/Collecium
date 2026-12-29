@@ -39,6 +39,36 @@ public struct IncompleteBook: Equatable, Sendable {
     public var canBeFound: Bool { isbn != nil || author != nil }
 }
 
+/// One matching edition or cover from an online source, so the person can pick the one they own.
+public struct BookCandidate: Equatable, Hashable, Identifiable, Sendable {
+    public let id: String
+    public let title: String
+    public let author: String?
+    public let publisher: String?
+    public let year: Int?
+    public let pages: Int?
+    public let genres: String?
+    public let summary: String?
+    public let cover: String?
+    public let source: String
+
+    public init(id: String, title: String, author: String? = nil, publisher: String? = nil, year: Int? = nil, pages: Int? = nil,
+                genres: String? = nil, summary: String? = nil, cover: String? = nil, source: String) {
+        self.id = id
+        self.title = title
+        self.author = author
+        self.publisher = publisher
+        self.year = year
+        self.pages = pages
+        self.genres = genres
+        self.summary = summary
+        self.cover = cover
+        self.source = source
+    }
+
+    public var facts: BookFacts { BookFacts(pages: pages, genres: genres, summary: summary, cover: cover) }
+}
+
 /// The books there are, those that can be looked up, those still to be, and the ones without a description, by title.
 public struct BookDetails: Equatable, Sendable {
     public var all = 0, findable = 0, left = 0
@@ -101,6 +131,58 @@ public actor BookFactsSearch {
             facts.summary = try Self.article(in: data, title: book.title, author: author, language: language)
         }
         return facts
+    }
+
+    /// Matching editions and covers across Google Books, Apple Books and Open Library, for the person to pick from.
+    public func candidates(for book: IncompleteBook, language: String, googleBooksKey: String? = nil) async throws -> [BookCandidate] {
+        var found: [BookCandidate] = []
+        var anySucceeded = false
+        var lastError: Error?
+
+        if let key = googleBooksKey?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty,
+           let address = Self.googleAddress(book, language: language, key: key) {
+            do {
+                if let data = try await get(address) {
+                    found += try Self.googleCandidates(in: data, language: language)
+                    anySucceeded = true
+                }
+            } catch { lastError = error }
+        }
+
+        if let isbn = book.isbn {
+            do {
+                if let data = try await get(Self.appleIsbnAddress(isbn)) {
+                    found += try Self.appleCandidates(in: data, language: language)
+                    anySucceeded = true
+                }
+            } catch { lastError = error }
+        }
+        if let author = book.author {
+            do {
+                if let data = try await get(Self.appleSearchAddress(book.title, author)) {
+                    found += try Self.appleCandidates(in: data, language: language)
+                    anySucceeded = true
+                }
+            } catch { lastError = error }
+        } else if book.isbn == nil {
+            do {
+                if let data = try await get(BookSearch.appleAddress(book.title).absoluteString) {
+                    found += try Self.appleCandidates(in: data, language: language)
+                    anySucceeded = true
+                }
+            } catch { lastError = error }
+        }
+
+        do {
+            let query = book.isbn ?? [book.title, book.author.map(Self.first(of:))].compactMap(\.self).joined(separator: " ")
+            if let data = try await get(BookSearch.address(query, language: language).absoluteString) {
+                found += try Self.openLibraryCandidates(in: data, typed: book.title)
+                anySucceeded = true
+            }
+        } catch { lastError = error }
+
+        if !anySucceeded, let lastError { throw lastError }
+        return found.uniqued()
     }
 
     private static let library = "https://openlibrary.org"
@@ -216,6 +298,51 @@ public actor BookFactsSearch {
             let hasArt = text(result["artworkUrl100"]) != nil || text(result["artworkUrl60"]) != nil
             let cover = hasArt ? (result["trackId"] as? Int).flatMap { $0 > 0 ? "applebooks-\($0).jpg" : nil } : nil
             return facts.merging(BookFacts(pages: nil, genres: genres(in: categories), summary: summary, cover: cover))
+        }
+    }
+
+    static func googleCandidates(in answer: Data, language: String) throws -> [BookCandidate] {
+        let items = (try Online.json(answer)["items"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+        return items.compactMap { item -> BookCandidate? in
+            guard let info = item["volumeInfo"] as? [String: Any], let title = text(info["title"]) else { return nil }
+            let categories = (info["categories"] as? [Any] ?? []).compactMap(text)
+            let summary = text(info["description"]).flatMap(clean).flatMap { Self.language(of: $0) == site(language) ? $0 : nil }
+            let images = info["imageLinks"] as? [String: Any]
+            let id = text(item["id"]) ?? title
+            let cover = (images?.isEmpty == false && googleId.matches(id)) ? "googlebooks-\(id).jpg" : nil
+            let authors = (info["authors"] as? [Any] ?? []).compactMap(text).prefix(3).joined(separator: ", ")
+            let year = text(info["publishedDate"]).flatMap { Pattern(#"(?<!\d)(1[4-9]|20)\d\d(?!\d)"#).first(in: $0)?[0] }.flatMap(Int.init)
+            return BookCandidate(
+                id: "google-\(id)", title: title, author: authors.isEmpty ? nil : authors, publisher: text(info["publisher"]), year: year,
+                pages: (info["pageCount"] as? Int).flatMap { (1...20_000).contains($0) ? $0 : nil }, genres: genres(in: categories),
+                summary: summary, cover: cover, source: "Google Books"
+            )
+        }
+    }
+
+    static func appleCandidates(in answer: Data, language: String) throws -> [BookCandidate] {
+        let results = (try Online.json(answer)["results"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+        return results.compactMap { result -> BookCandidate? in
+            guard let title = text(result["trackName"]) else { return nil }
+            let categories = (result["genres"] as? [Any] ?? []).compactMap(text)
+            let summary = text(result["description"]).flatMap(clean).flatMap { Self.language(of: $0) == site(language) ? $0 : nil }
+            let hasArt = text(result["artworkUrl100"]) != nil || text(result["artworkUrl60"]) != nil
+            let trackId = result["trackId"] as? Int ?? 0
+            let cover = (hasArt && trackId > 0) ? "applebooks-\(trackId).jpg" : nil
+            let year = text(result["releaseDate"]).flatMap { Pattern(#"(?<!\d)(1[4-9]|20)\d\d(?!\d)"#).first(in: $0)?[0] }.flatMap(Int.init)
+            return BookCandidate(
+                id: "apple-\(trackId > 0 ? String(trackId) : title)", title: title, author: text(result["artistName"]),
+                publisher: nil, year: year, pages: nil, genres: genres(in: categories), summary: summary, cover: cover, source: "Apple Books"
+            )
+        }
+    }
+
+    static func openLibraryCandidates(in answer: Data, typed: String) throws -> [BookCandidate] {
+        try BookSearch.read(answer, typed: typed).prefix(8).enumerated().map { index, item in
+            BookCandidate(
+                id: "ol-\(item.cover ?? "\(index)-\(item.title)")", title: item.title, author: item.author,
+                publisher: item.publisher, year: item.year, pages: nil, genres: nil, summary: nil, cover: item.cover, source: "Open Library"
+            )
         }
     }
 
