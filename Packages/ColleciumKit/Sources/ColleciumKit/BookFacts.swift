@@ -180,40 +180,43 @@ public actor BookFactsSearch {
 
     static func readGoogle(_ answer: Data, title: String, author: String?, byIsbn: Bool, language: String) throws -> BookFacts {
         let items = (try Online.json(answer)["items"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
-        let chosen = items.first { item in
+        let matched = items.filter { item in
             guard let info = item["volumeInfo"] as? [String: Any] else { return false }
             if byIsbn { return true }
             guard let name = text(info["title"]), matchesTitle(name, title) else { return false }
             let authors = (info["authors"] as? [Any] ?? []).compactMap(text).joined(separator: " ")
             return author.map { isNamed($0, in: authors) } ?? true
         }
-        guard let item = chosen, let info = item["volumeInfo"] as? [String: Any] else { return BookFacts() }
-        let categories = (info["categories"] as? [Any] ?? []).compactMap(text)
-        let summary = text(info["description"]).flatMap(clean).flatMap { Self.language(of: $0) == site(language) ? $0 : nil }
-        let images = info["imageLinks"] as? [String: Any]
-        let cover = (images?.isEmpty == false ? text(item["id"]) : nil).flatMap { googleId.matches($0) ? "googlebooks-\($0).jpg" : nil }
-        return BookFacts(
-            pages: (info["pageCount"] as? Int).flatMap { (1...20_000).contains($0) ? $0 : nil },
-            genres: genres(in: categories),
-            summary: summary,
-            cover: cover
-        )
+        return matched.reduce(BookFacts()) { facts, item in
+            guard let info = item["volumeInfo"] as? [String: Any] else { return facts }
+            let categories = (info["categories"] as? [Any] ?? []).compactMap(text)
+            let summary = text(info["description"]).flatMap(clean).flatMap { Self.language(of: $0) == site(language) ? $0 : nil }
+            let images = info["imageLinks"] as? [String: Any]
+            let cover = (images?.isEmpty == false ? text(item["id"]) : nil).flatMap { googleId.matches($0) ? "googlebooks-\($0).jpg" : nil }
+            return facts.merging(BookFacts(
+                pages: (info["pageCount"] as? Int).flatMap { (1...20_000).contains($0) ? $0 : nil },
+                genres: genres(in: categories),
+                summary: summary,
+                cover: cover
+            ))
+        }
     }
 
     static func readApple(_ answer: Data, title: String, author: String?, byIsbn: Bool, language: String) throws -> BookFacts {
         let results = (try Online.json(answer)["results"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
-        let chosen = results.first { result in
+        let matched = results.filter { result in
             if byIsbn { return true }
             guard let name = text(result["trackName"]), matchesTitle(name, title) else { return false }
             let artist = text(result["artistName"]) ?? ""
             return author.map { isNamed($0, in: artist) } ?? true
         }
-        guard let result = chosen else { return BookFacts() }
-        let categories = (result["genres"] as? [Any] ?? []).compactMap(text)
-        let summary = text(result["description"]).flatMap(clean).flatMap { Self.language(of: $0) == site(language) ? $0 : nil }
-        let hasArt = text(result["artworkUrl100"]) != nil || text(result["artworkUrl60"]) != nil
-        let cover = hasArt ? (result["trackId"] as? Int).flatMap { $0 > 0 ? "applebooks-\($0).jpg" : nil } : nil
-        return BookFacts(pages: nil, genres: genres(in: categories), summary: summary, cover: cover)
+        return matched.reduce(BookFacts()) { facts, result in
+            let categories = (result["genres"] as? [Any] ?? []).compactMap(text)
+            let summary = text(result["description"]).flatMap(clean).flatMap { Self.language(of: $0) == site(language) ? $0 : nil }
+            let hasArt = text(result["artworkUrl100"]) != nil || text(result["artworkUrl60"]) != nil
+            let cover = hasArt ? (result["trackId"] as? Int).flatMap { $0 > 0 ? "applebooks-\($0).jpg" : nil } : nil
+            return facts.merging(BookFacts(pages: nil, genres: genres(in: categories), summary: summary, cover: cover))
+        }
     }
 
     private static func matchesTitle(_ candidate: String, _ expected: String) -> Bool {

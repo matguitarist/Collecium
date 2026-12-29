@@ -153,39 +153,43 @@ object BookFactsService {
     }
 
     internal fun readGoogle(answer: String, title: String, author: String?, byIsbn: Boolean, language: String): BookFacts {
-        val item = json(answer).list("items").mapNotNull { it as? JsonObject }.firstOrNull { candidate ->
-            val info = candidate["volumeInfo"] as? JsonObject ?: return@firstOrNull false
-            if (byIsbn) return@firstOrNull true
-            val name = info.text("title") ?: return@firstOrNull false
-            if (!matchesTitle(name, title)) return@firstOrNull false
+        val matched = json(answer).list("items").mapNotNull { it as? JsonObject }.filter { candidate ->
+            val info = candidate["volumeInfo"] as? JsonObject ?: return@filter false
+            if (byIsbn) return@filter true
+            val name = info.text("title") ?: return@filter false
+            if (!matchesTitle(name, title)) return@filter false
             val authors = info.list("authors").mapNotNull { it.text() }.joinToString(" ")
             author == null || isNamed(author, authors)
-        } ?: return BookFacts()
-        val info = item["volumeInfo"] as? JsonObject ?: return BookFacts()
-        val categories = info.list("categories").mapNotNull { it.text() }
-        val summary = info.text("description")?.let(::clean)?.takeIf { languageOf(it) == site(language) }
-        val images = info["imageLinks"] as? JsonObject
-        val cover = if (!images.isNullOrEmpty()) item.text("id")?.takeIf { googleId.matches(it) }?.let { "googlebooks-$it.jpg" } else null
-        return BookFacts(
-            pages = (info["pageCount"] as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..20_000 },
-            genres = genresIn(categories),
-            summary = summary,
-            cover = cover,
-        )
+        }
+        return matched.fold(BookFacts()) { facts, item ->
+            val info = item["volumeInfo"] as? JsonObject ?: return@fold facts
+            val categories = info.list("categories").mapNotNull { it.text() }
+            val summary = info.text("description")?.let(::clean)?.takeIf { languageOf(it) == site(language) }
+            val images = info["imageLinks"] as? JsonObject
+            val cover = if (!images.isNullOrEmpty()) item.text("id")?.takeIf { googleId.matches(it) }?.let { "googlebooks-$it.jpg" } else null
+            facts.merging(BookFacts(
+                pages = (info["pageCount"] as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..20_000 },
+                genres = genresIn(categories),
+                summary = summary,
+                cover = cover,
+            ))
+        }
     }
 
     internal fun readApple(answer: String, title: String, author: String?, byIsbn: Boolean, language: String): BookFacts {
-        val result = json(answer).list("results").mapNotNull { it as? JsonObject }.firstOrNull { candidate ->
-            if (byIsbn) return@firstOrNull true
-            val name = candidate.text("trackName") ?: return@firstOrNull false
-            if (!matchesTitle(name, title)) return@firstOrNull false
+        val matched = json(answer).list("results").mapNotNull { it as? JsonObject }.filter { candidate ->
+            if (byIsbn) return@filter true
+            val name = candidate.text("trackName") ?: return@filter false
+            if (!matchesTitle(name, title)) return@filter false
             author == null || isNamed(author, candidate.text("artistName").orEmpty())
-        } ?: return BookFacts()
-        val categories = result.list("genres").mapNotNull { it.text() }
-        val summary = result.text("description")?.let(::clean)?.takeIf { languageOf(it) == site(language) }
-        val hasArt = result.text("artworkUrl100") != null || result.text("artworkUrl60") != null
-        val cover = if (hasArt) (result["trackId"] as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 }?.let { "applebooks-$it.jpg" } else null
-        return BookFacts(pages = null, genres = genresIn(categories), summary = summary, cover = cover)
+        }
+        return matched.fold(BookFacts()) { facts, result ->
+            val categories = result.list("genres").mapNotNull { it.text() }
+            val summary = result.text("description")?.let(::clean)?.takeIf { languageOf(it) == site(language) }
+            val hasArt = result.text("artworkUrl100") != null || result.text("artworkUrl60") != null
+            val cover = if (hasArt) (result["trackId"] as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 }?.let { "applebooks-$it.jpg" } else null
+            facts.merging(BookFacts(pages = null, genres = genresIn(categories), summary = summary, cover = cover))
+        }
     }
 
     private fun matchesTitle(candidate: String, expected: String): Boolean {
